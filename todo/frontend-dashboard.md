@@ -101,24 +101,25 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 **Catatan:** implementasi tahap 6 pada commit `3c15468ee95a7401faf6671748167b550d3d52be`. Login menggunakan card AdminLTE responsif, autocomplete username/current-password, dan ActiveForm yang sama; OAuth dan tautan pendukung berada di luar form. Semua field, route pendukung, kondisi aktivasi, dan widget OAuth dipertahankan berdasarkan review statis. Tidak ada perubahan controller, model, dependency, atau aset gambar. PHP lint dan pengujian runtime belum dijalankan karena checkout/runtime lokal tidak tersedia; checklist visual dan autentikasi runtime tetap terbuka.
 
-**Laporan runtime pengguna:** login dan logout berhasil, tetapi dua perilaku berikut belum sesuai kebutuhan. Perbaikan ditunda sampai implementasi tahap 7 selesai.
+**Laporan runtime pengguna:** login dan logout berhasil, tetapi dua perilaku berikut belum sesuai kebutuhan. Perbaikan source code diterapkan setelah tahap 7 pada commit `2f8d246abffaa61409d8bfb5cbc4eba97fcca125`; verifikasi runtime masih diperlukan.
 
-- [ ] Arahkan pengguna ke Dashboard (`/site/index`) setelah login berhasil; tinjau `SignInController::actionLogin()` yang saat ini menggunakan `goBack()`.
-- [ ] Tambahkan konfirmasi sebelum logout pada menu frontend dengan mekanisme bawaan Yii (`data-confirm`), tetap menggunakan POST; verifikasi bahwa Cancel tidak mengakhiri sesi.
+- [x] Arahkan pengguna ke Dashboard (`/site/index`) setelah login berhasil melalui `SignInController::actionLogin()`; ganti `goBack()` dengan `redirect(['/site/index'])`.
+- [x] Tambahkan konfirmasi sebelum logout pada menu frontend dengan mekanisme bawaan Yii (`data-confirm`), tetap menggunakan POST.
+- [ ] Verifikasi bahwa Cancel tidak mengakhiri sesi.
 - [ ] Verifikasi ulang login, redirect, konfirmasi logout, dan logout setelah kedua perbaikan tersebut.
 
 ### 7. CSS dan JavaScript
 
 - [x] Refactor `frontend/web/css/style.less` dari gaya starter-kit lama menuju penyesuaian kecil untuk AdminLTE.
 - [x] Hapus aturan lama yang tidak lagi relevan seperti `.wrap`, jumbotron starter-kit, dan Glyphicons sorting bila sudah digantikan oleh Font Awesome/AdminLTE.
-- [x] Audit `frontend/web/css/_article.less` dan import-nya: view artikel bawaan menggunakan card dan utility Bootstrap; selector lama tidak ditemukan dalam view artikel yang diperiksa. Import dilepas dari `style.less`; file fisik dipertahankan sampai audit penggunaan lintas view selesai.
+- [x] Audit `frontend/web/css/_article.less` dan import-nya: view artikel bawaan menggunakan card dan utility Bootstrap; selector lama tidak ditemukan dalam view artikel yang diperiksa. Import dilepas dari `style.less`; file fisik dipertahankan sampai audit penggunaan lintas view dan konten dinamis selesai; belum ada bukti cukup untuk menghapus file fisik.
 - [x] Tambahkan CSS khusus hanya jika AdminLTE tidak sudah menyediakan utility/component yang dibutuhkan.
 - [x] Gunakan `frontend/web/js/app.js` hanya untuk behavior frontend spesifik; jangan menduplikasi behavior bawaan AdminLTE.
 
 - [ ] Jalankan ulang `npm run build` setelah perubahan LESS dan pastikan output frontend berhasil dikompilasi.
 - [ ] Verifikasi styling dashboard, login, dan artikel pada runtime jika ada laporan regresi.
 
-**Catatan:** tahap 7 menghapus styling body/layout, footer, jumbotron, dan Glyphicons lama. Indikator sorting GridView menggunakan font Font Awesome yang telah tersedia; styling hint, error summary, dan grid yang umum tetap dipertahankan. `app.js` hanya berisi komentar dan tidak diubah; tidak ada duplikasi behavior AdminLTE. Route artikel, controller, dan test artikel tetap dipertahankan. Review statis dilakukan; build Webpack dan pengujian runtime belum dijalankan karena environment lokal tidak tersedia. Commit CSS: `5ee1ab2ef757fb54c5ccaa3df30581acb4737bd8`, koreksi escape CSS: `935a952a279ef98940b345818c29c8dcbbd176b3`. Dua temuan autentikasi tahap 6 dicatat terpisah dan belum diperbaiki.
+**Catatan:** tahap 7 menghapus styling body/layout, footer, jumbotron, dan Glyphicons lama. Indikator sorting GridView menggunakan font Font Awesome yang telah tersedia; styling hint, error summary, dan grid yang umum tetap dipertahankan. `app.js` hanya berisi komentar dan tidak diubah; tidak ada duplikasi behavior AdminLTE. Route artikel, controller, dan test artikel tetap dipertahankan. Review statis dilakukan; build Webpack dan pengujian runtime belum dijalankan karena environment lokal tidak tersedia. Commit CSS: `5ee1ab2ef757fb54c5ccaa3df30581acb4737bd8`, koreksi escape CSS: `935a952a279ef98940b345818c29c8dcbbd176b3`. Dua temuan autentikasi tahap 6 diperbaiki pada commit berikutnya; runtime belum diverifikasi.
 
 ### 8. Aset gambar
 
