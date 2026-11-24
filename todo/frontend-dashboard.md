@@ -113,7 +113,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [x] Identifikasi penyebab ketidaksesuaian base URL: host `demographic.localhost` sebelumnya tidak memiliki VirtualHost khusus; request Yii terdeteksi dengan prefix `/yii2-demographic/frontend/web`.
 - [x] Verifikasi perbaikan Apache VirtualHost dengan Alias ke masing-masing web root. Pengguna melaporkan `Syntax OK`, Apache aktif setelah restart, dan hasil diagnostik frontend sesuai: `requestBaseUrl=/yii2-demographic`, `requestScriptUrl=/yii2-demographic/index.php`, `urlManagerBaseUrl=/yii2-demographic`, `homeUrl=/yii2-demographic/`, `dashboardUrl=/yii2-demographic/site/index`.
 - [x] Pertahankan `goHome()`, Pretty URL, dan deteksi otomatis base URL; tidak perlu override `request.baseUrl`.
-- [x] Dokumentasikan contoh deployment Apache pada [docs/installation.md](../docs/installation.md#apache-on-linux-demographic-single-domain-development-setup), commit `c7ddd6c804ec1b9453ed71e6f3b5c2ed9905fa6e`.
+- [x] Dokumentasikan contoh deployment Apache pada [docs/installation_project.md](../docs/installation_project.md#apache-on-linux-demographic-single-domain-development-setup); panduan dipindahkan dari dokumentasi starter-kit ke dokumentasi khusus proyek.
 - [ ] Hapus dua VirtualHost demographic lama setelah memastikan tidak digunakan; jangan mengubah proyek news. Pada laporan terakhir keduanya masih aktif.
 - [ ] Verifikasi backend dan file storage melalui URL prefix baru.
 - [ ] Hapus kode diagnostik sementara pada checkout lokal, jangan commit.
