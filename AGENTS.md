@@ -8,7 +8,7 @@ Before changing code:
 
 - Read this `AGENTS.md`.
 - Read the relevant project documentation, especially `README.md` and related files under `docs/`.
-- Read `docs/console_demographic.md` before changing starter-kit, project, or RBAC migrations.
+- Read `docs/console_project.md` before changing starter-kit, project, or RBAC migrations.
 - Read `.agents/se_principle.md` when making design, abstraction, architecture, or refactoring decisions.
 - Inspect the existing implementation, dependencies, migrations, and tests related to the task.
 - Prefer the existing Yii2 conventions and project structure over introducing new patterns.
@@ -101,7 +101,7 @@ Keep the starter-kit, RBAC, and project migration streams separate.
 - Use Yii2 migration APIs for table, index, and foreign-key changes.
 - Keep migrations incremental and reversible when practical.
 - Never use `project-migrate/fresh`; it would drop the full schema before applying only project migrations.
-- For a destructive development reset, follow `docs/console_demographic.md` and rebuild in this order: `migrate/fresh`, `rbac-migrate/up`, then `project-migrate/up`.
+- For a destructive development reset, follow `docs/console_project.md` and rebuild in this order: `migrate/fresh`, `rbac-migrate/up`, then `project-migrate/up`.
 - The test database remains a separate target configured through `TEST_DB_*` values.
 
 ## Testing and verification
