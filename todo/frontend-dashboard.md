@@ -28,12 +28,16 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 ### 1. Asset frontend
 
-- [ ] Ubah `frontend/assets/FrontendAsset.php` agar menggunakan dependency AdminLTE yang sama dengan backend (`common\assets\AdminLte`).
-- [ ] Pertahankan dependency Yii/Bootstrap yang memang masih dibutuhkan oleh form dan widget frontend.
-- [ ] Hindari dependency CSS/JS ganda yang dapat menyebabkan konflik Bootstrap/AdminLTE.
-- [ ] Pastikan bundle frontend tetap mengambil `frontend/web/bundle/style.css` dan `frontend/web/bundle/app.js`.
-- [ ] Jalankan build asset setelah perubahan dengan `npm run build`.
-- [ ] Pastikan tidak ada error asset publish dan tidak ada file generated yang tidak seharusnya ikut di-commit.
+- [x] Ubah `frontend/assets/FrontendAsset.php` agar menggunakan dependency AdminLTE yang sama dengan backend (`common\assets\AdminLte`).
+- [x] Pertahankan dependency Yii/Bootstrap yang memang masih dibutuhkan oleh form dan widget frontend.
+- [x] Hindari dependency CSS/JS ganda yang dapat menyebabkan konflik Bootstrap/AdminLTE.
+- [x] Pastikan bundle frontend tetap mengambil `frontend/web/bundle/style.css` dan `frontend/web/bundle/app.js`.
+- [x] Jalankan build asset setelah perubahan dengan `npm run build`.
+- [x] Verifikasi aturan `.gitignore` untuk `frontend/web/bundle/` dan `frontend/web/assets/`.
+- [ ] Verifikasi asset publishing pada runtime Yii2: buka halaman frontend sebagai guest dan pastikan AdminLTE serta bundle frontend dimuat tanpa HTTP 404 atau error JavaScript.
+- [ ] Verifikasi working tree lokal setelah build (`git status --short`) untuk memastikan output generated tidak ikut di-stage.
+
+**Catatan verifikasi:** `FrontendAsset.php` pada `dev` (`c125fe5c964b8297f9e9fc52ffca0d4de35f6f50`) menggunakan `YiiAsset`, `AdminLte`, dan `Html5shiv`; Bootstrap/Font Awesome tersedia melalui dependency AdminLTE. Pemeriksaan duplikasi bersifat statis, belum diverifikasi di browser. Build `npm run build` berhasil berdasarkan log pengguna (frontend 1 warning, backend 5 warnings, tanpa compilation error). Warning mode Webpack, LESS mixin backend, dan ukuran/performa aset backend di luar cakupan tahap ini. Runtime asset publishing belum diverifikasi; tahap 2 dimulai setelah verifikasi tersebut berhasil. Build tidak dieksekusi ulang oleh agen.
 
 ### 2. Base layout frontend
 
