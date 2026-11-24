@@ -1,35 +1,40 @@
 # Project installation
 
-Project-specific deployment instructions for `yii2-demographic`. For general starter-kit installation and dependencies, see [installation.md](installation.md).
+Project-specific deployment instructions. For general starter-kit installation and dependencies, see [installation.md](installation.md).
 
-## Apache on Linux: demographic single-domain development setup
+## Apache on Linux: single-domain development setup
 
 For a local checkout of this project, Apache can expose the three web roots under one
 hostname without exposing the repository root. The following example uses PHP 8.4 FPM
 and detects the checkout path from the current working directory. Adjust the FPM
 socket if your machine uses a different one.
 
-Set the relevant URL pairs in the local, untracked `.env`:
+Replace `your_project_name` with your project name (use letters, digits or hyphens,
+for example `my-project`); underscores are placeholders only and should not be used
+in hostnames. Set the matching URL pairs in the local, untracked `.env`:
 
 ```dotenv
-FRONTEND_HOST_INFO=http://demographic.localhost
-FRONTEND_BASE_URL=/yii2-demographic
-BACKEND_HOST_INFO=http://demographic.localhost
-BACKEND_BASE_URL=/yii2-demographic/backend
-STORAGE_HOST_INFO=http://demographic.localhost
-STORAGE_BASE_URL=/yii2-demographic/storage
+FRONTEND_HOST_INFO=http://your_project_name.localhost
+FRONTEND_BASE_URL=/your_project_name
+BACKEND_HOST_INFO=http://your_project_name.localhost
+BACKEND_BASE_URL=/your_project_name/backend
+STORAGE_HOST_INFO=http://your_project_name.localhost
+STORAGE_BASE_URL=/your_project_name/storage
 ```
 
-If needed, add `127.0.0.1 demographic.localhost` to `/etc/hosts`.
+If needed, add `127.0.0.1 your_project_name.localhost` to `/etc/hosts`.
 On Debian/Ubuntu, run the following commands from the repository root. They back up
 an existing VirtualHost file and replace it with the single-domain configuration.
-Confirm that any old demographic VirtualHosts in that file are no longer needed first.
+Confirm that any old project VirtualHosts in that file are no longer needed first.
 
 ```bash
+PROJECT_NAME="your_project_name" # Replace with your actual project name
 PROJECT_ROOT="$(pwd -P)"
-VHOST=/etc/apache2/sites-available/yii2-demographic.conf
+VHOST="/etc/apache2/sites-available/${PROJECT_NAME}.conf"
 
-if [ -f "$PROJECT_ROOT/frontend/web/index.php" ] && \
+if [ "$PROJECT_NAME" != 'your_project_name' ] && \
+   [[ "$PROJECT_NAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$ ]] && \
+   [ -f "$PROJECT_ROOT/frontend/web/index.php" ] && \
    [ -f "$PROJECT_ROOT/backend/web/index.php" ] && \
    [ -d "$PROJECT_ROOT/storage/web" ]; then
     if sudo test -f "$VHOST"; then
@@ -37,12 +42,12 @@ if [ -f "$PROJECT_ROOT/frontend/web/index.php" ] && \
     fi
     sudo tee "$VHOST" > /dev/null <<EOF
 <VirtualHost *:80>
-    ServerName demographic.localhost
+    ServerName ${PROJECT_NAME}.localhost
     DocumentRoot "${PROJECT_ROOT}/frontend/web"
 
-    Alias /yii2-demographic/backend "${PROJECT_ROOT}/backend/web"
-    Alias /yii2-demographic/storage "${PROJECT_ROOT}/storage/web"
-    Alias /yii2-demographic "${PROJECT_ROOT}/frontend/web"
+    Alias /${PROJECT_NAME}/backend "${PROJECT_ROOT}/backend/web"
+    Alias /${PROJECT_NAME}/storage "${PROJECT_ROOT}/storage/web"
+    Alias /${PROJECT_NAME} "${PROJECT_ROOT}/frontend/web"
 
     <Directory "${PROJECT_ROOT}/frontend/web">
         Options -Indexes +FollowSymLinks
@@ -63,18 +68,18 @@ if [ -f "$PROJECT_ROOT/frontend/web/index.php" ] && \
     </Directory>
 
     DirectoryIndex index.php
-    RedirectMatch 302 "^/$" "/yii2-demographic/"
+    RedirectMatch 302 "^/$" "/${PROJECT_NAME}/"
 
     <FilesMatch \\.php$>
         SetHandler "proxy:unix:/run/php/php8.4-fpm.sock|fcgi://localhost"
     </FilesMatch>
 
-    ErrorLog \${APACHE_LOG_DIR}/yii2-demographic-error.log
-    CustomLog \${APACHE_LOG_DIR}/yii2-demographic-access.log combined
+    ErrorLog \${APACHE_LOG_DIR}/${PROJECT_NAME}-error.log
+    CustomLog \${APACHE_LOG_DIR}/${PROJECT_NAME}-access.log combined
 </VirtualHost>
 EOF
 else
-    echo 'Run this command from the yii2-demographic repository root.' >&2
+    echo 'Set a valid PROJECT_NAME and run from the project repository root.' >&2
 fi
 ```
 
@@ -83,25 +88,25 @@ the existing application-level `.htaccess` files. This example does not configur
 
 ```bash
 sudo a2enmod alias dir rewrite proxy proxy_fcgi
-sudo a2ensite yii2-demographic.conf
+sudo a2ensite "${PROJECT_NAME}.conf"
 sudo apachectl configtest && sudo systemctl reload apache2 && sudo apachectl -S
 ```
 
 Only reload after a successful configuration test. Back up existing site configuration
-before editing; remove superseded demographic VirtualHosts only after confirming that
+before editing; remove superseded project VirtualHosts only after confirming that
 nothing depends on them. Do not change unrelated sites. Check that PHP-FPM is running
 and that Apache has the required filesystem permissions.
 
-The expected frontend URL is `http://demographic.localhost/yii2-demographic/`.
-In the verified local frontend setup, Yii detected these values automatically:
+The expected frontend URL is `http://your_project_name.localhost/your_project_name/`.
+With this mapping, Yii should detect these values automatically (substitute your actual project name):
 
 | Yii value | Expected value |
 | --- | --- |
-| Request base URL | `/yii2-demographic` |
-| Request script URL | `/yii2-demographic/index.php` |
-| URL manager base URL | `/yii2-demographic` |
-| Home URL | `/yii2-demographic/` |
-| Generated dashboard URL | `/yii2-demographic/site/index` |
+| Request base URL | `/your_project_name` |
+| Request script URL | `/your_project_name/index.php` |
+| URL manager base URL | `/your_project_name` |
+| Home URL | `/your_project_name/` |
+| Generated dashboard URL | `/your_project_name/site/index` |
 
 No explicit `request.baseUrl`, `request.scriptUrl` or `homeUrl` override is needed
 for this mapping. Keep Pretty URLs enabled, `showScriptName` disabled and
