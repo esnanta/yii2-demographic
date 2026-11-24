@@ -58,22 +58,22 @@ for `make test-local`. If you use another runner, the `taskctl` pipelines (`task
 
 ### Manual setup with taskctl
 
-The existing taskctl workflow can also be used for a manual, non-Docker installation. Database
-creation is explicit: create the configured database before running the Yii application setup.
+The existing taskctl workflow can also be used for a manual, non-Docker installation. Run the
+starter-kit setup first, then apply the separate project migration stream.
 
 ```bash
 taskctl install
 cp .env.dist .env
 # Edit .env and set DB_DSN, DB_USERNAME and DB_PASSWORD for your environment.
 
-php console/yii db/create demographic
 php console/yii app/setup
+php console/yii project-migrate/up --interactive=0
 npm run build
 ```
 
-`db/create demographic` creates the database named by `DB_DSN` when it does not already exist.
-It does not create application tables. `app/setup` remains responsible for the existing database
-and RBAC migrations, which create the starter-kit schema and seed data.
+`app/setup` creates and updates the starter-kit schema and RBAC data. After that,
+`project-migrate/up` applies project-specific migrations from `common/migrations/project/`
+using a separate migration history.
 
 
 ## Documentation
