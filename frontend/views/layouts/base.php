@@ -6,6 +6,7 @@
 
 use yii\bootstrap4\Nav;
 use yii\bootstrap4\NavBar;
+use yii\helpers\Html;
 
 $this->beginContent('@frontend/views/layouts/_clear.php')
 ?>
@@ -59,6 +60,12 @@ $this->beginContent('@frontend/views/layouts/_clear.php')
         ]
     ]); ?>
     <?php NavBar::end(); ?>
+
+    <?php echo Html::tag('link', '', [
+        'rel' => 'icon',
+        'href' => Yii::getAlias('@web/favicon.ico'),
+    ]) ?>
+
 </header>
 
 <main class="flex-shrink-0" role="main">
