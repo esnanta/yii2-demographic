@@ -56,6 +56,26 @@ put the Composer and npm packages on the host as well, which you need for IDE au
 for `make test-local`. If you use another runner, the `taskctl` pipelines (`taskctl install`,
 `taskctl start`) and the Composer scripts (`composer run-script docker:build`) do the same work.
 
+### Manual setup with taskctl
+
+The existing taskctl workflow can also be used for a manual, non-Docker installation. Database
+creation is explicit: create the configured database before running the Yii application setup.
+
+```bash
+taskctl install
+cp .env.dist .env
+# Edit .env and set DB_DSN, DB_USERNAME and DB_PASSWORD for your environment.
+
+php console/yii db/create main
+php console/yii app/setup
+npm run build
+```
+
+`db/create main` creates the database named by `DB_DSN` when it does not already exist.
+It does not create application tables. `app/setup` remains responsible for the existing database
+and RBAC migrations, which create the starter-kit schema and seed data.
+
+
 ## Documentation
 
 ### Guides
