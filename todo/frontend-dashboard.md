@@ -43,28 +43,30 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 - [ ] Rombak atau ganti `frontend/views/layouts/_clear.php`, `base.php`, `main.php`, dan `full-width.php` sesuai kebutuhan AdminLTE; tidak perlu mempertahankan struktur atau tampilan lama.
 - [ ] Audit referensi layout pada controller, module, view, dan konfigurasi frontend sebelum menghapus file layout lama; arahkan referensi yang masih aktif ke layout frontend yang sesuai.
-- [x] Siapkan class `sidebar-mini` pada `_clear.php` tanpa key-storage backend; class flex lama akan dihapus ketika shell dashboard diterapkan.
+- [x] Siapkan class `sidebar-mini` pada `_clear.php` tanpa key-storage backend; class flex lama telah dihapus ketika shell dashboard diterapkan.
 - [x] Pertahankan CSRF meta tag, `beginPage()`, `head()`, `beginBody()`, dan lifecycle Yii view pada `_clear.php`.
 - [x] Deklarasikan favicon melalui `@web/favicon.ico` di `<head>`; pengguna mengonfirmasi error favicon hilang.
 - [x] Verifikasi `_clear.php` yang di-push pengguna pada `dev` (`79ea8ffcabf397aac47dfcd96d2b6a601cdb3732`); frontend berhasil dirender tanpa error baru yang dilaporkan.
-- [ ] Pastikan layout tetap aman untuk guest dan tidak mengakses `Yii::$app->user->identity` tanpa pengecekan.
+- [x] Pastikan layout tetap aman untuk guest dan tidak mengakses `Yii::$app->user->identity` tanpa pengecekan.
 
 ### 3. Dashboard shell
 
-- [ ] Refactor `frontend/views/layouts/base.php` menjadi shell dashboard dengan struktur utama AdminLTE:
+- [x] Refactor `frontend/views/layouts/base.php` menjadi shell dashboard dengan struktur utama AdminLTE:
   - navbar/header,
   - sidebar,
   - brand/app name,
   - content wrapper,
   - footer bila masih diperlukan.
-- [ ] Buat sidebar sederhana dan tidak membawa fitur backend seperti timeline, system log, user management, settings, atau control sidebar.
-- [ ] Menu sidebar hanya berisi **Dashboard** dan **Login**.
-- [ ] Dashboard mengarah ke `/site/index`.
-- [ ] Login mengarah ke `/user/sign-in/login`.
-- [ ] Tandai menu Dashboard aktif saat berada di halaman dashboard.
-- [ ] Tandai menu Login aktif saat berada di halaman login.
+- [x] Buat sidebar sederhana dan tidak membawa fitur backend seperti timeline, system log, user management, settings, atau control sidebar.
+- [x] Menu sidebar memiliki dua slot: **Dashboard** dan **Login** untuk guest; **Logout** menggantikan Login untuk user terautentikasi (POST).
+- [x] Dashboard mengarah ke `/site/index`.
+- [x] Login mengarah ke `/user/sign-in/login`.
+- [x] Tandai menu Dashboard aktif saat berada di halaman dashboard.
+- [x] Tandai menu Login aktif saat berada di halaman login.
 - [ ] Pastikan sidebar toggle bekerja pada desktop dan mobile.
-- [ ] Gunakan icon Font Awesome/AdminLTE yang sudah tersedia; jangan menambah library icon baru.
+- [x] Gunakan icon Font Awesome/AdminLTE yang sudah tersedia; jangan menambah library icon baru.
+
+**Catatan:** shell dashboard dan body class diterapkan dalam commit `94e330e72b451278b46125fa8a5e923bc8840da4`. Checklist implementasi ditandai berdasarkan review statis. Pengujian runtime, toggle sidebar, dan autentikasi belum dijalankan oleh agen karena tidak tersedia checkout/runtime lokal. Layout `main.php` dan `full-width.php` tetap dipertahankan untuk tahap 4.
 
 ### 4. Main/content layout
 
@@ -139,5 +141,5 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 ## Rekomendasi
 
-- [ ] **Rekomendasi:** jadikan item kedua sebagai slot autentikasi adaptif: tampil **Login** untuk guest dan **Logout** untuk user yang sudah login. Ini menjaga menu tetap dua item sambil menghindari kondisi user login tanpa akses logout.
+- [x] **Rekomendasi diterapkan:** jadikan item kedua sebagai slot autentikasi adaptif: tampil **Login** untuk guest dan **Logout** untuk user yang sudah login. Ini menjaga menu tetap dua item sambil menghindari kondisi user login tanpa akses logout.
 - [ ] **Rekomendasi:** jangan memindahkan atau menduplikasi gambar hanya untuk menyamakan dashboard bila file yang sama sudah ada di `frontend/web/img`.
