@@ -129,7 +129,7 @@ When changing console commands:
 - avoid retesting Yii2 console framework internals;
 - avoid destructive tests against non-test databases.
 
-For database provisioning commands such as `db/create`, prefer tests that exercise target resolution, DSN handling, validation, and safe behavior using isolated test configuration.
+For project migration changes, verify the `project-migrate` command wiring and use isolated test configuration. Do not run destructive migration actions against non-test databases.
 
 ## API tests
 
