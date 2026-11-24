@@ -108,10 +108,6 @@ With this mapping, Yii should detect these values automatically (substitute your
 | Home URL | `/your_project_name/` |
 | Generated dashboard URL | `/your_project_name/site/index` |
 
-No explicit `request.baseUrl`, `request.scriptUrl` or `homeUrl` override is needed
-for this mapping. Keep Pretty URLs enabled, `showScriptName` disabled and
-`site/index` as the frontend default route. Login and logout use `goHome()`.
-
 Verify the frontend, backend, a known storage file, login/logout redirects and asset
 loading after deployment. The frontend URL mapping has been confirmed on a local
 Apache installation; backend, storage and authentication retesting remain separate
