@@ -109,7 +109,16 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [ ] Verifikasi bahwa Cancel tidak mengakhiri sesi.
 - [x] Arahkan logout berhasil ke Dashboard melalui `redirect(['/site/index'])` pada `SignInController::actionLogout()`; commit `9e3c916f081781d279cbf6ad92cd512183d80f7e`.
 - [x] Sederhanakan redirect login/logout dengan mengembalikan `goHome()` dan menghapus override `homeUrl` pada `frontend/config/web.php`. Yii2 menentukan homepage dari base URL request; `defaultRoute` tetap `site/index`. Pretty URL sudah aktif, sehingga `_urlManager.php` dan `.htaccess` tidak perlu diubah. Alias `@frontendUrl` dan konfigurasi lintas aplikasi tetap dipertahankan. Commit `da86a72c94492e6549dbccb538f73d7939648f9d` menggantikan implementasi redirect eksplisit sebelumnya.
-- [ ] Verifikasi ulang redirect login/logout pada runtime setelah perubahan konfigurasi homepage. Periksa juga nilai `FRONTEND_HOST_INFO` dan `FRONTEND_BASE_URL` lokal untuk kebutuhan lintas aplikasi; nilai `.env` aktual belum diperiksa.
+- [x] Periksa nilai URL `.env` aktual: frontend `http://demographic.localhost/yii2-demographic`, backend dan storage menggunakan prefix `/backend` dan `/storage` di bawah base URL yang sama.
+- [x] Identifikasi penyebab ketidaksesuaian base URL: host `demographic.localhost` sebelumnya tidak memiliki VirtualHost khusus; request Yii terdeteksi dengan prefix `/yii2-demographic/frontend/web`.
+- [x] Verifikasi perbaikan Apache VirtualHost dengan Alias ke masing-masing web root. Pengguna melaporkan `Syntax OK`, Apache aktif setelah restart, dan hasil diagnostik frontend sesuai: `requestBaseUrl=/yii2-demographic`, `requestScriptUrl=/yii2-demographic/index.php`, `urlManagerBaseUrl=/yii2-demographic`, `homeUrl=/yii2-demographic/`, `dashboardUrl=/yii2-demographic/site/index`.
+- [x] Pertahankan `goHome()`, Pretty URL, dan deteksi otomatis base URL; tidak perlu override `request.baseUrl`.
+- [x] Dokumentasikan contoh deployment Apache pada [docs/installation.md](../docs/installation.md#apache-on-linux-demographic-single-domain-development-setup), commit `c7ddd6c804ec1b9453ed71e6f3b5c2ed9905fa6e`.
+- [ ] Hapus dua VirtualHost demographic lama setelah memastikan tidak digunakan; jangan mengubah proyek news. Pada laporan terakhir keduanya masih aktif.
+- [ ] Verifikasi backend dan file storage melalui URL prefix baru.
+- [ ] Hapus kode diagnostik sementara pada checkout lokal, jangan commit.
+- [ ] Verifikasi ulang redirect login/logout pada runtime setelah perbaikan Apache.
+- [ ] Audit DocumentRoot VirtualHost default yang masih mengarah ke direktori induk repository; tangani terpisah tanpa merusak proyek lain.
 - [ ] Verifikasi ulang login, redirect, konfirmasi logout, dan logout setelah kedua perbaikan tersebut.
 
 ### 7. CSS dan JavaScript
@@ -140,7 +149,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 - [ ] Jalankan `npm run build`.
 - [ ] Jalankan test frontend yang relevan terlebih dahulu.
-- [ ] Verifikasi `/site/index` sebagai guest.
+- [x] Verifikasi halaman dashboard sebagai guest (screenshot pengguna setelah perbaikan Apache; route default `site/index` melalui URL root frontend).
 - [ ] Verifikasi `/user/sign-in/login` sebagai guest.
 - [ ] Verifikasi submit login valid dan invalid.
 - [ ] Verifikasi responsive sidebar/navbar pada viewport mobile.
