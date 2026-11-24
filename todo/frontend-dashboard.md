@@ -108,7 +108,8 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [x] Verifikasi popup konfirmasi logout muncul (dikonfirmasi pengguna).
 - [ ] Verifikasi bahwa Cancel tidak mengakhiri sesi.
 - [x] Arahkan logout berhasil ke Dashboard melalui `redirect(['/site/index'])` pada `SignInController::actionLogout()`; commit `9e3c916f081781d279cbf6ad92cd512183d80f7e`.
-- [ ] Verifikasi redirect setelah logout pada runtime.
+- [x] Sederhanakan redirect login/logout dengan mengembalikan `goHome()` dan menghapus override `homeUrl` pada `frontend/config/web.php`. Yii2 menentukan homepage dari base URL request; `defaultRoute` tetap `site/index`. Pretty URL sudah aktif, sehingga `_urlManager.php` dan `.htaccess` tidak perlu diubah. Alias `@frontendUrl` dan konfigurasi lintas aplikasi tetap dipertahankan. Commit `da86a72c94492e6549dbccb538f73d7939648f9d` menggantikan implementasi redirect eksplisit sebelumnya.
+- [ ] Verifikasi ulang redirect login/logout pada runtime setelah perubahan konfigurasi homepage. Periksa juga nilai `FRONTEND_HOST_INFO` dan `FRONTEND_BASE_URL` lokal untuk kebutuhan lintas aplikasi; nilai `.env` aktual belum diperiksa.
 - [ ] Verifikasi ulang login, redirect, konfirmasi logout, dan logout setelah kedua perbaikan tersebut.
 
 ### 7. CSS dan JavaScript
@@ -149,7 +150,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [ ] Verifikasi route frontend lain tidak rusak meskipun tidak ditampilkan di menu.
 - [ ] Review diff dan pastikan tidak ada perubahan backend atau file yang tidak terkait.
 - [ ] Audit import, alias path, asset dependency, dan referensi view untuk memastikan tidak ada coupling presentasi frontend ke backend atau sebaliknya.
-- [ ] Review perubahan controller: hanya redirect login/logout yang sengaja diubah sesuai permintaan pengguna; validasi dan autentikasi tetap dipertahankan. Pastikan tidak ada perubahan model atau logika bisnis terkait template.
+- [ ] Review perubahan controller: hanya redirect login/logout dan konfigurasi homepage frontend yang sengaja diubah sesuai permintaan pengguna; validasi dan autentikasi tetap dipertahankan. Pastikan tidak ada perubahan model atau logika bisnis terkait template.
 
 ## Acceptance criteria
 
