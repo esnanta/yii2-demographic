@@ -1,60 +1,67 @@
 <?php
-use yii\helpers\Html;
+
+use yii\authclient\widgets\AuthChoice;
 use yii\bootstrap4\ActiveForm;
+use yii\helpers\Html;
 
 /**
  * @var yii\web\View $this
- * @var yii\bootstrap4\ActiveForm $form
  * @var frontend\modules\user\models\LoginForm $model
  */
 
 $this->title = Yii::t('frontend', 'Login');
 ?>
 
-<?php $form = ActiveForm::begin(['id' => 'login-form']); ?>
-<div class="site-login mt-5">
+<div class="site-login">
     <div class="row justify-content-center">
-        <div class="col-sm-4">
-            <div class="card mb-2">
-                <div class="card-body">
-                    <h1 class="text-muted text-center"><?php echo Html::encode($this->title) ?></h1>
+        <div class="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-4">
+            <div class="card card-outline card-primary">
+                <div class="card-header text-center">
+                    <h1 class="h4 mb-0"><?php echo Html::encode($this->title) ?></h1>
+                </div>
+                <div class="card-body login-card-body">
+                    <?php $form = ActiveForm::begin(['id' => 'login-form']); ?>
+
                     <?php echo $form->errorSummary($model) ?>
-                    <?php echo $form->field($model, 'identity') ?>
-                    <?php echo $form->field($model, 'password')->passwordInput() ?>
+                    <?php echo $form->field($model, 'identity')->textInput(['autocomplete' => 'username']) ?>
+                    <?php echo $form->field($model, 'password')->passwordInput(['autocomplete' => 'current-password']) ?>
+                    <?php echo $form->field($model, 'rememberMe')->checkbox() ?>
 
-                    <div class="d-flex justify-content-between">
-                        <?php echo $form->field($model, 'rememberMe')->checkbox() ?>
-                        <?php echo Html::a(Yii::t('frontend', 'Forgot your password?'), ['sign-in/request-password-reset'], ['class' => ['text-sm']]) ?>
-                    </div>
+                    <?php echo Html::submitButton(Yii::t('frontend', 'Login'), [
+                        'class' => 'btn btn-primary btn-block',
+                        'name' => 'login-button',
+                    ]) ?>
 
-                    <div class="form-group">
-                        <?php echo Html::submitButton(Yii::t('frontend', 'Login'), ['class' => 'btn btn-primary btn-lg btn-block', 'name' => 'login-button']) ?>
-                    </div>
-                    <div class="form-group">
-                        <?php if (Yii::$app->getModule('user')->shouldBeActivated) : ?>
-                            <?php echo Html::a(Yii::t('frontend', 'Resend my activation email'), ['sign-in/resend-email']) ?>
+                    <?php ActiveForm::end(); ?>
+
+                    <div class="mt-3">
+                        <p class="mb-1">
+                            <?php echo Html::a(Yii::t('frontend', 'Forgot your password?'), ['sign-in/request-password-reset']) ?>
+                        </p>
+                        <?php if (Yii::$app->getModule('user')->shouldBeActivated): ?>
+                            <p class="mb-1">
+                                <?php echo Html::a(Yii::t('frontend', 'Resend my activation email'), ['sign-in/resend-email']) ?>
+                            </p>
                         <?php endif; ?>
-                        <?php echo Html::a(Yii::t('frontend', 'Need an account? Sign up.'), ['signup']) ?>
+                        <p class="mb-0">
+                            <?php echo Html::a(Yii::t('frontend', 'Need an account? Sign up.'), ['signup']) ?>
+                        </p>
                     </div>
                 </div>
-            </div>
+                <div class="card-footer text-center">
+                    <h2 class="h6"><?php echo Html::encode(Yii::t('frontend', 'Log in with')) ?></h2>
 
-            <div class="card">
-                <div class="card-body">
-                    <h4 class="text-muted text-center"><?php echo Yii::t('frontend', 'Log in with')  ?></h4>
-
-                    <?php $authAuthChoice = yii\authclient\widgets\AuthChoice::begin([
-                        'baseAuthUrl' => ['sign-in/oauth']
+                    <?php $authChoice = AuthChoice::begin([
+                        'baseAuthUrl' => ['sign-in/oauth'],
                     ]); ?>
-                    <ul class="list-inline d-flex justify-content-center">
-                        <?php foreach ($authAuthChoice->getClients() as $client) : ?>
-                            <li class="list-inline-item"><?= $authAuthChoice->clientLink($client) ?></li>
+                    <ul class="list-inline d-flex justify-content-center mb-0">
+                        <?php foreach ($authChoice->getClients() as $client): ?>
+                            <li class="list-inline-item"><?php echo $authChoice->clientLink($client) ?></li>
                         <?php endforeach; ?>
                     </ul>
-                    <?php yii\authclient\widgets\AuthChoice::end(); ?>
+                    <?php AuthChoice::end(); ?>
                 </div>
             </div>
         </div>
     </div>
 </div>
-<?php ActiveForm::end(); ?>

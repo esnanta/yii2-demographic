@@ -4,73 +4,76 @@
  * @var string $content
  */
 
-use yii\bootstrap4\Nav;
-use yii\bootstrap4\NavBar;
+use yii\helpers\Html;
 
-$this->beginContent('@frontend/views/layouts/_clear.php')
+$route = Yii::$app->controller->getRoute();
+$isGuest = Yii::$app->user->isGuest;
+
+$this->beginContent('@frontend/views/layouts/_clear.php');
 ?>
-<header>
-    <?php NavBar::begin([
-        'brandLabel' => Yii::$app->name,
-        'brandUrl' => Yii::$app->homeUrl,
-        'options' => [
-            'class' => ['navbar-dark', 'bg-dark', 'navbar-expand-md'],
-        ],
-    ]); ?>
-    <?php echo Nav::widget([
-        'options' => ['class' => ['navbar-nav', 'justify-content-end', 'ml-auto']],
-        'items' => [
-            ['label' => Yii::t('frontend', 'Home'), 'url' => ['/site/index']],
-            ['label' => Yii::t('frontend', 'About'), 'url' => ['/page/view', 'slug'=>'about']],
-            ['label' => Yii::t('frontend', 'Articles'), 'url' => ['/article/index']],
-            ['label' => Yii::t('frontend', 'Contact'), 'url' => ['/site/contact']],
-            ['label' => Yii::t('frontend', 'Signup'), 'url' => ['/user/sign-in/signup'], 'visible'=>Yii::$app->user->isGuest],
-            ['label' => Yii::t('frontend', 'Login'), 'url' => ['/user/sign-in/login'], 'visible'=>Yii::$app->user->isGuest],
-            [
-                'label' => Yii::$app->user->isGuest ? '' : Yii::$app->user->identity->getPublicIdentity(),
-                'visible'=>!Yii::$app->user->isGuest,
-                'items'=>[
-                    [
-                        'label' => Yii::t('frontend', 'Settings'),
-                        'url' => ['/user/default/index']
-                    ],
-                    [
-                        'label' => Yii::t('frontend', 'Backend'),
-                        'url' => Yii::getAlias('@backendUrl'),
-                        'visible'=>Yii::$app->user->can('manager')
-                    ],
-                    [
-                        'label' => Yii::t('frontend', 'Logout'),
-                        'url' => ['/user/sign-in/logout'],
-                        'linkOptions' => ['data-method' => 'post']
-                    ]
-                ]
-            ],
-            [
-                'label'=>Yii::t('frontend', 'Language'),
-                'items'=>array_map(function ($code) {
-                    return [
-                        'label' => Yii::$app->params['availableLocales'][$code],
-                        'url' => ['/site/set-locale', 'locale'=>$code],
-                        'active' => Yii::$app->language === $code
-                    ];
-                }, array_keys(Yii::$app->params['availableLocales']))
-            ]
-        ]
-    ]); ?>
-    <?php NavBar::end(); ?>
-</header>
+<div class="wrapper">
+    <nav class="main-header navbar navbar-expand navbar-dark">
+        <ul class="navbar-nav">
+            <li class="nav-item">
+                <a class="nav-link" data-widget="pushmenu" href="#" role="button"
+                   aria-label="<?php echo Html::encode(Yii::t('frontend', 'Toggle sidebar')) ?>">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
 
-<main class="flex-shrink-0" role="main">
-    <?php echo $content ?>
-</main>
-
-<footer class="footer mt-auto py-3">
-    <div class="container">
-        <div class="d-flex flex-row justify-content-between">
-            <div>&copy; My Company <?php echo date('Y') ?></div>
-            <div><?php echo Yii::powered() ?></div>
+    <aside class="main-sidebar sidebar-dark-primary elevation-4">
+        <?php echo Html::a(
+            Html::tag('span', Html::encode(Yii::$app->name), ['class' => 'brand-text font-weight-bold']),
+            ['/site/index'],
+            ['class' => 'brand-link text-center']
+        ) ?>
+        <div class="sidebar">
+            <nav class="mt-2" aria-label="<?php echo Html::encode(Yii::t('frontend', 'Main navigation')) ?>">
+                <ul class="nav nav-pills nav-sidebar flex-column">
+                    <li class="nav-item">
+                        <?php echo Html::a(
+                            '<i class="nav-icon fas fa-tachometer-alt" aria-hidden="true"></i>' .
+                            Html::tag('p', Html::encode(Yii::t('frontend', 'Dashboard'))),
+                            ['/site/index'],
+                            ['class' => ['nav-link', $route === 'site/index' ? 'active' : null]]
+                        ) ?>
+                    </li>
+                    <li class="nav-item">
+                        <?php if ($isGuest): ?>
+                            <?php echo Html::a(
+                                '<i class="nav-icon fas fa-sign-in-alt" aria-hidden="true"></i>' .
+                                Html::tag('p', Html::encode(Yii::t('frontend', 'Login'))),
+                                ['/user/sign-in/login'],
+                                ['class' => ['nav-link', $route === 'user/sign-in/login' ? 'active' : null]]
+                            ) ?>
+                        <?php else: ?>
+                            <?php echo Html::a(
+                                '<i class="nav-icon fas fa-sign-out-alt" aria-hidden="true"></i>' .
+                                Html::tag('p', Html::encode(Yii::t('frontend', 'Logout'))),
+                                ['/user/sign-in/logout'],
+                                [
+                                    'class' => 'nav-link',
+                                    'data-method' => 'post',
+                                    'data-confirm' => Yii::t('frontend', 'Are you sure you want to logout?'),
+                                ]
+                            ) ?>
+                        <?php endif; ?>
+                    </li>
+                </ul>
+            </nav>
         </div>
-    </div>
-</footer>
+    </aside>
+
+    <main class="content-wrapper" role="main">
+        <div class="content pt-3">
+            <?php echo $content ?>
+        </div>
+    </main>
+
+    <footer class="main-footer">
+        &copy; <?php echo Html::encode(Yii::$app->name) ?> <?php echo date('Y') ?>
+    </footer>
+</div>
 <?php $this->endContent() ?>
