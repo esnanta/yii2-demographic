@@ -4,26 +4,25 @@
  * @var string $content
  */
 
+use frontend\assets\FrontendAsset;
 use yii\helpers\Html;
 
-\frontend\assets\FrontendAsset::register($this);
+FrontendAsset::register($this);
 ?>
 <?php $this->beginPage() ?>
 <!DOCTYPE html>
-<html lang="<?php echo Yii::$app->language ?>">
+<html lang="<?php echo Html::encode(Yii::$app->language) ?>">
 <head>
-    <meta charset="<?php echo Yii::$app->charset ?>"/>
+    <meta charset="<?php echo Html::encode(Yii::$app->charset) ?>"/>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <link rel="icon" href="<?php echo Yii::getAlias('@web/favicon.ico') ?>">
-
+    <link rel="icon" href="<?php echo Html::encode(Yii::getAlias('@web/favicon.ico')) ?>">
     <title><?php echo Html::encode($this->title) ?></title>
-    <?php $this->head() ?>
     <?php echo Html::csrfMetaTags() ?>
+    <?php $this->head() ?>
 </head>
-<body class="d-flex flex-column h-100">
+<body class="sidebar-mini d-flex flex-column h-100">
 <?php $this->beginBody() ?>
-    <?php echo $content ?>
+<?php echo $content ?>
 <?php $this->endBody() ?>
 </body>
 </html>
