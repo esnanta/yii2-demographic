@@ -24,7 +24,7 @@ STORAGE_BASE_URL=/your_project_name/storage
 
 ### Local hostname resolution
 
-Set your project name and check whether the local hostname is already available:
+Check whether the local hostname is already available:
 
 ```bash
 PROJECT_NAME="your_project_name" # Replace with your actual project name
