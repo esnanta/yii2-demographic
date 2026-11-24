@@ -105,7 +105,10 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 - [x] Arahkan pengguna ke Dashboard (`/site/index`) setelah login berhasil melalui `SignInController::actionLogin()`; ganti `goBack()` dengan `redirect(['/site/index'])`.
 - [x] Tambahkan konfirmasi sebelum logout pada menu frontend dengan mekanisme bawaan Yii (`data-confirm`), tetap menggunakan POST.
+- [x] Verifikasi popup konfirmasi logout muncul (dikonfirmasi pengguna).
 - [ ] Verifikasi bahwa Cancel tidak mengakhiri sesi.
+- [x] Arahkan logout berhasil ke Dashboard melalui `redirect(['/site/index'])` pada `SignInController::actionLogout()`; commit `9e3c916f081781d279cbf6ad92cd512183d80f7e`.
+- [ ] Verifikasi redirect setelah logout pada runtime.
 - [ ] Verifikasi ulang login, redirect, konfirmasi logout, dan logout setelah kedua perbaikan tersebut.
 
 ### 7. CSS dan JavaScript
@@ -127,7 +130,10 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [x] Bandingkan `backend/web/img/yii2-starter-kit.gif` dengan `frontend/web/img/yii2-starter-kit.gif`: sudah sama, tidak perlu dipindahkan.
 - [x] Bandingkan favicon backend/frontend: sudah sama, tidak perlu dipindahkan.
 - [ ] Jika nanti brand dashboard menggunakan logo baru dari backend atau sumber lain, salin aset tersebut ke `frontend/web/img/` dan referensikan melalui asset/url frontend; jangan membuat frontend bergantung langsung pada path `backend/web`.
-- [ ] Hapus aset demo yang benar-benar tidak lagi dipakai hanya setelah memastikan tidak direferensikan oleh view/CSS lain.
+- [x] Audit referensi aset demo sebelum penghapusan: GIF masih direferensikan oleh migration seed `common/migrations/db/m150725_192740_seed_data.php` dan fixture `tests/common/fixtures/data/widget_carousel_item.php`; pertahankan file fisik agar referensi tetap valid.
+- [x] Tidak memindahkan, menyalin, atau menghapus gambar pada tahap ini; tidak ada logo baru yang dibutuhkan.
+
+**Catatan tahap 8:** Git blob SHA ketiga pasang aset frontend/backend identik: `anonymous.png` (16608 byte), `yii2-starter-kit.gif` (3643 byte), `favicon.ico` (318 byte). Favicon tetap direferensikan dari `_clear.php` melalui `@web/favicon.ico`. GIF tidak lagi dimuat oleh dashboard, tetapi masih diperlukan untuk menjaga referensi seed dan fixture. Avatar dipertahankan secara konservatif; audit seluruh referensi dinamis belum dilakukan. Tidak ada perubahan migration, fixture, database, backend, atau file gambar. Checklist logo baru hanya berlaku bila kebutuhan tersebut muncul. Pengujian runtime dan build tetap belum dijalankan oleh agen.
 
 ## Pengujian dan verifikasi
 
@@ -143,7 +149,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [ ] Verifikasi route frontend lain tidak rusak meskipun tidak ditampilkan di menu.
 - [ ] Review diff dan pastikan tidak ada perubahan backend atau file yang tidak terkait.
 - [ ] Audit import, alias path, asset dependency, dan referensi view untuk memastikan tidak ada coupling presentasi frontend ke backend atau sebaliknya.
-- [ ] Verifikasi tidak ada perubahan controller/model/logika bisnis yang hanya diperlukan untuk mengikuti template UI; pertahankan autentikasi yang sudah ada.
+- [ ] Review perubahan controller: hanya redirect login/logout yang sengaja diubah sesuai permintaan pengguna; validasi dan autentikasi tetap dipertahankan. Pastikan tidak ada perubahan model atau logika bisnis terkait template.
 
 ## Acceptance criteria
 
