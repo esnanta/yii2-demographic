@@ -84,7 +84,7 @@ using a separate migration history.
 - [Configuration](docs/configuration.md)
 - [Components](docs/components.md)
 - [Console commands](docs/console.md)
-- [Demographic console workflows](docs/console_demographic.md)
+- [Project console extensions](docs/console_project.md)
 - [Testing](docs/testing.md)
 - [FAQ](docs/faq.md)
 
