@@ -67,11 +67,11 @@ cp .env.dist .env
 # Edit .env and set DB_DSN, DB_USERNAME and DB_PASSWORD for your environment.
 
 php console/yii app/setup
-php console/yii db/create main
+php console/yii db/create demographic
 npm run build
 ```
 
-`db/create main` creates the database named by `DB_DSN` when it does not already exist.
+`db/create demographic` creates the database named by `DB_DSN` when it does not already exist.
 It does not create application tables. `app/setup` remains responsible for the existing database
 and RBAC migrations, which create the starter-kit schema and seed data.
 
