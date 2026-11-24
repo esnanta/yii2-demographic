@@ -49,6 +49,7 @@ logs: ## Follow the container logs
 build: up ## Install dependencies and build assets inside Docker
 	$(COMPOSE) exec -T console composer install --prefer-dist -o
 	$(COMPOSE) exec -T console $(PHP) console/yii app/setup --interactive=0
+	$(COMPOSE) exec -T console $(PHP) console/yii project-migrate/up --interactive=0
 	$(COMPOSE) run -T --rm node npm ci
 	$(COMPOSE) run -T --rm node npm run build
 
@@ -58,11 +59,13 @@ test: ## Run the Codeception suite in Docker
 	$(COMPOSE) exec -T db mysql -uroot -proot -e 'CREATE DATABASE IF NOT EXISTS `yii2-starter-kit-test` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
 	$(COMPOSE) exec -T console ./vendor/bin/codecept build
 	$(COMPOSE) exec -T console $(PHP) tests/bin/yii app/setup --interactive=0
+	$(COMPOSE) exec -T console $(PHP) tests/bin/yii project-migrate/up --interactive=0
 	$(COMPOSE) exec -T console vendor/bin/codecept run
 
 test-local: ## Run the Codeception suite against a local MySQL
 	vendor/bin/codecept build
 	$(PHP) tests/bin/yii app/setup --interactive=0
+	$(PHP) tests/bin/yii project-migrate/up --interactive=0
 	vendor/bin/codecept run
 
 ## Quality

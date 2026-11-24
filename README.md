@@ -56,6 +56,26 @@ put the Composer and npm packages on the host as well, which you need for IDE au
 for `make test-local`. If you use another runner, the `taskctl` pipelines (`taskctl install`,
 `taskctl start`) and the Composer scripts (`composer run-script docker:build`) do the same work.
 
+### Manual setup with taskctl
+
+The existing taskctl workflow can also be used for a manual, non-Docker installation. Run the
+starter-kit setup first, then apply the separate project migration stream.
+
+```bash
+taskctl install
+cp .env.dist .env
+# Edit .env and set DB_DSN, DB_USERNAME and DB_PASSWORD for your environment.
+
+php console/yii app/setup
+php console/yii project-migrate/up --interactive=0
+npm run build
+```
+
+`app/setup` creates and updates the starter-kit schema and RBAC data. After that,
+`project-migrate/up` applies project-specific migrations from `common/migrations/project/`
+using a separate migration history.
+
+
 ## Documentation
 
 ### Guides
@@ -64,6 +84,7 @@ for `make test-local`. If you use another runner, the `taskctl` pipelines (`task
 - [Configuration](docs/configuration.md)
 - [Components](docs/components.md)
 - [Console commands](docs/console.md)
+- [Project console extensions](docs/console_project.md)
 - [Testing](docs/testing.md)
 - [FAQ](docs/faq.md)
 
