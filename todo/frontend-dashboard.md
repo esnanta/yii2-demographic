@@ -35,16 +35,18 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [x] Jalankan build asset setelah perubahan dengan `npm run build`.
 - [x] Verifikasi aturan `.gitignore` untuk `frontend/web/bundle/` dan `frontend/web/assets/`.
 - [ ] Verifikasi asset publishing pada runtime Yii2: buka halaman frontend sebagai guest dan pastikan AdminLTE serta bundle frontend dimuat tanpa HTTP 404 atau error JavaScript.
-- [ ] Verifikasi working tree lokal setelah build (`git status --short`) untuk memastikan output generated tidak ikut di-stage.
+- [x] Verifikasi working tree lokal setelah build (`git status --short`) untuk memastikan output generated tidak ikut di-stage.
 
-**Catatan verifikasi:** `FrontendAsset.php` pada `dev` (`c125fe5c964b8297f9e9fc52ffca0d4de35f6f50`) menggunakan `YiiAsset`, `AdminLte`, dan `Html5shiv`; Bootstrap/Font Awesome tersedia melalui dependency AdminLTE. Pemeriksaan duplikasi bersifat statis, belum diverifikasi di browser. Build `npm run build` berhasil berdasarkan log pengguna (frontend 1 warning, backend 5 warnings, tanpa compilation error). Warning mode Webpack, LESS mixin backend, dan ukuran/performa aset backend di luar cakupan tahap ini. Runtime asset publishing belum diverifikasi; tahap 2 dimulai setelah verifikasi tersebut berhasil. Build tidak dieksekusi ulang oleh agen.
+**Catatan verifikasi:** `FrontendAsset.php` pada `dev` (`c125fe5c964b8297f9e9fc52ffca0d4de35f6f50`) menggunakan `YiiAsset`, `AdminLte`, dan `Html5shiv`; Bootstrap/Font Awesome tersedia melalui dependency AdminLTE. Pemeriksaan duplikasi bersifat statis, belum diverifikasi di browser. Build `npm run build` berhasil berdasarkan log pengguna (frontend 1 warning, backend 5 warnings, tanpa compilation error). Warning mode Webpack, LESS mixin backend, dan ukuran/performa aset backend di luar cakupan tahap ini. Frontend dapat dirender dan pengguna melaporkan tidak ada error JavaScript baru; status HTTP masing-masing aset AdminLTE belum dikonfirmasi. Verifikasi tersebut dilanjutkan bersama pengujian dashboard. Working tree dilaporkan bersih setelah build. Build tidak dieksekusi ulang oleh agen.
 
 ### 2. Base layout frontend
 
 - [ ] Rombak atau ganti `frontend/views/layouts/_clear.php`, `base.php`, `main.php`, dan `full-width.php` sesuai kebutuhan AdminLTE; tidak perlu mempertahankan struktur atau tampilan lama.
 - [ ] Audit referensi layout pada controller, module, view, dan konfigurasi frontend sebelum menghapus file layout lama; arahkan referensi yang masih aktif ke layout frontend yang sesuai.
-- [ ] Tambahkan class layout AdminLTE yang diperlukan tanpa bergantung pada key-storage backend jika tidak benar-benar dibutuhkan.
-- [ ] Pastikan CSRF meta tag, `beginPage()`, `head()`, `beginBody()`, dan lifecycle Yii view tetap benar.
+- [x] Siapkan class `sidebar-mini` pada `_clear.php` tanpa key-storage backend; class flex lama akan dihapus ketika shell dashboard diterapkan.
+- [x] Pertahankan CSRF meta tag, `beginPage()`, `head()`, `beginBody()`, dan lifecycle Yii view pada `_clear.php`.
+- [x] Deklarasikan favicon melalui `@web/favicon.ico` di `<head>`; pengguna mengonfirmasi error favicon hilang.
+- [x] Verifikasi `_clear.php` yang di-push pengguna pada `dev` (`79ea8ffcabf397aac47dfcd96d2b6a601cdb3732`); frontend berhasil dirender tanpa error baru yang dilaporkan.
 - [ ] Pastikan layout tetap aman untuk guest dan tidak mengakses `Yii::$app->user->identity` tanpa pengecekan.
 
 ### 3. Dashboard shell
@@ -75,7 +77,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 ### 5. Halaman Dashboard
 
 - [ ] Ganti isi starter-kit pada `frontend/views/site/index.php` dengan dashboard awal yang bersih.
-- [ ] Hapus carousel demo, jumbotron “Congratulations!”, lorem ipsum, dan link dokumentasi Yii bawaan.
+- [ ] Hapus carousel demo (known issue: URL `yii2-starter-kit.gif` menghasilkan HTTP 404; sengaja ditunda sampai tahap ini), jumbotron “Congratulations!”, lorem ipsum, dan link dokumentasi Yii bawaan.
 - [ ] Tampilkan judul/heading Dashboard yang sesuai dengan aplikasi.
 - [ ] Gunakan card/content block AdminLTE sederhana sebagai placeholder konten dashboard.
 - [ ] Jangan menambahkan statistik atau data bisnis palsu sebelum sumber datanya tersedia.
