@@ -8,7 +8,7 @@ Before changing code:
 
 - Read this `AGENTS.md`.
 - Read the relevant project documentation, especially `README.md` and related files under `docs/`.
-- Read `docs/console_demographic.md` before changing database provisioning, application migrations, or RBAC migrations.
+- Read `docs/console_demographic.md` before changing starter-kit, project, or RBAC migrations.
 - Read `.agents/se_principle.md` when making design, abstraction, architecture, or refactoring decisions.
 - Inspect the existing implementation, dependencies, migrations, and tests related to the task.
 - Prefer the existing Yii2 conventions and project structure over introducing new patterns.
@@ -76,25 +76,32 @@ Follow Yii2 MVC conventions and the detailed design guidance in `.agents/se_prin
 - Do not introduce a generic service or repository layer by default.
 - When deciding whether an abstraction is justified, follow `.agents/se_principle.md`.
 
-## Database provisioning and migrations
+## Database and migration streams
 
-Database creation and schema migration are intentionally separate responsibilities.
+Keep the starter-kit, RBAC, and project migration streams separate.
 
-- Create the configured application database explicitly with:
+- Run the starter-kit setup first:
 
   ```bash
-  php console/yii db/create demographic
+  php console/yii app/setup
   ```
 
-- `db/create demographic` is responsible only for ensuring that the database named by `DB_DSN` exists.
-- Do not move database creation into `app/setup`.
-- `app/setup` remains responsible for the existing application setup flow, including writable/executable paths, generated keys, database migrations, and RBAC migrations.
-- Existing starter-kit migrations in `common/migrations/db/` and `common/migrations/rbac/` must be preserved unless a task explicitly requires otherwise.
-- Do not rewrite historical migrations merely to introduce demographic functionality.
-- Demographic-specific schema changes must be introduced as new migrations.
-- Use Yii2 migration APIs for table, index, and foreign-key changes rather than maintaining a separate schema implementation.
-- Keep migration changes incremental and reversible when practical.
-- Follow `docs/console_demographic.md` for project-specific migration verification and destructive development reset workflows.
+- Apply project-specific migrations afterward:
+
+  ```bash
+  php console/yii project-migrate/up --interactive=0
+  ```
+
+- `app/setup` remains responsible for the existing starter-kit setup flow, including writable/executable paths, generated keys, database migrations, and RBAC migrations.
+- Starter-kit database migrations remain under `common/migrations/db/`.
+- RBAC migrations remain under `common/migrations/rbac/`.
+- Project-specific schema changes belong under `common/migrations/project/`.
+- The `project-migrate` controller uses a separate migration history and must not replace the starter-kit `migrate` controller.
+- Do not rewrite historical starter-kit migrations merely to introduce project functionality.
+- Use Yii2 migration APIs for table, index, and foreign-key changes.
+- Keep migrations incremental and reversible when practical.
+- Never use `project-migrate/fresh`; it would drop the full schema before applying only project migrations.
+- For a destructive development reset, follow `docs/console_demographic.md` and rebuild in this order: `migrate/fresh`, `rbac-migrate/up`, then `project-migrate/up`.
 - The test database remains a separate target configured through `TEST_DB_*` values.
 
 ## Testing and verification
@@ -107,7 +114,7 @@ Database creation and schema migration are intentionally separate responsibiliti
 
   ```bash
   php console/yii help
-  php console/yii help db
+  php console/yii help project-migrate
   ```
 
 - Run broader checks when the scope of the change warrants them.
