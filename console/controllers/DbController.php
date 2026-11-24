@@ -12,10 +12,10 @@ class DbController extends Controller
     /**
      * Create a database from the configured DSN.
      *
-     * @param string $target main|test
+     * @param string $target demographic|test
      * @return int
      */
-    public function actionCreate($target = 'main')
+    public function actionCreate($target = 'demographic')
     {
         try {
             $config = $this->resolveTarget($target);
@@ -68,7 +68,7 @@ class DbController extends Controller
     {
         $target = strtolower((string) $target);
 
-        if ($target === 'main') {
+        if ($target === 'demographic') {
             return [
                 'dsn' => (string) env('DB_DSN'),
                 'username' => env('DB_USERNAME'),
@@ -86,7 +86,7 @@ class DbController extends Controller
             ];
         }
 
-        throw new \InvalidArgumentException('Invalid target. Allowed values: main, test.');
+        throw new \InvalidArgumentException('Invalid target. Allowed values: demographic, test.');
     }
 
     /**
