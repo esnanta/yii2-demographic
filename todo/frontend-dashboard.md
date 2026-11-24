@@ -1,0 +1,125 @@
+# TODO — Frontend Dashboard Layout
+
+## Tujuan
+
+Mengubah tampilan `frontend` agar menggunakan gaya dashboard/AdminLTE yang konsisten dengan `backend`, dengan menu sementara hanya:
+
+- **Dashboard** → `/site/index`
+- **Login** → `/user/sign-in/login`
+
+Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan bertahap dan setiap item ditandai setelah selesai serta terverifikasi.
+
+## Keputusan desain
+
+- [x] Gunakan tampilan/dashboard AdminLTE backend sebagai referensi visual.
+- [x] Jangan menyalin `backend/views/layouts/common.php` secara langsung karena layout tersebut bergantung pada user backend yang sudah login, timeline, system log, profile, dan control sidebar.
+- [x] Pertahankan struktur aplikasi frontend dan buat shell dashboard yang guest-safe.
+- [x] Batasi navigasi utama frontend menjadi Dashboard dan Login untuk tahap awal.
+- [x] Audit aset gambar backend/frontend yang relevan.
+- [x] Tidak ada aset gambar yang perlu dipindahkan saat ini: `anonymous.png`, `yii2-starter-kit.gif`, dan `favicon.ico` sudah tersedia di frontend dengan konten yang sama seperti backend.
+
+## Pekerjaan implementasi
+
+### 1. Asset frontend
+
+- [ ] Ubah `frontend/assets/FrontendAsset.php` agar menggunakan dependency AdminLTE yang sama dengan backend (`common\assets\AdminLte`).
+- [ ] Pertahankan dependency Yii/Bootstrap yang memang masih dibutuhkan oleh form dan widget frontend.
+- [ ] Hindari dependency CSS/JS ganda yang dapat menyebabkan konflik Bootstrap/AdminLTE.
+- [ ] Pastikan bundle frontend tetap mengambil `frontend/web/bundle/style.css` dan `frontend/web/bundle/app.js`.
+- [ ] Jalankan build asset setelah perubahan dengan `npm run build`.
+- [ ] Pastikan tidak ada error asset publish dan tidak ada file generated yang tidak seharusnya ikut di-commit.
+
+### 2. Base layout frontend
+
+- [ ] Sesuaikan `frontend/views/layouts/_clear.php` atau ganti struktur base layout agar body class mendukung AdminLTE.
+- [ ] Tambahkan class layout AdminLTE yang diperlukan tanpa bergantung pada key-storage backend jika tidak benar-benar dibutuhkan.
+- [ ] Pastikan CSRF meta tag, `beginPage()`, `head()`, `beginBody()`, dan lifecycle Yii view tetap benar.
+- [ ] Pastikan layout tetap aman untuk guest dan tidak mengakses `Yii::$app->user->identity` tanpa pengecekan.
+
+### 3. Dashboard shell
+
+- [ ] Refactor `frontend/views/layouts/base.php` menjadi shell dashboard dengan struktur utama AdminLTE:
+  - navbar/header,
+  - sidebar,
+  - brand/app name,
+  - content wrapper,
+  - footer bila masih diperlukan.
+- [ ] Buat sidebar sederhana dan tidak membawa fitur backend seperti timeline, system log, user management, settings, atau control sidebar.
+- [ ] Menu sidebar hanya berisi **Dashboard** dan **Login**.
+- [ ] Dashboard mengarah ke `/site/index`.
+- [ ] Login mengarah ke `/user/sign-in/login`.
+- [ ] Tandai menu Dashboard aktif saat berada di halaman dashboard.
+- [ ] Tandai menu Login aktif saat berada di halaman login.
+- [ ] Pastikan sidebar toggle bekerja pada desktop dan mobile.
+- [ ] Gunakan icon Font Awesome/AdminLTE yang sudah tersedia; jangan menambah library icon baru.
+
+### 4. Main/content layout
+
+- [ ] Sesuaikan `frontend/views/layouts/main.php` agar konten tampil di area `content-wrapper` AdminLTE.
+- [ ] Pertahankan flash alert.
+- [ ] Pertahankan breadcrumbs bila masih bermanfaat, tetapi sesuaikan markup/class dengan dashboard.
+- [ ] Hapus contoh penempatan iklan `DbText('ads-example')` dari layout utama jika tidak lagi menjadi bagian kebutuhan frontend.
+- [ ] Pastikan halaman error dan halaman lain yang memakai layout utama tetap dapat dirender.
+
+### 5. Halaman Dashboard
+
+- [ ] Ganti isi starter-kit pada `frontend/views/site/index.php` dengan dashboard awal yang bersih.
+- [ ] Hapus carousel demo, jumbotron “Congratulations!”, lorem ipsum, dan link dokumentasi Yii bawaan.
+- [ ] Tampilkan judul/heading Dashboard yang sesuai dengan aplikasi.
+- [ ] Gunakan card/content block AdminLTE sederhana sebagai placeholder konten dashboard.
+- [ ] Jangan menambahkan statistik atau data bisnis palsu sebelum sumber datanya tersedia.
+
+### 6. Halaman Login
+
+- [ ] Verifikasi `frontend/modules/user/views/sign-in/login.php` tampil konsisten di dalam dashboard shell.
+- [ ] Sesuaikan card, spacing, heading, dan tombol agar mengikuti AdminLTE tanpa mengubah proses autentikasi.
+- [ ] Pertahankan error summary, identity, password, remember-me, forgot-password, OAuth, resend activation, dan signup behavior kecuali ada instruksi terpisah untuk menghapusnya.
+- [ ] Pastikan halaman login tidak menyebabkan akses terhadap identity user yang belum tersedia.
+- [ ] Pastikan redirect setelah login tetap mengikuti behavior/controller yang ada.
+
+### 7. CSS dan JavaScript
+
+- [ ] Refactor `frontend/web/css/style.less` dari gaya starter-kit lama menuju penyesuaian kecil untuk AdminLTE.
+- [ ] Hapus aturan lama yang tidak lagi relevan seperti `.wrap`, jumbotron starter-kit, dan Glyphicons sorting bila sudah digantikan oleh Font Awesome/AdminLTE.
+- [ ] Pertahankan styling artikel hanya bila halaman artikel masih perlu tetap berfungsi.
+- [ ] Tambahkan CSS khusus hanya jika AdminLTE tidak sudah menyediakan utility/component yang dibutuhkan.
+- [ ] Gunakan `frontend/web/js/app.js` hanya untuk behavior frontend spesifik; jangan menduplikasi behavior bawaan AdminLTE.
+
+### 8. Aset gambar
+
+- [x] Bandingkan `backend/web/img/anonymous.png` dengan `frontend/web/img/anonymous.png`: sudah sama, tidak perlu dipindahkan.
+- [x] Bandingkan `backend/web/img/yii2-starter-kit.gif` dengan `frontend/web/img/yii2-starter-kit.gif`: sudah sama, tidak perlu dipindahkan.
+- [x] Bandingkan favicon backend/frontend: sudah sama, tidak perlu dipindahkan.
+- [ ] Jika nanti brand dashboard menggunakan logo baru dari backend atau sumber lain, salin aset tersebut ke `frontend/web/img/` dan referensikan melalui asset/url frontend; jangan membuat frontend bergantung langsung pada path `backend/web`.
+- [ ] Hapus aset demo yang benar-benar tidak lagi dipakai hanya setelah memastikan tidak direferensikan oleh view/CSS lain.
+
+## Pengujian dan verifikasi
+
+- [ ] Jalankan `npm run build`.
+- [ ] Jalankan test frontend yang relevan terlebih dahulu.
+- [ ] Verifikasi `/site/index` sebagai guest.
+- [ ] Verifikasi `/user/sign-in/login` sebagai guest.
+- [ ] Verifikasi submit login valid dan invalid.
+- [ ] Verifikasi responsive sidebar/navbar pada viewport mobile.
+- [ ] Verifikasi tidak ada error JavaScript di browser console.
+- [ ] Verifikasi tidak ada asset 404.
+- [ ] Verifikasi halaman error tetap dapat ditampilkan.
+- [ ] Verifikasi route frontend lain tidak rusak meskipun tidak ditampilkan di menu.
+- [ ] Review diff dan pastikan tidak ada perubahan backend atau file yang tidak terkait.
+
+## Acceptance criteria
+
+- [ ] Frontend secara visual menggunakan dashboard/AdminLTE yang selaras dengan backend.
+- [ ] Navigasi utama yang terlihat hanya Dashboard dan Login.
+- [ ] Dashboard dan Login dapat dibuka oleh guest tanpa exception.
+- [ ] Login tetap berfungsi seperti sebelum perubahan.
+- [ ] Tidak ada query timeline/system log atau ketergantungan user backend pada layout frontend.
+- [ ] Tidak ada duplikasi library UI yang menyebabkan konflik.
+- [ ] Asset build berhasil dan halaman tidak menghasilkan 404 CSS/JS/image.
+- [ ] Tampilan usable pada desktop dan mobile.
+
+## Rekomendasi
+
+- [ ] **Rekomendasi:** jadikan item kedua sebagai slot autentikasi adaptif: tampil **Login** untuk guest dan **Logout** untuk user yang sudah login. Ini menjaga menu tetap dua item sambil menghindari kondisi user login tanpa akses logout.
+- [ ] **Rekomendasi:** jangan membuat shared layout antara backend dan frontend sekarang. Kesamaan visual dapat dicapai lewat AdminLTE/common assets, sedangkan markup layout tetap per aplikasi agar kebutuhan guest/frontend tidak tercampur dengan kebutuhan admin/backend.
+- [ ] **Rekomendasi:** jangan memindahkan atau menduplikasi gambar hanya untuk menyamakan dashboard bila file yang sama sudah ada di `frontend/web/img`.
