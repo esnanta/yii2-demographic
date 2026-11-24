@@ -82,11 +82,13 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 ### 5. Halaman Dashboard
 
-- [ ] Ganti isi starter-kit pada `frontend/views/site/index.php` dengan dashboard awal yang bersih.
-- [ ] Hapus carousel demo (known issue: URL `yii2-starter-kit.gif` menghasilkan HTTP 404; sengaja ditunda sampai tahap ini), jumbotron “Congratulations!”, lorem ipsum, dan link dokumentasi Yii bawaan.
-- [ ] Tampilkan judul/heading Dashboard yang sesuai dengan aplikasi.
-- [ ] Gunakan card/content block AdminLTE sederhana sebagai placeholder konten dashboard.
-- [ ] Jangan menambahkan statistik atau data bisnis palsu sebelum sumber datanya tersedia.
+- [x] Ganti isi starter-kit pada `frontend/views/site/index.php` dengan dashboard awal yang bersih.
+- [x] Hapus carousel demo (sumber request HTTP 404 `yii2-starter-kit.gif` pada halaman utama telah dihapus; konfirmasi runtime masih diperlukan), jumbotron “Congratulations!”, lorem ipsum, dan link dokumentasi Yii bawaan.
+- [x] Tampilkan judul/heading Dashboard yang sesuai dengan aplikasi.
+- [x] Gunakan card/content block AdminLTE sederhana sebagai placeholder konten dashboard.
+- [x] Jangan menambahkan statistik atau data bisnis palsu sebelum sumber datanya tersedia.
+
+**Catatan:** implementasi pada commit `0c0841dd5127bdb03fd7de1b677bd55d44dc2e9c`. Dashboard menggunakan heading dan card AdminLTE tanpa statistik dummy, query database, atau perubahan controller. Pemeriksaan statis memastikan referensi carousel dan konten demo tidak lagi ada di view index. PHP lint dan pengujian runtime belum dijalankan oleh agen karena checkout/runtime lokal tidak tersedia. Konfirmasi hilangnya 404 gambar tetap menjadi bagian pengujian akhir. File gambar tidak dipindahkan atau dihapus; audit aset fisik dilakukan pada tahap 8.
 
 ### 6. Halaman Login
 
