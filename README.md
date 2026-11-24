@@ -66,8 +66,8 @@ taskctl install
 cp .env.dist .env
 # Edit .env and set DB_DSN, DB_USERNAME and DB_PASSWORD for your environment.
 
-php console/yii app/setup
 php console/yii db/create demographic
+php console/yii app/setup
 npm run build
 ```
 
@@ -84,6 +84,7 @@ and RBAC migrations, which create the starter-kit schema and seed data.
 - [Configuration](docs/configuration.md)
 - [Components](docs/components.md)
 - [Console commands](docs/console.md)
+- [Demographic console workflows](docs/console_demographic.md)
 - [Testing](docs/testing.md)
 - [FAQ](docs/faq.md)
 
