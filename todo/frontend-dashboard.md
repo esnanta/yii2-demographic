@@ -41,7 +41,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 ### 2. Base layout frontend
 
-- [ ] Rombak atau ganti `frontend/views/layouts/_clear.php`, `base.php`, `main.php`, dan `full-width.php` sesuai kebutuhan AdminLTE; tidak perlu mempertahankan struktur atau tampilan lama.
+- [x] Rombak atau ganti `frontend/views/layouts/_clear.php`, `base.php`, `main.php`, dan `full-width.php` sesuai kebutuhan AdminLTE; tidak perlu mempertahankan struktur atau tampilan lama.
 - [ ] Audit referensi layout pada controller, module, view, dan konfigurasi frontend sebelum menghapus file layout lama; arahkan referensi yang masih aktif ke layout frontend yang sesuai.
 - [x] Siapkan class `sidebar-mini` pada `_clear.php` tanpa key-storage backend; class flex lama telah dihapus ketika shell dashboard diterapkan.
 - [x] Pertahankan CSRF meta tag, `beginPage()`, `head()`, `beginBody()`, dan lifecycle Yii view pada `_clear.php`.
@@ -70,11 +70,15 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 ### 4. Main/content layout
 
-- [ ] Sesuaikan `frontend/views/layouts/main.php` agar konten tampil di area `content-wrapper` AdminLTE.
-- [ ] Pertahankan flash alert.
-- [ ] Pertahankan breadcrumbs bila masih bermanfaat, tetapi sesuaikan markup/class dengan dashboard.
-- [ ] Hapus contoh penempatan iklan `DbText('ads-example')` dari layout utama jika tidak lagi menjadi bagian kebutuhan frontend.
+- [x] Sesuaikan `frontend/views/layouts/main.php` agar konten tampil di area `content-wrapper` AdminLTE.
+- [x] Pertahankan flash alert.
+- [x] Pertahankan breadcrumbs bila masih bermanfaat, tetapi sesuaikan markup/class dengan dashboard.
+- [x] Hapus contoh penempatan iklan `DbText('ads-example')` dari layout utama jika tidak lagi menjadi bagian kebutuhan frontend.
 - [ ] Pastikan halaman error dan halaman lain yang memakai layout utama tetap dapat dirender.
+
+- [x] Sesuaikan `full-width.php` dan gunakan partial `_content-messages.php` khusus frontend untuk menghindari duplikasi breadcrumbs dan flash alert.
+
+**Catatan:** implementasi tahap 4 pada commit `0a6ce0d12cfbaa2efeba32bb33f42517d6f5e118`. Nama layout lama dipertahankan; tidak ada penghapusan file layout. Audit menyeluruh referensi view belum selesai karena batas panggilan konektor. Review statis dilakukan, tetapi PHP lint dan pengujian runtime belum dijalankan karena checkout/runtime lokal tidak tersedia. Verifikasi render halaman error dan halaman lainnya tetap terbuka.
 
 ### 5. Halaman Dashboard
 
