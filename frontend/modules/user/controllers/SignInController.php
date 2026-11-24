@@ -98,7 +98,7 @@ class SignInController extends \yii\web\Controller
             return ActiveForm::validate($model);
         }
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
-            return $this->redirect(['/site/index']);
+            return $this->goHome();
         }
 
         return $this->render('login', [
@@ -136,7 +136,7 @@ class SignInController extends \yii\web\Controller
     public function actionLogout()
     {
         Yii::$app->user->logout();
-        return $this->redirect(['/site/index']);
+        return $this->goHome();
     }
 
     /**
