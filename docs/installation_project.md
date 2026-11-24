@@ -22,13 +22,62 @@ STORAGE_HOST_INFO=http://your_project_name.localhost
 STORAGE_BASE_URL=/your_project_name/storage
 ```
 
-If needed, add `127.0.0.1 your_project_name.localhost` to `/etc/hosts`.
+### Local hostname resolution
+
+Apache uses `ServerName` to select a VirtualHost, but the operating system must first
+resolve that hostname to the local machine. On Linux, `/etc/hosts` provides static
+hostname-to-IP mappings. The filename is `/etc/hosts` (plural), not `/etc/host`.
+
+Many systems already resolve `*.localhost` to a loopback address. Check first:
+
+```bash
+PROJECT_NAME="your_project_name" # Replace with your actual project name
+PROJECT_HOST="${PROJECT_NAME}.localhost"
+getent hosts "$PROJECT_HOST"
+```
+
+If the result resolves to loopback (`127.0.0.1` or `::1`), no hosts file change is
+normally necessary. To explicitly map the hostname to IPv4 loopback, run the following
+in the same Bash session. The script checks for an existing exact hostname (including
+aliases on the same line), backs up the file before writing, and appends only if the
+hostname is absent.
+
+```bash
+if [ "$PROJECT_NAME" != 'your_project_name' ] && \
+   [[ "$PROJECT_NAME" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$ ]]; then
+    if awk -v host="$PROJECT_HOST" '
+        { sub(/#.*/, ""); for (i = 2; i <= NF; i++) {
+            if (tolower($i) == tolower(host)) { found = 1; print $1, $i }
+        }}
+        END { exit !found }
+    ' /etc/hosts; then
+        echo "Hostname already exists in /etc/hosts; review the mapping above."
+    else
+        sudo cp -a /etc/hosts "/etc/hosts.bak.$(date +%Y%m%d-%H%M%S)" &&
+            printf '\n127.0.0.1 %s\n' "$PROJECT_HOST" | sudo tee -a /etc/hosts > /dev/null
+    fi
+else
+    echo 'Set a valid PROJECT_NAME first.' >&2
+fi
+
+getent hosts "$PROJECT_HOST"
+```
+
+For example, with `PROJECT_NAME="my-project"`, the new entry is
+`127.0.0.1 my-project.localhost`. Existing mappings for other projects are preserved.
+If the hostname already exists with an incorrect IP, do not append a duplicate.
+Use `sudoedit /etc/hosts` to correct only that hostname's mapping, preserving any
+other hostnames on the same line, and verify again using `getent hosts`.
+A change to `/etc/hosts` does not require restarting Apache.
+
+### Apache VirtualHost configuration
+
 On Debian/Ubuntu, run the following commands from the repository root. They back up
 an existing VirtualHost file and replace it with the single-domain configuration.
 Confirm that any old project VirtualHosts in that file are no longer needed first.
 
 ```bash
-PROJECT_NAME="your_project_name" # Replace with your actual project name
+# Use the PROJECT_NAME set in the hostname resolution step above.
 PROJECT_ROOT="$(pwd -P)"
 VHOST="/etc/apache2/sites-available/${PROJECT_NAME}.conf"
 
