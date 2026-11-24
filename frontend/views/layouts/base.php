@@ -53,7 +53,11 @@ $this->beginContent('@frontend/views/layouts/_clear.php');
                                 '<i class="nav-icon fas fa-sign-out-alt" aria-hidden="true"></i>' .
                                 Html::tag('p', Html::encode(Yii::t('frontend', 'Logout'))),
                                 ['/user/sign-in/logout'],
-                                ['class' => 'nav-link', 'data-method' => 'post']
+                                [
+                                    'class' => 'nav-link',
+                                    'data-method' => 'post',
+                                    'data-confirm' => Yii::t('frontend', 'Are you sure you want to logout?'),
+                                ]
                             ) ?>
                         <?php endif; ?>
                     </li>
