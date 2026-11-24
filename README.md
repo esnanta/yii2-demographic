@@ -66,8 +66,8 @@ taskctl install
 cp .env.dist .env
 # Edit .env and set DB_DSN, DB_USERNAME and DB_PASSWORD for your environment.
 
-php console/yii db/create main
 php console/yii app/setup
+php console/yii db/create main
 npm run build
 ```
 
