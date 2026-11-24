@@ -2,51 +2,87 @@
 
 This document extends [`docs/console.md`](console.md) with console workflows specific to the `yii2-demographic` project.
 
-The base console documentation remains unchanged. Use this file for project-specific database provisioning, migration verification, and destructive development reset procedures.
+The base console documentation remains unchanged. Use this file for project-specific migration workflow, verification, and destructive development reset procedures.
 
-## Database provisioning
+## Setup order
 
-Database creation is explicit and separate from Yii migrations.
+The starter-kit schema must exist before project-specific migrations are applied.
 
-Create the application database configured by `DB_DSN` before running application setup:
+Use this order:
 
 ```bash
-php console/yii db/create demographic
 php console/yii app/setup
+php console/yii project-migrate/up --interactive=0
 ```
 
-`db/create demographic` ensures that the configured database exists. It does not create application tables.
+`app/setup` keeps its existing responsibilities, including generated keys, starter-kit database migrations, and RBAC migrations.
 
-`app/setup` keeps its existing responsibilities, including generated keys, database migrations, and RBAC migrations.
+`project-migrate/up` applies the separate project migration stream under:
 
-## Database migration workflow
+```text
+common/migrations/project/
+```
 
-Apply pending application database migrations:
+The project migration stream uses its own migration history table and must not replace or rewrite the starter-kit migrations under `common/migrations/db/`.
+
+## Starter-kit database migration workflow
+
+Apply pending starter-kit database migrations:
 
 ```bash
 php console/yii migrate/up
 ```
 
-Revert the latest application database migration:
+Revert the latest starter-kit database migration:
 
 ```bash
 php console/yii migrate/down
 ```
 
-When verifying a newly added reversible migration during development, use:
+When verifying a newly added reversible starter-kit migration during development, use:
 
 ```bash
 php console/yii migrate/down
 php console/yii migrate/up
 ```
 
-Application database migrations live in:
+Starter-kit database migrations live in:
 
 ```text
 common/migrations/db/
 ```
 
 and use the migration history table configured for the `migrate` controller.
+
+## Project migration workflow
+
+Apply pending project migrations:
+
+```bash
+php console/yii project-migrate/up --interactive=0
+```
+
+Revert the latest project migration:
+
+```bash
+php console/yii project-migrate/down --interactive=0
+```
+
+Verify a newly added reversible project migration with:
+
+```bash
+php console/yii project-migrate/down --interactive=0
+php console/yii project-migrate/up --interactive=0
+```
+
+To revert all project migrations while leaving the starter-kit migration stream intact:
+
+```bash
+php console/yii project-migrate/down all --interactive=0
+php console/yii project-migrate/up --interactive=0
+```
+
+Do not use `project-migrate/fresh`. Yii's `fresh` action drops the database schema before reapplying only the selected migration stream, which would also remove starter-kit tables.
 
 ## RBAC migration workflow
 
@@ -86,28 +122,29 @@ and use their own migration history table configured for the `rbac-migrate` cont
 
 ## Destructive development reset
 
-For a complete application-database schema reset in a development environment:
+For a complete schema reset in a development or disposable database, rebuild the streams in dependency order:
 
 ```bash
 php console/yii migrate/fresh --interactive=0
 php console/yii rbac-migrate/up --interactive=0
+php console/yii project-migrate/up --interactive=0
 ```
 
-This workflow is destructive. Use it only against a development or disposable database.
+This workflow is destructive. Do not run it against production data.
 
-`migrate/fresh` resets the application database migration stream and reapplies the migrations under `common/migrations/db/`. RBAC migrations are maintained separately, so run `rbac-migrate/up` afterward.
-
-Do not run destructive migration commands against production data.
+The order matters: starter-kit database migrations establish the base schema, RBAC migrations restore authorization data, and project migrations are applied last because they may depend on the base tables.
 
 ## Verification guidance
 
 When adding or modifying migrations:
 
 - keep existing starter-kit migrations unchanged unless a task explicitly requires otherwise;
-- add demographic-specific schema changes as new migrations;
-- verify reversible database migrations with `migrate/down` followed by `migrate/up`;
+- add project-specific schema changes under `common/migrations/project/`;
+- verify reversible starter-kit migrations with `migrate/down` followed by `migrate/up`;
+- verify reversible project migrations with `project-migrate/down` followed by `project-migrate/up`;
 - verify reversible RBAC migrations with `rbac-migrate/down` followed by `rbac-migrate/up`;
 - use `migrate/fresh` only when a destructive full development reset is intended;
-- keep database migrations and RBAC migrations as separate migration streams.
+- never use `project-migrate/fresh`;
+- keep starter-kit, RBAC, and project migrations as separate migration streams.
 
 For general Yii2 console commands, continue to use [`docs/console.md`](console.md).
