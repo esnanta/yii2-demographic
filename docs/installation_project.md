@@ -6,8 +6,8 @@ Project-specific deployment instructions for `yii2-demographic`. For general sta
 
 For a local checkout of this project, Apache can expose the three web roots under one
 hostname without exposing the repository root. The following example uses PHP 8.4 FPM
-and a checkout at `/path/to/yii2-demographic`; replace this path and the FPM socket
-with the actual locations on your machine.
+and detects the checkout path from the current working directory. Adjust the FPM
+socket if your machine uses a different one.
 
 Set the relevant URL pairs in the local, untracked `.env`:
 
@@ -21,30 +21,42 @@ STORAGE_BASE_URL=/yii2-demographic/storage
 ```
 
 If needed, add `127.0.0.1 demographic.localhost` to `/etc/hosts`.
-On Debian/Ubuntu, create or update `/etc/apache2/sites-available/yii2-demographic.conf`:
+On Debian/Ubuntu, run the following commands from the repository root. They back up
+an existing VirtualHost file and replace it with the single-domain configuration.
+Confirm that any old demographic VirtualHosts in that file are no longer needed first.
 
-```apache
+```bash
+PROJECT_ROOT="$(pwd -P)"
+VHOST=/etc/apache2/sites-available/yii2-demographic.conf
+
+if [ -f "$PROJECT_ROOT/frontend/web/index.php" ] && \
+   [ -f "$PROJECT_ROOT/backend/web/index.php" ] && \
+   [ -d "$PROJECT_ROOT/storage/web" ]; then
+    if sudo test -f "$VHOST"; then
+        sudo cp -a "$VHOST" "$VHOST.bak.$(date +%Y%m%d-%H%M%S)"
+    fi
+    sudo tee "$VHOST" > /dev/null <<EOF
 <VirtualHost *:80>
     ServerName demographic.localhost
-    DocumentRoot /path/to/yii2-demographic/frontend/web
+    DocumentRoot "${PROJECT_ROOT}/frontend/web"
 
-    Alias /yii2-demographic/backend /path/to/yii2-demographic/backend/web
-    Alias /yii2-demographic/storage /path/to/yii2-demographic/storage/web
-    Alias /yii2-demographic /path/to/yii2-demographic/frontend/web
+    Alias /yii2-demographic/backend "${PROJECT_ROOT}/backend/web"
+    Alias /yii2-demographic/storage "${PROJECT_ROOT}/storage/web"
+    Alias /yii2-demographic "${PROJECT_ROOT}/frontend/web"
 
-    <Directory /path/to/yii2-demographic/frontend/web>
+    <Directory "${PROJECT_ROOT}/frontend/web">
         Options -Indexes +FollowSymLinks
         AllowOverride All
         Require all granted
     </Directory>
 
-    <Directory /path/to/yii2-demographic/backend/web>
+    <Directory "${PROJECT_ROOT}/backend/web">
         Options -Indexes +FollowSymLinks
         AllowOverride All
         Require all granted
     </Directory>
 
-    <Directory /path/to/yii2-demographic/storage/web>
+    <Directory "${PROJECT_ROOT}/storage/web">
         Options -Indexes +FollowSymLinks
         AllowOverride All
         Require all granted
@@ -53,13 +65,17 @@ On Debian/Ubuntu, create or update `/etc/apache2/sites-available/yii2-demographi
     DirectoryIndex index.php
     RedirectMatch 302 "^/$" "/yii2-demographic/"
 
-    <FilesMatch \.php$>
+    <FilesMatch \\.php$>
         SetHandler "proxy:unix:/run/php/php8.4-fpm.sock|fcgi://localhost"
     </FilesMatch>
 
-    ErrorLog ${APACHE_LOG_DIR}/yii2-demographic-error.log
-    CustomLog ${APACHE_LOG_DIR}/yii2-demographic-access.log combined
+    ErrorLog \${APACHE_LOG_DIR}/yii2-demographic-error.log
+    CustomLog \${APACHE_LOG_DIR}/yii2-demographic-access.log combined
 </VirtualHost>
+EOF
+else
+    echo 'Run this command from the yii2-demographic repository root.' >&2
+fi
 ```
 
 Keep the more specific backend and storage aliases before the frontend alias. Preserve
@@ -68,9 +84,7 @@ the existing application-level `.htaccess` files. This example does not configur
 ```bash
 sudo a2enmod alias dir rewrite proxy proxy_fcgi
 sudo a2ensite yii2-demographic.conf
-sudo apachectl configtest
-sudo systemctl reload apache2
-sudo apachectl -S
+sudo apachectl configtest && sudo systemctl reload apache2 && sudo apachectl -S
 ```
 
 Only reload after a successful configuration test. Back up existing site configuration
