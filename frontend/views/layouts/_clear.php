@@ -20,7 +20,7 @@ FrontendAsset::register($this);
     <?php echo Html::csrfMetaTags() ?>
     <?php $this->head() ?>
 </head>
-<body class="sidebar-mini d-flex flex-column h-100">
+<body class="sidebar-mini">
 <?php $this->beginBody() ?>
 <?php echo $content ?>
 <?php $this->endBody() ?>
