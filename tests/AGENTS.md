@@ -1,8 +1,8 @@
 # Testing Standards
 
-## Alignment With `AGENTS.md`
+## Alignment With `/AGENTS.md`
 
-- This document follows the architecture in `AGENTS.md`: multi-app Yii2 (`backend/`, `frontend/`, `api/`, `console/`, shared logic in `common/`).
+- This document follows the architecture in `/AGENTS.md`: multi-app Yii2 (`backend/`, `frontend/`, `api/`, `console/`, shared logic in `common/`).
 - Primary testing focus remains `backend/` and shared business logic in `common/`.
 - Canonical/full ActiveRecord domain models are centered in `common/models` and should be treated as the single source of truth in tests.
 - `backend/modules/*/models/search` is limited to listing/filtering/search-form behavior; tests should not treat search models as domain/business model replacements.
