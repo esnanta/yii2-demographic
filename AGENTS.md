@@ -82,10 +82,10 @@ Database creation and schema migration are intentionally separate responsibiliti
 - Create the configured application database explicitly with:
 
   ```bash
-  php console/yii db/create main
+  php console/yii db/create demographic
   ```
 
-- `db/create main` is responsible only for ensuring that the database named by `DB_DSN` exists.
+- `db/create demographic` is responsible only for ensuring that the database named by `DB_DSN` exists.
 - Do not move database creation into `app/setup`.
 - `app/setup` remains responsible for the existing application setup flow, including writable/executable paths, generated keys, database migrations, and RBAC migrations.
 - Existing starter-kit migrations in `common/migrations/db/` and `common/migrations/rbac/` must be preserved unless a task explicitly requires otherwise.
