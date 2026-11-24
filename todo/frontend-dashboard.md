@@ -12,6 +12,12 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 ## Keputusan desain
 
 - [x] Gunakan tampilan/dashboard AdminLTE backend sebagai referensi visual.
+- [x] Frontend dan backend wajib memiliki implementasi layout masing-masing, termasuk view, navigasi, widget presentasi, asset bundle aplikasi, CSS, dan JavaScript.
+- [x] Keduanya hanya berbagi library template UI (saat ini `common\assets\AdminLte` beserta dependency UI yang diperlukan), bukan implementasi layout aplikasi.
+- [x] Frontend tidak boleh mengimpor layout, widget presentasi, asset bundle, CSS, atau JavaScript milik backend, dan sebaliknya.
+- [x] Layout frontend lama tidak digunakan dan boleh dirombak, diganti, atau dihapus setelah memeriksa referensi yang masih aktif. Kompatibilitas visual dengan starter-kit lama tidak diperlukan.
+- [x] Pergantian template di masa depan harus terisolasi pada library UI, asset bundle, dan lapisan presentasi masing-masing aplikasi; controller, model, dan logika bisnis tidak boleh bergantung pada template. Pergantian library dapat tetap memerlukan penyesuaian markup, class CSS, atau behavior JavaScript.
+- [x] Tidak membuat abstraksi template atau shared layout tambahan saat ini (KISS dan YAGNI).
 - [x] Jangan menyalin `backend/views/layouts/common.php` secara langsung karena layout tersebut bergantung pada user backend yang sudah login, timeline, system log, profile, dan control sidebar.
 - [x] Pertahankan struktur aplikasi frontend dan buat shell dashboard yang guest-safe.
 - [x] Batasi navigasi utama frontend menjadi Dashboard dan Login untuk tahap awal.
@@ -31,7 +37,8 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 ### 2. Base layout frontend
 
-- [ ] Sesuaikan `frontend/views/layouts/_clear.php` atau ganti struktur base layout agar body class mendukung AdminLTE.
+- [ ] Rombak atau ganti `frontend/views/layouts/_clear.php`, `base.php`, `main.php`, dan `full-width.php` sesuai kebutuhan AdminLTE; tidak perlu mempertahankan struktur atau tampilan lama.
+- [ ] Audit referensi layout pada controller, module, view, dan konfigurasi frontend sebelum menghapus file layout lama; arahkan referensi yang masih aktif ke layout frontend yang sesuai.
 - [ ] Tambahkan class layout AdminLTE yang diperlukan tanpa bergantung pada key-storage backend jika tidak benar-benar dibutuhkan.
 - [ ] Pastikan CSRF meta tag, `beginPage()`, `head()`, `beginBody()`, dan lifecycle Yii view tetap benar.
 - [ ] Pastikan layout tetap aman untuk guest dan tidak mengakses `Yii::$app->user->identity` tanpa pengecekan.
@@ -81,7 +88,7 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 
 - [ ] Refactor `frontend/web/css/style.less` dari gaya starter-kit lama menuju penyesuaian kecil untuk AdminLTE.
 - [ ] Hapus aturan lama yang tidak lagi relevan seperti `.wrap`, jumbotron starter-kit, dan Glyphicons sorting bila sudah digantikan oleh Font Awesome/AdminLTE.
-- [ ] Pertahankan styling artikel hanya bila halaman artikel masih perlu tetap berfungsi.
+- [ ] Audit `frontend/web/css/_article.less` dan import-nya; hapus styling lama yang tidak digunakan setelah memeriksa referensi aktif.
 - [ ] Tambahkan CSS khusus hanya jika AdminLTE tidak sudah menyediakan utility/component yang dibutuhkan.
 - [ ] Gunakan `frontend/web/js/app.js` hanya untuk behavior frontend spesifik; jangan menduplikasi behavior bawaan AdminLTE.
 
@@ -106,10 +113,16 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 - [ ] Verifikasi halaman error tetap dapat ditampilkan.
 - [ ] Verifikasi route frontend lain tidak rusak meskipun tidak ditampilkan di menu.
 - [ ] Review diff dan pastikan tidak ada perubahan backend atau file yang tidak terkait.
+- [ ] Audit import, alias path, asset dependency, dan referensi view untuk memastikan tidak ada coupling presentasi frontend ke backend atau sebaliknya.
+- [ ] Verifikasi tidak ada perubahan controller/model/logika bisnis yang hanya diperlukan untuk mengikuti template UI; pertahankan autentikasi yang sudah ada.
 
 ## Acceptance criteria
 
 - [ ] Frontend secara visual menggunakan dashboard/AdminLTE yang selaras dengan backend.
+- [ ] Layout frontend dan backend terpisah; hanya library template UI dan dependency UI umum yang digunakan bersama.
+- [ ] Tidak ada shared layout, widget presentasi lintas aplikasi, atau referensi langsung ke asset bundle/CSS/JS aplikasi lain.
+- [ ] Layout frontend lama dan styling demo yang tidak digunakan telah dibersihkan setelah audit referensi.
+- [ ] Detail template UI tidak bocor ke controller, model, atau logika bisnis; penggantian template dapat dibatasi pada library UI dan lapisan presentasi.
 - [ ] Navigasi utama yang terlihat hanya Dashboard dan Login.
 - [ ] Dashboard dan Login dapat dibuka oleh guest tanpa exception.
 - [ ] Login tetap berfungsi seperti sebelum perubahan.
@@ -121,5 +134,4 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 ## Rekomendasi
 
 - [ ] **Rekomendasi:** jadikan item kedua sebagai slot autentikasi adaptif: tampil **Login** untuk guest dan **Logout** untuk user yang sudah login. Ini menjaga menu tetap dua item sambil menghindari kondisi user login tanpa akses logout.
-- [ ] **Rekomendasi:** jangan membuat shared layout antara backend dan frontend sekarang. Kesamaan visual dapat dicapai lewat AdminLTE/common assets, sedangkan markup layout tetap per aplikasi agar kebutuhan guest/frontend tidak tercampur dengan kebutuhan admin/backend.
 - [ ] **Rekomendasi:** jangan memindahkan atau menduplikasi gambar hanya untuk menyamakan dashboard bila file yang sama sudah ada di `frontend/web/img`.
