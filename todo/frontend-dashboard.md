@@ -93,10 +93,13 @@ Dokumen ini hanya menjadi daftar pekerjaan. Implementasi sebaiknya dilakukan ber
 ### 6. Halaman Login
 
 - [ ] Verifikasi `frontend/modules/user/views/sign-in/login.php` tampil konsisten di dalam dashboard shell.
-- [ ] Sesuaikan card, spacing, heading, dan tombol agar mengikuti AdminLTE tanpa mengubah proses autentikasi.
-- [ ] Pertahankan error summary, identity, password, remember-me, forgot-password, OAuth, resend activation, dan signup behavior kecuali ada instruksi terpisah untuk menghapusnya.
-- [ ] Pastikan halaman login tidak menyebabkan akses terhadap identity user yang belum tersedia.
-- [ ] Pastikan redirect setelah login tetap mengikuti behavior/controller yang ada.
+- [x] Sesuaikan card, spacing, heading, dan tombol agar mengikuti AdminLTE tanpa mengubah proses autentikasi.
+- [x] Pertahankan error summary, identity, password, remember-me, forgot-password, OAuth, resend activation, dan signup behavior kecuali ada instruksi terpisah untuk menghapusnya.
+- [x] Pastikan halaman login tidak mengakses identity user yang belum tersedia (review statis).
+- [x] Pertahankan behavior/controller redirect setelah login tanpa perubahan source code autentikasi.
+- [ ] Verifikasi redirect, validasi login, dan tampilan form pada runtime.
+
+**Catatan:** implementasi tahap 6 pada commit `3c15468ee95a7401faf6671748167b550d3d52be`. Login menggunakan card AdminLTE responsif, autocomplete username/current-password, dan ActiveForm yang sama; OAuth dan tautan pendukung berada di luar form. Semua field, route pendukung, kondisi aktivasi, dan widget OAuth dipertahankan berdasarkan review statis. Tidak ada perubahan controller, model, dependency, atau aset gambar. PHP lint dan pengujian runtime belum dijalankan karena checkout/runtime lokal tidak tersedia; checklist visual dan autentikasi runtime tetap terbuka.
 
 ### 7. CSS dan JavaScript
 
