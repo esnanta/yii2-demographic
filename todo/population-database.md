@@ -193,7 +193,7 @@ One family may have many source documents; the card number alone is not unique i
 ### Phase 3 — Backend
 
 - [ ] Review existing Gii templates.
-- [ ] Apply and verify project RBAC migration m261201_110000_init_demographic_permissions (implemented on dev; 60 module.action permissions, lower camel case for compound modules). Initial conservative grants: administrator all CRUD, manager master index/view only, regular user no new grants. Confirm operational role policy before expanding access to personal records. Preserve starter-kit role hierarchy; reject existing permission collisions to protect rollback.
+- [ ] Apply and verify project RBAC migration m261201_110000_init_demographic_permissions (implemented on dev; 60 module.action permissions, lower camel case for compound modules). Agreed grants follow starter-kit backend access policy: administrator and manager all 60 CRUD permissions, regular user no new grants. Project owner may adjust permissions later. Preserve starter-kit role hierarchy; reject existing permission collisions to protect rollback.
 - [ ] Implement reference and geographic CRUD, then resident and family CRUD.
 - [ ] Implement cascading geographic dropdowns and server-side hierarchy validation.
 - [ ] Implement membership and family card management, respecting temporal constraints and document privacy.
