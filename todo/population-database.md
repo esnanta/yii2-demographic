@@ -18,6 +18,18 @@ Status: incremental implementation, 2026-12-01. Checked design items are agreed 
 - [x] Use `id`, `title`, `description` as the first three columns of all reference tables.
 - [x] Store four direct geographic foreign keys on family and use cascading dropdowns with server-side hierarchy validation.
 
+## Agreed model and Gii architecture
+
+- [x] Do not use Mootensai or add its Composer dependencies. Use native Yii2 Gii with project templates under common/templates/_gii.
+- [x] Align common/base with yii2-news conceptually: BaseActiveRecord, BaseQuery, BaseController and existing MultiModel; do not copy Mootensai-specific behavior, RelationTrait or optimistic locking (no verlock column).
+- [x] Generate schema-only models in common/models/base; create extended models in common/models and queries in common/models/query only when missing. Regeneration must never overwrite existing extended models or query classes.
+- [x] Attach UuidBehavior and AuditBehavior once in BaseActiveRecord. Extended behaviors merge parent configuration.
+- [x] Centralize soft delete/restore in BaseActiveRecord, not a separate SoftDeleteBehavior. Normal instance delete and deleteSafely use soft delete; no physical-delete fallback. Bulk/raw SQL operations bypass instance lifecycle and are not normal CRUD paths.
+- [x] BaseQuery defaults to non-deleted records; active(), deleted(), withDeleted(), byId(), byUuid() provide explicit scopes. Membership activity is a separate domain concept.
+- [x] BaseController provides checkAccess(permission, model); preserve existing GlobalAccessBehavior and project RBAC stream.
+- [x] Preserve starter-kit models/controllers/templates and MultiModel. Use explicit transactions for multi-model operations, reviewing MultiModel before integrated KK entry.
+- [x] Retain existing common/templates/_gii CRUD templates as a starting point; register project Gii separately from starter-kit Gii. Remove obsolete common/templates/mootensai only after replacement works.
+
 ## Common columns
 
 | Column | Type | Proposed constraints |
@@ -153,9 +165,12 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify SexCodeHelper (implemented on dev with agreed codes, translations and unit test; runtime verification pending).
 - [ ] Review and verify BloodTypeHelper, MaritalStatusHelper and FamilyRelationshipHelper (implemented on dev with proposed internal codes, Indonesian translations and unit test; confirm code mappings before persisting data).
 - [ ] Verify UuidBehavior and AuditBehavior (implemented on dev; attach only once; Yii runtime verification pending).
-- [ ] Align Mootensai model/CRUD templates and generator with demographic schema before generating models. Use common/models and common/models/base, prefixed table names, UUID attribute uuid (not id), shared UuidBehavior and AuditBehavior instead of duplicate timestamp/blameable/UUID behaviors. Exclude generated audit/UUID/soft-delete fields from required input and mass assignment.
-- [ ] Resolve missing common/base/BaseActiveRecord.php, common/base/BaseController.php and Mootensai dependencies before using the generator.
-- [ ] Implement a single soft-delete mechanism compatible with generated base models and deleteSafely()/relation handling. Do not attach a competing SoftDeleteBehavior or generate overlapping handlers. Use is_deleted as the flag, deleted_at as UTC DATETIME, deleted_by as nullable actor FK; restore clears both audit fields to NULL. Ensure normal queries exclude deleted rows without accidentally losing the filter in search/relations; provide explicit recovery access. Review existing CRUD error handling and test deletion/restore without physical removal.
+- [ ] Implement and verify BaseActiveRecord, BaseQuery and BaseController, including soft-delete/restore, UTC audit, query aliases, relations and RBAC.
+- [ ] Review existing MultiModel transaction/error handling before integrated forms.
+- [ ] Extend native Gii model generator and templates under common/templates/_gii/model; generate base, extended and query models with prefixed names and exclude internal attributes from mass assignment and required input.
+- [ ] Adapt existing common/templates/_gii CRUD templates for safe deletion, RBAC, failure handling and safe form/search/display fields; register project Gii separately.
+- [ ] Generate Religion pilot model, permissions and CRUD; verify regeneration preserves custom files and soft-delete behavior.
+- [ ] Remove unused Mootensai templates after pilot verification; do not install Mootensai.
 - [ ] Create and test reference and geographic ActiveRecord models.
 - [ ] Create and test Resident, including SexCodeHelper validation and rejection of invalid codes.
 - [ ] Create and test Family, FamilyMember and FamilyCard models, including hierarchy and temporal membership validation.
