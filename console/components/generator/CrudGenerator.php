@@ -4,6 +4,8 @@ namespace console\components\generator;
 
 use common\base\BaseActiveRecord;
 use Yii;
+use yii\base\InvalidConfigException;
+use yii\gii\Generator;
 use yii\helpers\Inflector;
 use yii\helpers\StringHelper;
 
@@ -34,6 +36,9 @@ class CrudGenerator
             'viewPath' => '@backend/views/' . Inflector::camel2id($name),
         ]);
         $generator = Yii::createObject($config);
+        if (!$generator instanceof Generator) {
+            throw new InvalidConfigException('The CRUD generator must extend ' . Generator::class . '.');
+        }
         if (!$generator->validate()) {
             throw new \RuntimeException(implode('; ', $generator->getFirstErrors()));
         }
