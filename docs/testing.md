@@ -59,6 +59,8 @@ suite from a second terminal.
 
     ```bash
     docker compose exec console php tests/bin/yii app/setup --interactive=0
+    docker compose exec console php tests/bin/yii project-migrate/up --interactive=0
+    docker compose exec console php tests/bin/yii project-rbac-migrate/up --interactive=0
     ```
 
 5. Start the web server the acceptance suites talk to, and leave it running:

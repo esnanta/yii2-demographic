@@ -17,8 +17,14 @@ return [
         ],
         'project-migrate' => [
             'class' => console\controllers\ProjectMigrateController::class,
-            'migrationPath' => '@common/migrations/project',
+            'migrationPath' => '@common/migrations/project/db',
             'migrationTable' => '{{%system_project_migration}}'
+        ],
+        'project-rbac-migrate' => [
+            'class' => console\controllers\RbacMigrateController::class,
+            'migrationPath' => '@common/migrations/project/rbac',
+            'migrationTable' => '{{%system_project_rbac_migration}}',
+            'templateFile' => '@common/rbac/views/migration.php'
         ],
         'rbac-migrate' => [
             'class' => console\controllers\RbacMigrateController::class,

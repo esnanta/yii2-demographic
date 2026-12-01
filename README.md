@@ -68,12 +68,14 @@ cp .env.dist .env
 
 php console/yii app/setup
 php console/yii project-migrate/up --interactive=0
+php console/yii project-rbac-migrate/up --interactive=0
 npm run build
 ```
 
 `app/setup` creates and updates the starter-kit schema and RBAC data. After that,
-`project-migrate/up` applies project-specific migrations from `common/migrations/project/`
-using a separate migration history.
+`project-migrate/up` applies project database migrations from `common/migrations/project/db/`.
+`project-rbac-migrate/up` then applies permissions from `common/migrations/project/rbac/`.
+Each stream uses a separate migration history.
 
 
 ## Documentation

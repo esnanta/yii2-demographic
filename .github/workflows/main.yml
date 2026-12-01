@@ -100,6 +100,8 @@ jobs:
       - name: Apply migration
         run: |
           php console/yii app/setup --interactive=0
+          php console/yii project-migrate/up --interactive=0
+          php console/yii project-rbac-migrate/up --interactive=0
           php console/yii app/truncate --interactive=0
           vendor/bin/codecept build
 
