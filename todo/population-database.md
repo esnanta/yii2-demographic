@@ -30,6 +30,14 @@ Status: incremental implementation, 2026-12-01. Checked design items are agreed 
 - [x] Preserve starter-kit models/controllers/templates and MultiModel. Use explicit transactions for multi-model operations, reviewing MultiModel before integrated KK entry.
 - [x] Retain existing common/templates/_gii CRUD templates as a starting point; register project Gii separately from starter-kit Gii. Remove obsolete common/templates/mootensai only after replacement works.
 
+## Console generation workflow (agreed)
+
+- The project owner generates all demographic models, query classes, search models, controllers and views locally via console. Do not generate or commit those application files on the owner's behalf.
+- Use console/controllers/GeneratorController.php with separate ModelGenerator and CrudGenerator components and central console/components/generator/config/config.php.
+- Reuse native Gii and the project templates under common/templates/_gii; no Mootensai dependency.
+- Commands: generator/model-list, generator/model, generator/model-all, generator/model-group, generator/crud, generator/crud-master, generator/crud-transaction. Support preview, --dryRun=1 and confirmation. Only base models may be overwritten; preserve existing custom models, queries and CRUD files.
+- Resolve the table prefix from the configured DB connection. Master and transaction table groups are configured using logical table names. Do not run a permissions script automatically.
+
 ## Common columns
 
 | Column | Type | Proposed constraints |
@@ -168,8 +176,8 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify BaseActiveRecord, BaseQuery and BaseController (implemented on dev without Mootensai; runtime checks for soft-delete/restore, UTC audit, query aliases, relations and RBAC pending).
 - [ ] Review existing MultiModel transaction/error handling before integrated forms.
 - [ ] Verify native Gii demographic-model generator (implemented and registered on dev under common/templates/_gii/model; one demographic table at a time; protected extended/query files; native schema validators exclude internal attributes; runtime preview and regeneration pending).
-- [ ] Adapt existing common/templates/_gii CRUD templates for safe deletion, RBAC, failure handling and safe form/search/display fields; register project Gii separately.
-- [ ] Generate Religion pilot model, permissions and CRUD; verify regeneration preserves custom files and soft-delete behavior.
+- [ ] Verify console generator components, config and commands (implemented on dev); CRUD templates reuse common/templates/_gii, with initial delete failure and safe form fixes. Review remaining search/display fields, RBAC and generated output before wider use.
+- [ ] Owner generates Religion pilot model and CRUD via console; implement permissions separately and verify regeneration preserves custom files and soft-delete behavior.
 - [ ] Remove unused Mootensai templates after pilot verification; do not install Mootensai.
 - [ ] Create and test reference and geographic ActiveRecord models.
 - [ ] Create and test Resident, including SexCodeHelper validation and rejection of invalid codes.
