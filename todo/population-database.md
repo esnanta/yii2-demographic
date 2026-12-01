@@ -175,9 +175,12 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify UuidBehavior and AuditBehavior (implemented on dev; attach only once; Yii runtime verification pending).
 - [ ] Verify BaseActiveRecord, BaseQuery and BaseController (implemented on dev without Mootensai; runtime checks for soft-delete/restore, UTC audit, query aliases, relations and RBAC pending).
 - [ ] Review existing MultiModel transaction/error handling before integrated forms.
-- [ ] Verify native Gii demographic-model generator (implemented and registered on dev under common/templates/_gii/model; one demographic table at a time; protected extended/query files; native schema validators exclude internal attributes; runtime preview and regeneration pending).
-- [ ] Verify console generator components, config and commands (implemented on dev); CRUD templates reuse common/templates/_gii, with initial delete failure and safe form fixes. Review remaining search/display fields, RBAC and generated output before wider use.
-- [ ] Owner generates Religion pilot model and CRUD via console; implement permissions separately and verify regeneration preserves custom files and soft-delete behavior.
+- [x] Verify native Gii demographic-model generation and console model commands (owner confirmed model-list, Religion dry-run and model-all writing 36 files; reviewed District base, extended and query examples).
+- [ ] Verify regeneration preserves extended models and query files; verify persistence and query scopes at runtime.
+- [ ] Verify custom CRUD generator and templates (implemented on dev: internal fields excluded, helper/reference dropdowns, controller-prepared options, eager-loaded relation labels, search filters and RBAC-aware buttons; owner dry-run and generated CRUD runtime pending).
+- [ ] Add scalable resident/family lookup and dependent geographic dropdowns before production use; current reference dropdowns load all active choices. Implement server-side hierarchy, helper and membership validation in canonical models; review privacy and authorization of related records.
+- [ ] Review behavior of deleted references, restore workflow and grid column selection for sensitive resident fields.
+- [ ] Owner previews and generates Religion pilot CRUD via console (all 12 models already generated locally); implement permissions separately and verify soft-delete behavior.
 - [ ] Remove unused Mootensai templates after pilot verification; do not install Mootensai.
 - [ ] Create and test reference and geographic ActiveRecord models.
 - [ ] Create and test Resident, including SexCodeHelper validation and rejection of invalid codes.
