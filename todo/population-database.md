@@ -126,14 +126,15 @@ One family may have many source documents; the card number alone is not unique i
 ### Phase 1 — Database migrations
 
 - [ ] Complete schema review and remaining design decisions for each table before implementation.
-- [ ] Verify demographic reference migration (created on dev; initial up/down passed, retest latest UUID position and description changes).
-- [ ] Verify geographic reference migration (created on dev; up/down/up pending).
-- [ ] Verify resident migration (created on dev; identity column names revised; up/down/up pending).
-- [ ] Verify family migration (created on dev with four direct geographic foreign keys; up/down/up pending).
-- [ ] Verify family_member migration (created on dev with family/resident foreign keys and period indexes; up/down/up pending).
-- [ ] Create and test provisional family_card migration.
+- [x] Apply demographic reference migration (initial up/down passed; current tables confirmed by project owner).
+- [x] Apply geographic reference migration (tables confirmed by project owner).
+- [x] Apply resident migration (table confirmed by project owner).
+- [x] Apply family migration with four direct geographic foreign keys (table confirmed by project owner).
+- [x] Apply family_member migration (table confirmed by project owner).
+- [ ] Apply provisional family_card migration (created on dev; local application pending).
 - [ ] Prepare and verify reference seed data separately.
-- [ ] Verify project migration up/down/up, full project rollback and rebuild, table prefixes, indexes, foreign keys and starter-kit schema preservation.
+- [x] Confirm existence of the first 11 demographic tables with configured t_ prefix and starter-kit tables (owner screenshot).
+- [ ] Verify full project rollback and rebuild when needed on a disposable database; verify indexes, foreign keys and data integrity during model implementation.
 
 ### Phase 2 — Shared models and helpers
 
