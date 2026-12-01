@@ -1,0 +1,130 @@
+[
+    {
+        "title": "Belum/Tidak Bekerja",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000012"
+    },
+    {
+        "title": "Mengurus Rumah Tangga",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000013"
+    },
+    {
+        "title": "Pelajar/Mahasiswa",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000014"
+    },
+    {
+        "title": "Pensiunan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000015"
+    },
+    {
+        "title": "Pegawai Negeri Sipil",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000016"
+    },
+    {
+        "title": "Tentara Nasional Indonesia",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000017"
+    },
+    {
+        "title": "Kepolisian RI",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000018"
+    },
+    {
+        "title": "Perdagangan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000019"
+    },
+    {
+        "title": "Petani/Pekebun",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000001a"
+    },
+    {
+        "title": "Peternak",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000001b"
+    },
+    {
+        "title": "Nelayan/Perikanan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000001c"
+    },
+    {
+        "title": "Industri",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000001d"
+    },
+    {
+        "title": "Konstruksi",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000001e"
+    },
+    {
+        "title": "Transportasi",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000001f"
+    },
+    {
+        "title": "Karyawan Swasta",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000020"
+    },
+    {
+        "title": "Karyawan BUMN",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000021"
+    },
+    {
+        "title": "Karyawan BUMD",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000022"
+    },
+    {
+        "title": "Karyawan Honorer",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000023"
+    },
+    {
+        "title": "Buruh Harian Lepas",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000024"
+    },
+    {
+        "title": "Buruh Tani/Perkebunan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000025"
+    },
+    {
+        "title": "Buruh Nelayan/Perikanan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000026"
+    },
+    {
+        "title": "Buruh Peternakan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000027"
+    },
+    {
+        "title": "Guru",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000028"
+    },
+    {
+        "title": "Dosen",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000029"
+    },
+    {
+        "title": "Dokter",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000002a"
+    },
+    {
+        "title": "Bidan",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000002b"
+    },
+    {
+        "title": "Perawat",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000002c"
+    },
+    {
+        "title": "Apoteker",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000002d"
+    },
+    {
+        "title": "Sopir",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000002e"
+    },
+    {
+        "title": "Pedagang",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000002f"
+    },
+    {
+        "title": "Wiraswasta",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000030"
+    },
+    {
+        "title": "Pekerjaan Lainnya",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000031"
+    }
+]

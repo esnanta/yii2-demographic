@@ -1,0 +1,42 @@
+[
+    {
+        "title": "Tidak/Belum Sekolah",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000008"
+    },
+    {
+        "title": "Belum Tamat SD/Sederajat",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000009"
+    },
+    {
+        "title": "Tamat SD/Sederajat",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000000a"
+    },
+    {
+        "title": "SLTP/Sederajat",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000000b"
+    },
+    {
+        "title": "SLTA/Sederajat",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000000c"
+    },
+    {
+        "title": "Diploma I/II",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000000d"
+    },
+    {
+        "title": "Akademi/Diploma III/S. Muda",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000000e"
+    },
+    {
+        "title": "Diploma IV/Strata I",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-00000000000f"
+    },
+    {
+        "title": "Strata II",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000010"
+    },
+    {
+        "title": "Strata III",
+        "uuid": "8b63a2d1-9f74-4c8e-a527-000000000011"
+    }
+]
