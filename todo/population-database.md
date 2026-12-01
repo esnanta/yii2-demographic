@@ -42,6 +42,17 @@ Helpers: SexCodeHelper, BloodTypeHelper, MaritalStatusHelper, FamilyRelationship
 
 SexCodeHelper contract (agreed): store SMALLINT codes MALE = 1 (Male / Laki-laki) and FEMALE = 2 (Female / Perempuan). Keep persisted codes stable. Provide static getList() with translated labels via Yii::t(), and getLabel(int $code): ?string returning null for unknown codes. Validate non-null resident sex codes against the allowed values 1 and 2; required/nullability policy remains part of schema review.
 
+### Initial helper code mappings
+
+All helpers are under common/helpers/, use Yii::t('common', ...), expose getList(): array and getLabel(int $code): ?string, and return null for unrecognized codes. Database NULL remains separate from an explicit unknown blood type. These are internal application codes, not verified official administrative codes; confirm the three newly proposed mappings before storing data.
+
+- SexCodeHelper: MALE=1, FEMALE=2 (agreed).
+- BloodTypeHelper: A=1, B=2, AB=3, O=4, A_POSITIVE=5, A_NEGATIVE=6, B_POSITIVE=7, B_NEGATIVE=8, AB_POSITIVE=9, AB_NEGATIVE=10, O_POSITIVE=11, O_NEGATIVE=12, UNKNOWN=13.
+- MaritalStatusHelper: NEVER_MARRIED=1, MARRIED=2, DIVORCED=3, WIDOWED=4.
+- FamilyRelationshipHelper: HEAD=1, HUSBAND=2, WIFE=3, CHILD=4, CHILD_IN_LAW=5, GRANDCHILD=6, PARENT=7, PARENT_IN_LAW=8, OTHER_RELATIVE=9, DOMESTIC_WORKER=10, OTHER=11.
+
+Do not renumber persisted codes. Model validation will use the helper code lists.
+
 ## Proposed domain schema
 
 All tables below include common columns. Types and constraints other than agreed requirements are provisional.
@@ -131,7 +142,7 @@ One family may have many source documents; the card number alone is not unique i
 - [x] Apply resident migration (table confirmed by project owner).
 - [x] Apply family migration with four direct geographic foreign keys (table confirmed by project owner).
 - [x] Apply family_member migration (table confirmed by project owner).
-- [ ] Apply provisional family_card migration (created on dev; local application pending).
+- [x] Apply provisional family_card migration (successful local application confirmed by project owner).
 - [ ] Prepare and verify reference seed data separately.
 - [x] Confirm existence of the first 11 demographic tables with configured t_ prefix and starter-kit tables (owner screenshot).
 - [ ] Verify full project rollback and rebuild when needed on a disposable database; verify indexes, foreign keys and data integrity during model implementation.
@@ -139,8 +150,8 @@ One family may have many source documents; the card number alone is not unique i
 ### Phase 2 — Shared models and helpers
 
 - [ ] Inspect existing helpers, behaviors, storage and tests on dev.
-- [ ] Implement and test SexCodeHelper (MALE, FEMALE, getList(), getLabel(), translations and unknown-code handling).
-- [ ] Implement and test BloodTypeHelper, MaritalStatusHelper and FamilyRelationshipHelper after their codes are agreed.
+- [ ] Verify SexCodeHelper (implemented on dev with agreed codes, translations and unit test; runtime verification pending).
+- [ ] Review and verify BloodTypeHelper, MaritalStatusHelper and FamilyRelationshipHelper (implemented on dev with proposed internal codes, Indonesian translations and unit test; confirm code mappings before persisting data).
 - [ ] Implement/reuse UUID generation, DATETIME audit and soft-delete behavior.
 - [ ] Create and test reference and geographic ActiveRecord models.
 - [ ] Create and test Resident, including SexCodeHelper validation and rejection of invalid codes.
