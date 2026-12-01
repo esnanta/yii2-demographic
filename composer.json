@@ -99,7 +99,8 @@
     "build:app": [
       "@composer install --prefer-dist -o",
       "php console/yii app/setup --interactive=0",
-      "php console/yii project-migrate/up --interactive=0"
+      "php console/yii project-migrate/up --interactive=0",
+      "php console/yii project-rbac-migrate/up --interactive=0"
     ],
     "docker:build": [
       "@build:env",
@@ -120,6 +121,7 @@
       "docker compose exec -T console ./vendor/bin/codecept build",
       "docker compose exec -T console php tests/bin/yii app/setup --interactive=0",
       "docker compose exec -T console php tests/bin/yii project-migrate/up --interactive=0",
+      "docker compose exec -T console php tests/bin/yii project-rbac-migrate/up --interactive=0",
       "echo 'open a new terminal and run \"docker compose exec -T console vendor/bin/codecept run\"' && docker compose exec -T console php -S localhost:8080"
     ]
   }

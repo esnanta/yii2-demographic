@@ -78,7 +78,7 @@ Follow Yii2 MVC conventions and the detailed design guidance in `.agents/se_prin
 
 ## Database and migration streams
 
-Keep the starter-kit, RBAC, and project migration streams separate.
+Keep the four starter-kit and project database/RBAC migration streams separate.
 
 - Run the starter-kit setup first:
 
@@ -90,18 +90,25 @@ Keep the starter-kit, RBAC, and project migration streams separate.
 
   ```bash
   php console/yii project-migrate/up --interactive=0
+  php console/yii project-rbac-migrate/up --interactive=0
   ```
 
 - `app/setup` remains responsible for the existing starter-kit setup flow, including writable/executable paths, generated keys, database migrations, and RBAC migrations.
 - Starter-kit database migrations remain under `common/migrations/db/`.
-- RBAC migrations remain under `common/migrations/rbac/`.
-- Project-specific schema changes belong under `common/migrations/project/`.
-- The `project-migrate` controller uses a separate migration history and must not replace the starter-kit `migrate` controller.
+- Starter-kit RBAC migrations remain under `common/migrations/rbac/`.
+- Project database migrations belong under `common/migrations/project/db/` and use `project-migrate` (existing project database history).
+- Project RBAC migrations belong under `common/migrations/project/rbac/` and use `project-rbac-migrate` (independent project RBAC history).
+- Never mix schema changes and permission changes in the same migration.
+- Database migrations extend `yii\db\Migration`, use `safeUp()`/`safeDown()`, Yii schema builders, and reverse dependency order on rollback.
+- Use `{{%table_name}}` for all table references, including foreign-key targets and migration history tables. The connection resolves the prefix through `env('DB_TABLE_PREFIX')` from `.env`; never hardcode a physical prefix or concatenate it manually.
+- For domain tables with shared audit and soft-delete columns, use a local `auditColumns()` helper when appropriate, following [the yii2-news database reference](https://github.com/esnanta/yii2-news/blob/main/common/migrations/db/m260420_100000_create_news_domain_tables.php). Do not add those columns to unrelated junction tables automatically.
+- RBAC migrations extend `common\rbac\Migration`, use `up()`/`down()` and `$this->auth` (configured `authManager`), not direct SQL against RBAC tables. Follow [the yii2-news RBAC reference](https://github.com/esnanta/yii2-news/blob/main/common/migrations/rbac/m260406_090000_init_content_menu_permissions.php).
+- Define project permissions using `module.action`, group modules and action sets, check existing permissions and role-child relationships before adding them, and invalidate the auth cache. Resolve roles through `User::ROLE_*`; fail explicitly if required roles are absent. Grant only permissions required by the project; rollback must not remove unrelated permissions or inherited starter-kit roles.
 - Do not rewrite historical starter-kit migrations merely to introduce project functionality.
 - Use Yii2 migration APIs for table, index, and foreign-key changes.
 - Keep migrations incremental and reversible when practical.
-- Never use `project-migrate/fresh`; it would drop the full schema before applying only project migrations.
-- For a destructive development reset, follow `docs/console_project.md` and rebuild in this order: `migrate/fresh`, `rbac-migrate/up`, then `project-migrate/up`.
+- Never use `project-migrate/fresh` or `project-rbac-migrate/fresh`; it would drop the full schema before applying only project migrations.
+- For a destructive development reset, follow `docs/console_project.md` and rebuild in this order: `migrate/fresh`, `rbac-migrate/up`, then `project-migrate/up`, then `project-rbac-migrate/up`.
 - The test database remains a separate target configured through `TEST_DB_*` values.
 
 ## Testing and verification
@@ -115,6 +122,7 @@ Keep the starter-kit, RBAC, and project migration streams separate.
   ```bash
   php console/yii help
   php console/yii help project-migrate
+  php console/yii help project-rbac-migrate
   ```
 
 - Run broader checks when the scope of the change warrants them.
