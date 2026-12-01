@@ -1,6 +1,6 @@
-# Demographic Code Generator
+# Console Code Generator
 
-A project-specific console development tool built on native Yii2 Gii. It generates schema-based ActiveRecord models and backend CRUD scaffolding without Mootensai. Run generation locally, review the output, and commit the generated application files separately.
+A console development tool built on native Yii2 Gii. It generates schema-based ActiveRecord models, query classes and backend CRUD scaffolding using configurable table groups and templates. Run generation locally, review the output, and commit the generated application files separately.
 
 ## Requirements
 
@@ -49,12 +49,9 @@ The entry point is [GeneratorController](../../controllers/GeneratorController.p
 
 Edit `config/config.php` to configure table groups, generator classes, template aliases, message category and CRUD settings.
 
-| Group | Logical tables |
-| --- | --- |
-| master | religion, education, occupation, nationality, province, regency, district, village |
-| transaction | resident, family, family_member, family_card |
+The `groups` setting maps group names to lists of logical table names. The `master` and `transaction` groups are used by the corresponding CRUD commands. Consult the configuration for the available tables.
 
-The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. The model Gii generator also enforces its demographic table allowlist in `_gii/model/Generator.php`; update that allowlist when extending the domain. The model namespace and shared base classes are fixed by that generator. The CRUD field conventions (internal columns, reference labels and helper mappings) are defined in `_gii/crud/Generator.php`.
+The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. The model Gii generator also enforces a table allowlist in `_gii/model/Generator.php`; update that allowlist when adding supported tables. The model namespace and shared base classes are fixed by that generator. The CRUD field conventions (internal columns, reference labels and helper mappings) are defined in `_gii/crud/Generator.php`.
 
 ## Commands
 
@@ -64,20 +61,22 @@ php console/yii help generator/model
 php console/yii generator/model-list
 ```
 
+Replace `TABLE_NAME`, `ANOTHER_TABLE`, `MODEL_NAME` and `ANOTHER_MODEL` in the examples with actual configured table names or model class names before running the commands.
+
 ### Models
 
 ```bash
 # Preview one table
-php console/yii generator/model religion --dryRun=1
+php console/yii generator/model TABLE_NAME --dryRun=1
 
 # Generate one table (confirmation required)
-php console/yii generator/model religion
+php console/yii generator/model TABLE_NAME
 
 # Generate all configured tables
 php console/yii generator/model-all
 
 # Generate selected tables
-php console/yii generator/model-all --tables=religion,education
+php console/yii generator/model-all --tables=TABLE_NAME,ANOTHER_TABLE
 
 # Generate by group
 php console/yii generator/model-group master
@@ -90,19 +89,18 @@ php console/yii generator/model-all --dryRun=1
 ### CRUD
 
 ```bash
-# Preview a master model and a demographic transaction model
-php console/yii generator/crud --modelClass=District --dryRun=1
-php console/yii generator/crud --modelClass=Resident --dryRun=1
+# Preview one model
+php console/yii generator/crud --modelClass=MODEL_NAME --dryRun=1
 
 # Generate a single CRUD
-php console/yii generator/crud --modelClass=Religion
+php console/yii generator/crud --modelClass=MODEL_NAME
 
 # Preview groups
 php console/yii generator/crud-master --dryRun=1
 php console/yii generator/crud-transaction --dryRun=1
 
 # Generate selected master models
-php console/yii generator/crud-master --modelClasses=Religion,Education
+php console/yii generator/crud-master --modelClasses=MODEL_NAME,ANOTHER_MODEL
 
 # Generate whole groups (confirmation required)
 php console/yii generator/crud-master
@@ -113,23 +111,23 @@ All generation actions support `--dryRun=1`. A dry run renders code and reports 
 
 ## Generated files and regeneration
 
-For Religion, the model generator creates:
+For a model named `Example` (illustrative), the model generator creates:
 
 | File | Responsibility | Overwrite policy |
 | --- | --- | --- |
-| common/models/base/Religion.php | Schema properties, labels, rules, relations and typed find() | Regenerate after preview |
-| common/models/Religion.php | Custom domain logic | Create only |
-| common/models/query/ReligionQuery.php | Custom query scopes | Create only |
+| common/models/base/Example.php | Schema properties, labels, rules, relations and typed find() | Regenerate after preview |
+| common/models/Example.php | Custom domain logic | Create only |
+| common/models/query/ExampleQuery.php | Custom query scopes | Create only |
 
 The CRUD generator creates:
 
-- `backend/controllers/ReligionController.php`
-- `backend/models/search/ReligionSearch.php`
-- `backend/views/religion/{_form,_search,create,index,update,view}.php`
+- `backend/controllers/ExampleController.php`
+- `backend/models/search/ExampleSearch.php`
+- `backend/views/example/{_form,_search,create,index,update,view}.php`
 
 Existing CRUD files are preserved. Template updates do not automatically update existing application files. Review and manually merge changes into customized CRUD files as appropriate. Do not edit generated base models by hand; update the generator or schema instead.
 
-With the current 12 tables, a clean generation produces 36 model/query files and potentially 96 CRUD files. Actual counts depend on existing files.
+A clean generation produces three model/query files per table and eight CRUD files per model. Actual counts depend on existing files.
 
 ## Model conventions
 
@@ -144,11 +142,11 @@ With the current 12 tables, a clean generation produces 36 model/query files and
 
 ## CRUD conventions
 
-- Controllers extend `common\base\BaseController` and check permissions such as `religion.index`, `religion.view`, `religion.create`, `religion.update` and `religion.delete`. Compound model permission prefixes use lower camel case (e.g. `familyMember.index`).
+- Controllers extend `common\base\BaseController` and check permissions such as `example.index`, `example.view`, `example.create`, `example.update` and `example.delete`. Compound model permission prefixes use lower camel case (e.g. `exampleItem.index`).
 - Delete uses POST and the model's soft-delete contract; failed deletion is not treated as success.
 - Forms use safe attributes, Bootstrap 4 and date inputs; internal attributes are excluded.
 - Reference options are prepared in controllers, not queried in views.
-- Foreign keys display reference labels; demographic codes use the shared helpers.
+- Foreign keys display reference labels; configured coded attributes use shared helpers.
 - Search models filter domain fields, eager-load configured relations and exclude deleted records by default through BaseQuery.
 - Action buttons follow RBAC permissions. Server-side authorization is still mandatory.
 
@@ -163,8 +161,6 @@ RBAC permissions must be created separately using the project RBAC migration str
 5. Preview CRUD before creating missing files.
 6. Review PHP syntax, permissions, form validation, reference queries, and INSERT/UPDATE/delete behavior before using generated CRUD.
 
-Local model-list, Religion model dry-run and generation of all 36 model files were confirmed by the project owner. District and Resident CRUD dry runs were also confirmed before the directory relocation. Recheck commands after relocation.
+Current limitations: reference dropdowns load all active choices; large reference datasets may require paginated or asynchronous lookups, and dependent dropdowns require additional implementation. Server-side domain validation, related-record access policies, sensitive grid fields, restore UI and RBAC migrations remain separate tasks. A successful preview does not prove generated PHP or database operations work at runtime.
 
-Current limitations: reference dropdowns load all active choices; large resident/family lookups and cascading geographic dropdowns need further work. Server-side domain validation, related-record access policies, sensitive grid fields, restore UI and RBAC migrations remain separate tasks. A successful preview does not prove generated PHP or database operations work at runtime.
-
-The backend development Gii model registration points to the same relocated model generator; the starter-kit CRUD generator remains separate. Console generation is the preferred project workflow.
+The backend development Gii model registration points to the same model generator; the starter-kit CRUD generator remains separate. Console generation is the preferred project workflow.
