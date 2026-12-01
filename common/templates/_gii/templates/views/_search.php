@@ -29,13 +29,8 @@ use yii\bootstrap4\ActiveForm;
     ]); ?>
 
 <?php
-$count = 0;
 foreach ($generator->getColumnNames() as $attribute) {
-    if (++$count < 6) {
-        echo "    <?php echo " . $generator->generateActiveSearchField($attribute) . " ?>\n";
-    } else {
-        echo "    <?php // echo " . $generator->generateActiveSearchField($attribute) . " ?>\n";
-    }
+    echo "    <?php echo " . $generator->generateActiveSearchField($attribute) . " ?>\n";
 }
 ?>
 
