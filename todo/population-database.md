@@ -36,6 +36,8 @@ Tables: religion, education, occupation, nationality, province, regency, distric
 
 Helpers: SexCodeHelper, BloodTypeHelper, MaritalStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. The resident field is sex_code (agreed).
 
+SexCodeHelper contract (agreed): store SMALLINT codes MALE = 1 (Male / Laki-laki) and FEMALE = 2 (Female / Perempuan). Keep persisted codes stable. Provide static getList() with translated labels via Yii::t(), and getLabel(int $code): ?string returning null for unknown codes. Validate non-null resident sex codes against the allowed values 1 and 2; required/nullability policy remains part of schema review.
+
 ## Proposed domain schema
 
 All tables below include common columns. Types and constraints other than agreed requirements are provisional.
@@ -99,7 +101,8 @@ One family may have many source documents; the card number alone is not unique i
 - [x] Confirm sex_code as the resident field name.
 - [x] Confirm INT AUTO_INCREMENT PRIMARY KEY id on every demographic table.
 - [x] Confirm SexCodeHelper as the helper class name.
-- [ ] Confirm SexCodeHelper numeric codes.
+- [x] Confirm SexCodeHelper numeric codes: MALE = 1, FEMALE = 2.
+- [x] Confirm getList(), getLabel(), translated labels and allowed-code validation.
 - [ ] Confirm reference tables, title naming, official codes and seed datasets.
 - [ ] Verify actual KK fields, including marital/divorce dates and unknown values.
 - [ ] Confirm NIK/current KK uniqueness, nullability and validation.
@@ -112,7 +115,11 @@ One family may have many source documents; the card number alone is not unique i
 ## Implementation checklist
 
 - [ ] Inspect existing user schema, helpers, behaviors, storage, migrations and tests on dev.
-- [ ] Create and test the four helpers with stable codes and translated labels.
+- [ ] Create SexCodeHelper.php in the shared helper location after checking repository conventions.
+- [ ] Implement MALE and FEMALE constants, getList() and getLabel().
+- [ ] Test both valid codes, translated labels, list contents and unknown code handling.
+- [ ] Apply SexCodeHelper validation to the Resident model and test rejection of invalid codes.
+- [ ] Create and test BloodTypeHelper, MaritalStatusHelper and FamilyRelationshipHelper with stable codes and translated labels after their designs are agreed.
 - [ ] Create and test reference table migrations and seed data incrementally.
 - [ ] Create and test resident migration/model.
 - [ ] Create and test family migration/model.
