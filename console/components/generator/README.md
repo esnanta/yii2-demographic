@@ -102,6 +102,12 @@ php console/yii generator/crud-transaction --dryRun=1
 # Generate selected master models
 php console/yii generator/crud-master --modelClasses=MODEL_NAME,ANOTHER_MODEL
 
+# Preview explicit overwrite of changed CRUD files
+php console/yii generator/crud-master --overwrite=1 --dryRun=1
+
+# Regenerate changed CRUD files (confirmation required)
+php console/yii generator/crud-master --overwrite=1
+
 # Generate whole groups (confirmation required)
 php console/yii generator/crud-master
 php console/yii generator/crud-transaction
@@ -125,7 +131,7 @@ The CRUD generator creates:
 - `backend/models/search/ExampleSearch.php`
 - `backend/views/example/{_form,_search,create,index,update,view}.php`
 
-Existing CRUD files are preserved. Template updates do not automatically update existing application files. Review and manually merge changes into customized CRUD files as appropriate. Do not edit generated base models by hand; update the generator or schema instead.
+Existing CRUD files are preserved by default. All CRUD generation actions accept `--overwrite=1` to explicitly replace changed existing CRUD files after confirmation. Identical files are reported as unchanged and are not rewritten. Without overwrite, changed existing CRUD files are reported as skipped. Preview with `--dryRun=1` and review or commit local customizations before overwriting; manual changes in selected CRUD files will be replaced. The overwrite option does not apply to model commands or change protection of extended models and query classes. Do not edit generated base models by hand; update the generator or schema instead.
 
 A clean generation produces three model/query files per table and eight CRUD files per model. Actual counts depend on existing files.
 

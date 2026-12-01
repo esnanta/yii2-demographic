@@ -17,6 +17,7 @@ use yii\helpers\FileHelper;
 class GeneratorController extends Controller
 {
     public bool $dryRun = false;
+    public bool $overwrite = false;
     public string $tables = '';
     public string $modelClass = '';
     public string $modelClasses = '';
@@ -36,7 +37,7 @@ class GeneratorController extends Controller
             return array_merge($options, ['dryRun', 'tables']);
         }
         if (str_starts_with($actionID, 'crud')) {
-            return array_merge($options, ['dryRun', 'modelClass', 'modelClasses']);
+            return array_merge($options, ['dryRun', 'overwrite', 'modelClass', 'modelClasses']);
         }
         return $options;
     }
@@ -151,11 +152,13 @@ class GeneratorController extends Controller
         foreach ($files as $file) {
             $path = $file->path;
             $exists = file_exists($path) || is_link($path);
-            $overwrite = $models && str_starts_with($path, $basePath) && !is_link($path);
-            if ($exists && (!$overwrite || !is_file($path))) {
+            $overwrite = $models ? str_starts_with($path, $basePath) : $this->overwrite;
+            if ($exists && (is_link($path) || !is_file($path))) {
                 $status = 'skipped';
             } elseif ($exists && file_get_contents($path) === $file->content) {
                 $status = 'unchanged';
+            } elseif ($exists && !$overwrite) {
+                $status = 'skipped';
             } else {
                 $status = $exists ? 'overwritten' : 'created';
                 $changes[] = [$file, $exists, $exists ? hash_file('sha256', $path) : null];
