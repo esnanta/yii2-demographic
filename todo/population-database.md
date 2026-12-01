@@ -179,10 +179,12 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify regeneration preserves extended models and query files; verify persistence and query scopes at runtime.
 - [x] Verify initial CRUD preview (owner confirmed District and Resident dry runs, eight files each, before template relocation).
 - [x] Consolidate generator classes, config and templates under console/components/generator; document console workflow in its README.md.
-- [ ] Verify console model and CRUD previews after relocation and generated CRUD runtime (internal field filtering, dropdowns, search, relation labels and RBAC).
+- [x] Owner confirmed console CRUD generation after relocation: 64 master and 32 transaction files written (96 CRUD files; 132 total with models).
+- [ ] Verify model preview/regeneration after relocation and generated CRUD runtime (internal field filtering, dropdowns, search, relation labels and RBAC).
 - [ ] Add scalable resident/family lookup and dependent geographic dropdowns before production use; current reference dropdowns load all active choices. Implement server-side hierarchy, helper and membership validation in canonical models; review privacy and authorization of related records.
 - [ ] Review behavior of deleted references, restore workflow and grid column selection for sensitive resident fields.
-- [ ] Owner previews and generates Religion pilot CRUD via console (all 12 models already generated locally); implement permissions separately and verify soft-delete behavior.
+- [x] Owner generated all 12 CRUD scaffolds locally via console, including Religion.
+- [ ] Verify Religion pilot CRUD and soft-delete behavior after applying permissions.
 - [ ] Remove unused Mootensai templates after pilot verification; do not install Mootensai.
 - [ ] Create and test reference and geographic ActiveRecord models.
 - [ ] Create and test Resident, including SexCodeHelper validation and rejection of invalid codes.
@@ -191,7 +193,7 @@ One family may have many source documents; the card number alone is not unique i
 ### Phase 3 — Backend
 
 - [ ] Review existing Gii templates.
-- [ ] Define and test project RBAC permissions in the separate RBAC migration stream.
+- [ ] Apply and verify project RBAC migration m261201_110000_init_demographic_permissions (implemented on dev; 60 module.action permissions, lower camel case for compound modules). Initial conservative grants: administrator all CRUD, manager master index/view only, regular user no new grants. Confirm operational role policy before expanding access to personal records. Preserve starter-kit role hierarchy; reject existing permission collisions to protect rollback.
 - [ ] Implement reference and geographic CRUD, then resident and family CRUD.
 - [ ] Implement cascading geographic dropdowns and server-side hierarchy validation.
 - [ ] Implement membership and family card management, respecting temporal constraints and document privacy.
