@@ -1,0 +1,158 @@
+<?php
+
+namespace backend\controllers;
+
+use Yii;
+use common\models\Nationality;
+use backend\models\search\NationalitySearch;
+use common\base\BaseController;
+use yii\db\Exception;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
+use yii\filters\VerbFilter;
+use yii\web\Response;
+
+/**
+ * NationalityController implements the CRUD actions for the Nationality model.
+ */
+class NationalityController extends BaseController
+{
+
+    public function behaviors(): array
+    {
+        return [
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete' => ['post'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Lists all Nationality models.
+     * @return string
+     * @throws ForbiddenHttpException
+     */
+    public function actionIndex(): string
+    {
+        $this->checkAccess('nationality.index');
+
+        $searchModel = new NationalitySearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+
+        $options = [];
+        return $this->render('index', [
+            'options' => $options,
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+        ]);
+    }
+
+    /**
+     * Displays a single Nationality model.
+     * @param int $id ID
+     * @return string
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     */
+    public function actionView(int $id): string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('nationality.view', $model);
+
+        return $this->render('view', [
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Creates a new Nationality model.
+     * If creation is successful, the browser will be redirected to the 'view' page.
+     * @return string|Response
+     * @throws ForbiddenHttpException
+     * @throws Exception
+     */
+    public function actionCreate(): Response|string
+    {
+        $this->checkAccess('nationality.create');
+
+        $model = new Nationality();
+
+        if (
+            $model->loadSafely(Yii::$app->request->post()) &&
+            $model->saveSafely()
+        ) {
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        $options = [];
+        return $this->render('create', [
+            'options' => $options,
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Updates an existing Nationality model.
+     * If update is successful, the browser will be redirected to the 'view' page.
+     * @param int $id ID
+     * @return Response|string
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     * @throws Exception
+     */
+    public function actionUpdate(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('nationality.update', $model);
+
+        if (
+            $model->loadSafely(Yii::$app->request->post()) &&
+            $model->saveSafely()
+        ) {
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        $options = [];
+        return $this->render('update', [
+            'options' => $options,
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Deletes an existing Nationality model.
+     * If deletion is successful, the browser will be redirected to the 'index' page.
+     * @param int $id ID
+     * @return Response
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     */
+    public function actionDelete(int $id): Response
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('nationality.delete', $model);
+        if (!$model->deleteSafely()) {
+            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+        }
+
+        return $this->redirect(['index']);
+    }
+
+    /**
+     * Finds the Nationality model based on its primary key value.
+     * If the model is not found, a 404 HTTP exception will be thrown.
+     * @param int $id ID
+     * @return Nationality the loaded model
+     * @throws NotFoundHttpException if the model cannot be found
+     */
+    protected function findModel(int $id): Nationality    {
+        if (($model = Nationality::findOne($id)) !== null) {
+            return $model;
+        }
+
+        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+    }
+}
