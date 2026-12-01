@@ -165,7 +165,7 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify SexCodeHelper (implemented on dev with agreed codes, translations and unit test; runtime verification pending).
 - [ ] Review and verify BloodTypeHelper, MaritalStatusHelper and FamilyRelationshipHelper (implemented on dev with proposed internal codes, Indonesian translations and unit test; confirm code mappings before persisting data).
 - [ ] Verify UuidBehavior and AuditBehavior (implemented on dev; attach only once; Yii runtime verification pending).
-- [ ] Implement and verify BaseActiveRecord, BaseQuery and BaseController, including soft-delete/restore, UTC audit, query aliases, relations and RBAC.
+- [ ] Verify BaseActiveRecord, BaseQuery and BaseController (implemented on dev without Mootensai; runtime checks for soft-delete/restore, UTC audit, query aliases, relations and RBAC pending).
 - [ ] Review existing MultiModel transaction/error handling before integrated forms.
 - [ ] Extend native Gii model generator and templates under common/templates/_gii/model; generate base, extended and query models with prefixed names and exclude internal attributes from mass assignment and required input.
 - [ ] Adapt existing common/templates/_gii CRUD templates for safe deletion, RBAC, failure handling and safe form/search/display fields; register project Gii separately.
