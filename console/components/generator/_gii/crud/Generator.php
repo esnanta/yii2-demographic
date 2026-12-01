@@ -49,7 +49,7 @@ class Generator extends NativeGenerator
         return array_values(array_diff(parent::getColumnNames(), self::INTERNAL));
     }
 
-    /** Display-only columns; form and search columns remain unchanged. */
+    /** Detail-view columns; grid, form and search columns remain unchanged. */
     public function getDisplayColumnNames(): array
     {
         $columns = $this->getColumnNames();
@@ -86,11 +86,9 @@ class Generator extends NativeGenerator
     public function getReferenceRelations(): array
     {
         $relations = [];
-        foreach ($this->getDisplayColumnNames() as $attribute) {
+        foreach ($this->getColumnNames() as $attribute) {
             if (isset(self::REFERENCES[$attribute])) {
                 $relations[] = self::REFERENCES[$attribute][1];
-            } elseif ($this->isAuditDisplayColumn($attribute) && isset(self::AUDIT_RELATIONS[$attribute])) {
-                $relations[] = self::AUDIT_RELATIONS[$attribute];
             }
         }
 
