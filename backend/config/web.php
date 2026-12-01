@@ -88,9 +88,9 @@ if (YII_ENV_DEV) {
         'class' => yii\gii\Module::class,
         'generators' => [
             'demographic-model' => [
-                'class' => common\templates\_gii\model\Generator::class,
+                'class' => console\components\generator\_gii\model\Generator::class,
                 'templates' => [
-                    'default' => Yii::getAlias('@common/templates/_gii/model/templates'),
+                    'default' => Yii::getAlias('@console/components/generator/_gii/model/templates'),
                 ],
                 'template' => 'default',
             ],

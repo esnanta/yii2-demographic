@@ -1,8 +1,8 @@
 <?php
 
 use common\base\BaseController;
-use common\templates\_gii\model\Generator as ModelGenerator;
-use common\templates\_gii\crud\Generator as CrudGenerator;
+use console\components\generator\_gii\model\Generator as ModelGenerator;
+use console\components\generator\_gii\crud\Generator as CrudGenerator;
 
 return [
     'groups' => [
@@ -11,12 +11,12 @@ return [
     ],
     'model' => [
         'class' => ModelGenerator::class,
-        'templates' => ['default' => '@common/templates/_gii/model/templates'],
+        'templates' => ['default' => '@console/components/generator/_gii/model/templates'],
         'template' => 'default',
     ],
     'crud' => [
         'class' => CrudGenerator::class,
-        'templates' => ['default' => '@common/templates/_gii/templates'],
+        'templates' => ['default' => '@console/components/generator/_gii/templates'],
         'template' => 'default',
         'baseControllerClass' => BaseController::class,
         'enableI18N' => true,

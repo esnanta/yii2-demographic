@@ -1,6 +1,6 @@
 <?php
 
-namespace common\templates\_gii\crud;
+namespace console\components\generator\_gii\crud;
 
 use yii\db\Schema;
 use yii\gii\generators\crud\Generator as NativeGenerator;

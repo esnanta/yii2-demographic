@@ -1,7 +1,7 @@
 <?php
 
 /** @var yii\widgets\ActiveForm $form */
-/** @var common\templates\_gii\model\Generator $generator */
+/** @var console\components\generator\_gii\model\Generator $generator */
 
 echo $form->field($generator, 'tableName')->textInput([
     'placeholder' => $generator->getTablePrefix() . 'religion',

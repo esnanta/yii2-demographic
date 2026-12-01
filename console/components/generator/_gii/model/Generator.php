@@ -1,6 +1,6 @@
 <?php
 
-namespace common\templates\_gii\model;
+namespace console\components\generator\_gii\model;
 
 use common\base\BaseActiveRecord;
 use common\base\BaseQuery;

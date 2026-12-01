@@ -1,6 +1,6 @@
 <?php
 
-/** @var common\templates\_gii\model\Generator $generator */
+/** @var console\components\generator\_gii\model\Generator $generator */
 
 echo "<?php\n";
 ?>
