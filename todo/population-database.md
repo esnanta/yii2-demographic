@@ -90,7 +90,7 @@ Current family data; resolve whether issued_date should be derived from family_c
 | start_date | DATE, nullable if unknown |
 | end_date | DATE, nullable |
 
-Family 1:N family_member N:1 resident. Preserve previous membership when residents move. Define date interval semantics, prevent overlapping active memberships and enforce one active head per family where applicable. Do not invent dates from KK issuance.
+Family 1:N family_member N:1 resident. Preserve previous membership when residents move. Define date interval semantics, prevent overlapping active memberships and enforce one active head per family where applicable. Do not invent dates from KK issuance. The initial migration requires family_id and resident_id; family_relationship is nullable until known. Period indexes support lookups but do not enforce non-overlap or a single active head; implement transactional validation after the interval rules and relationship codes are agreed.
 
 | family_card column | Type |
 | --- | --- |
@@ -130,7 +130,7 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify geographic reference migration (created on dev; up/down/up pending).
 - [ ] Verify resident migration (created on dev; identity column names revised; up/down/up pending).
 - [ ] Verify family migration (created on dev with four direct geographic foreign keys; up/down/up pending).
-- [ ] Create and test family_member migration.
+- [ ] Verify family_member migration (created on dev with family/resident foreign keys and period indexes; up/down/up pending).
 - [ ] Create and test provisional family_card migration.
 - [ ] Prepare and verify reference seed data separately.
 - [ ] Verify project migration up/down/up, full project rollback and rebuild, table prefixes, indexes, foreign keys and starter-kit schema preservation.
