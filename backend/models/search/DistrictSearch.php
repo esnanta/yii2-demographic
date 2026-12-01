@@ -1,0 +1,64 @@
+<?php
+
+namespace backend\models\search;
+
+use yii\base\Model;
+use yii\data\ActiveDataProvider;
+use common\models\District;
+
+/**
+ * DistrictSearch represents the model behind the search form about `common\models\District`.
+ */
+class DistrictSearch extends District
+{
+    /**
+     * @inheritdoc
+     */
+    public function rules(): array
+    {
+        return [
+            [['title'], 'string'],
+            [['description'], 'string'],
+            [['regency_id'], 'integer'],
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function scenarios(): array
+    {
+        // bypass scenarios() implementation in the parent class
+        return Model::scenarios();
+    }
+
+    /**
+     * Creates data provider instance with search query applied
+     *
+     * @param array $params
+     *
+     * @return ActiveDataProvider
+     */
+    public function search(array $params): ActiveDataProvider
+    {
+        $query = District::find()->with(array (
+  0 => 'regency',
+));
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query,
+        ]);
+
+        $this->load($params);
+
+        if (!$this->validate()) {
+            $query->andWhere('0=1');
+            return $dataProvider;
+        }
+
+        $query->andFilterWhere(['like', 'title', $this->title]);
+        $query->andFilterWhere(['like', 'description', $this->description]);
+        $query->andFilterWhere(['regency_id' => $this->regency_id]);
+        return $dataProvider;
+    }
+}
