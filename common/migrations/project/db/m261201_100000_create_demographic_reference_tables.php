@@ -15,6 +15,7 @@ class m261201_100000_create_demographic_reference_tables extends Migration
             $this->createTable($table, array_merge([
                 'id' => $this->primaryKey(),
                 'title' => $this->string(200)->notNull(),
+                'description' => $this->text()->null(),
             ], $this->auditColumns(), [
                 'uuid' => $this->char(36)->notNull(),
             ]));
