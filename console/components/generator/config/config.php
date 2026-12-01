@@ -2,7 +2,7 @@
 
 use common\base\BaseController;
 use common\templates\_gii\model\Generator as ModelGenerator;
-use yii\gii\generators\crud\Generator as CrudGenerator;
+use common\templates\_gii\crud\Generator as CrudGenerator;
 
 return [
     'groups' => [
