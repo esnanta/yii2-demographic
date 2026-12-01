@@ -13,6 +13,8 @@ class m261201_100600_seed_demographic_reference_data extends Migration
         foreach (self::TABLES as $name) {
             $table = '{{%' . $name . '}}';
             $rows = [];
+            $skipped = 0;
+            echo "Seeding {$name}:\n";
             foreach ($this->loadSeed($name) as $record) {
                 // Reject UUID collisions rather than claiming ownership of existing rows.
                 if ((new Query())->from($table)->where(['uuid' => $record['uuid']])->exists($this->db)) {
@@ -20,11 +22,16 @@ class m261201_100600_seed_demographic_reference_data extends Migration
                 }
                 // Do not silently create duplicates or revive soft-deleted references.
                 if ((new Query())->from($table)->where(['title' => $record['title']])->exists($this->db)) {
-                    throw new \RuntimeException('Seed title already exists in ' . $name . ': ' . $record['title']);
+                    echo '    > Skipped existing title: ' . $record['title'] . PHP_EOL;
+                    ++$skipped;
+                    continue;
                 }
                 $rows[] = [$record['title'], null, $createdAt, null, false, $record['uuid']];
             }
-            $this->batchInsert($table, ['title', 'description', 'created_at', 'created_by', 'is_deleted', 'uuid'], $rows);
+            if ($rows !== []) {
+                $this->batchInsert($table, ['title', 'description', 'created_at', 'created_by', 'is_deleted', 'uuid'], $rows);
+            }
+            echo sprintf("    > Inserted: %d; Skipped: %d\n", count($rows), $skipped);
         }
     }
 
