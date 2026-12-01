@@ -152,7 +152,10 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Inspect existing helpers, behaviors, storage and tests on dev.
 - [ ] Verify SexCodeHelper (implemented on dev with agreed codes, translations and unit test; runtime verification pending).
 - [ ] Review and verify BloodTypeHelper, MaritalStatusHelper and FamilyRelationshipHelper (implemented on dev with proposed internal codes, Indonesian translations and unit test; confirm code mappings before persisting data).
-- [ ] Implement/reuse UUID generation, DATETIME audit and soft-delete behavior.
+- [ ] Verify UuidBehavior and AuditBehavior (implemented on dev; attach only once; Yii runtime verification pending).
+- [ ] Align Mootensai model/CRUD templates and generator with demographic schema before generating models. Use common/models and common/models/base, prefixed table names, UUID attribute uuid (not id), shared UuidBehavior and AuditBehavior instead of duplicate timestamp/blameable/UUID behaviors. Exclude generated audit/UUID/soft-delete fields from required input and mass assignment.
+- [ ] Resolve missing common/base/BaseActiveRecord.php, common/base/BaseController.php and Mootensai dependencies before using the generator.
+- [ ] Implement a single soft-delete mechanism compatible with generated base models and deleteSafely()/relation handling. Do not attach a competing SoftDeleteBehavior or generate overlapping handlers. Use is_deleted as the flag, deleted_at as UTC DATETIME, deleted_by as nullable actor FK; restore clears both audit fields to NULL. Ensure normal queries exclude deleted rows without accidentally losing the filter in search/relations; provide explicit recovery access. Review existing CRUD error handling and test deletion/restore without physical removal.
 - [ ] Create and test reference and geographic ActiveRecord models.
 - [ ] Create and test Resident, including SexCodeHelper validation and rejection of invalid codes.
 - [ ] Create and test Family, FamilyMember and FamilyCard models, including hierarchy and temporal membership validation.
