@@ -163,7 +163,8 @@ One family may have many source documents; the card number alone is not unique i
 - [x] Apply family migration with four direct geographic foreign keys (table confirmed by project owner).
 - [x] Apply family_member migration (table confirmed by project owner).
 - [x] Apply provisional family_card migration (successful local application confirmed by project owner).
-- [ ] Prepare and verify reference seed data separately.
+- [x] Prepare initial reference seed datasets in common/migrations/project/seed and automatic project database migration (7 religion, 10 education, 32 occupation, 2 nationality records; starter labels, not official exhaustive codes).
+- [ ] Verify seed migration runtime when owner reports results; obtain verified geographic dataset and official reference code lists separately.
 - [x] Confirm existence of the first 11 demographic tables with configured t_ prefix and starter-kit tables (owner screenshot).
 - [ ] Verify full project rollback and rebuild when needed on a disposable database; verify indexes, foreign keys and data integrity during model implementation.
 

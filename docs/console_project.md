@@ -89,6 +89,10 @@ php console/yii project-migrate/up --interactive=0
 
 Do not use `project-migrate/fresh`. Yii's `fresh` action drops the database schema before reapplying only the selected migration stream, which would also remove base tables.
 
+## Project reference seed data
+
+Versioned seed datasets are stored under `common/migrations/project/seed/`. Project database migrations load them automatically using `project-migrate/up`; the seed directory is not a separate migration stream. See [seed documentation](../common/migrations/project/seed/README.md) for dataset scope and rollback constraints.
+
 ## Project RBAC migration workflow
 
 Apply after project database migrations:
