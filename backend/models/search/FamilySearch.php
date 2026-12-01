@@ -1,0 +1,81 @@
+<?php
+
+namespace backend\models\search;
+
+use yii\base\Model;
+use yii\data\ActiveDataProvider;
+use common\models\Family;
+
+/**
+ * FamilySearch represents the model behind the search form about `common\models\Family`.
+ */
+class FamilySearch extends Family
+{
+    /**
+     * @inheritdoc
+     */
+    public function rules(): array
+    {
+        return [
+            [['family_card_number'], 'string'],
+            [['address'], 'string'],
+            [['rt'], 'string'],
+            [['rw'], 'string'],
+            [['province_id'], 'integer'],
+            [['regency_id'], 'integer'],
+            [['district_id'], 'integer'],
+            [['village_id'], 'integer'],
+            [['postal_code'], 'string'],
+            [['issued_date'], 'string'],
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function scenarios(): array
+    {
+        // bypass scenarios() implementation in the parent class
+        return Model::scenarios();
+    }
+
+    /**
+     * Creates data provider instance with search query applied
+     *
+     * @param array $params
+     *
+     * @return ActiveDataProvider
+     */
+    public function search(array $params): ActiveDataProvider
+    {
+        $query = Family::find()->with(array (
+  0 => 'province',
+  1 => 'regency',
+  2 => 'district',
+  3 => 'village',
+));
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query,
+        ]);
+
+        $this->load($params);
+
+        if (!$this->validate()) {
+            $query->andWhere('0=1');
+            return $dataProvider;
+        }
+
+        $query->andFilterWhere(['like', 'family_card_number', $this->family_card_number]);
+        $query->andFilterWhere(['like', 'address', $this->address]);
+        $query->andFilterWhere(['like', 'rt', $this->rt]);
+        $query->andFilterWhere(['like', 'rw', $this->rw]);
+        $query->andFilterWhere(['province_id' => $this->province_id]);
+        $query->andFilterWhere(['regency_id' => $this->regency_id]);
+        $query->andFilterWhere(['district_id' => $this->district_id]);
+        $query->andFilterWhere(['village_id' => $this->village_id]);
+        $query->andFilterWhere(['like', 'postal_code', $this->postal_code]);
+        $query->andFilterWhere(['issued_date' => $this->issued_date]);
+        return $dataProvider;
+    }
+}
