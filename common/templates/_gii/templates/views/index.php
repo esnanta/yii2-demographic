@@ -10,8 +10,9 @@ use yii\helpers\StringHelper;
 
 $urlParams = $generator->generateUrlParams();
 $nameAttribute = $generator->getNameAttribute();
+$permission = lcfirst(StringHelper::basename($generator->modelClass));
 
-$buildGridColumn = static function (string $name, string $format = 'text'): string {
+$buildGridColumn = static function (string $name, string $format = 'text') use ($generator): string {
     $normalized = strtolower($name);
     $isIdColumn = $normalized === 'id';
     $isForeignKey = substr($normalized, -3) === '_id';
@@ -39,7 +40,15 @@ $buildGridColumn = static function (string $name, string $format = 'text'): stri
     $result = "[\n";
     $result .= "    'attribute' => '{$name}',\n";
 
-    if ($format !== 'text') {
+    $value = $generator->valueExpression($name);
+    $filter = $generator->optionsExpression($name);
+    if ($value !== null) {
+        $result .= "    'value' => static fn (\$model) => {$value},\n";
+    }
+    if ($filter !== null) {
+        $result .= "    'filter' => {$filter},\n";
+    }
+    if ($format !== 'text' && $value === null) {
         $result .= "    'format' => '{$format}',\n";
     }
 
@@ -72,12 +81,14 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="<?php echo Inflector::camel2id(StringHelper::basename($generator->modelClass)) ?>-index">
     <div class="card">
         <div class="card-header">
+            <?= "<?php if (Yii::\$app->user->can('{$permission}.create')): ?>" ?>
             <?php echo "<?php echo " ?>Html::a(FAS::icon('user-plus').' '.<?php echo $generator->generateString('Add New {modelClass}', ['modelClass' => Inflector::camel2words(StringHelper::basename($generator->modelClass))]) ?>, ['create'], ['class' => 'btn btn-success']); ?>
+            <?= '<?php endif; ?>' ?>
         </div>
 
         <div class="card-body <?php echo $generator->indexWidgetType === 'grid'? 'p-0': '' ?>">
     <?php if (!empty($generator->searchModelClass)) : ?>
-        <?php echo "<?php " . ($generator->indexWidgetType === 'grid' ? "// " : "") ?>echo $this->render('_search', ['model' => $searchModel]); ?>
+        <?php echo "<?php " . ($generator->indexWidgetType === 'grid' ? "// " : "") ?>echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
     <?php endif; ?>
 
     <?php if ($generator->indexWidgetType === 'grid') : ?>
@@ -99,29 +110,19 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
 
                     <?php
-                    $count = 0;
-                    if (($tableSchema = $generator->getTableSchema()) === false) {
-                        foreach ($generator->getColumnNames() as $name) {
-                            if (++$count < 6) {
-                                echo $buildGridColumn($name) . "\n                    ";
-                            } else {
-                                echo "// '" . $name . "',\n";
-                            }
-                        }
-                    } else {
-                        foreach ($tableSchema->columns as $column) {
-                            $format = $generator->generateColumnFormat($column);
-                            if (++$count < 6) {
-                                echo $buildGridColumn($column->name, $format) . "\n                    ";
-                            } else {
-                                echo "// '" . $column->name . ($format === 'text' ? "" : ":" . $format) . "',\n                    ";
-                            }
-                        }
+                    foreach ($generator->getColumnNames() as $name) {
+                        $column = $generator->getTableSchema()->columns[$name];
+                        echo $buildGridColumn($name, $generator->generateColumnFormat($column)) . "\n                    ";
                     }
         ?>
 
                     [
                         'class' => \common\widgets\ActionColumn::class,
+                        'visibleButtons' => [
+<?php foreach (['view', 'update', 'delete'] as $action): ?>
+                            '<?= $action ?>' => static fn ($model) => Yii::$app->user->can('<?= $permission . '.' . $action ?>', ['model' => $model]),
+<?php endforeach; ?>
+                        ],
                         'options' => ['style' => 'width: 5%'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
