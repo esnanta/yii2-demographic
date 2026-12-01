@@ -6,9 +6,10 @@ Status: draft discussion, 2026-12-01. Checked design items are agreed requiremen
 
 - [x] Use Kartu Keluarga (KK) as the initial population data source; support subsequent demographic events.
 - [x] Separate resident, family and temporal family membership.
-- [x] Use helpers rather than tables for gender, blood type, marital status and family relationship.
+- [x] Use helpers rather than tables for sex_code, blood type, marital status and family relationship.
 - [x] Avoid reserved words and ambiguous field names; use `resident_name VARCHAR(200)`.
-- [x] Use INT for primary keys, foreign keys and actor identifiers.
+- [x] Every demographic table has an id column defined as INT NOT NULL AUTO_INCREMENT PRIMARY KEY.
+- [x] Use INT for foreign keys and actor identifiers; these are not auto increment.
 - [x] Use DATETIME for audit timestamps, not Unix integers.
 - [x] Include UUID, audit and soft-delete fields on every demographic table, including membership.
 - [x] Retain family_card provisionally and evaluate its usefulness after implementation.
@@ -17,7 +18,7 @@ Status: draft discussion, 2026-12-01. Checked design items are agreed requiremen
 
 | Column | Type | Proposed constraints |
 | --- | --- | --- |
-| id | INT | PK, auto increment |
+| id | INT | NOT NULL, PRIMARY KEY, AUTO_INCREMENT |
 | uuid | CHAR(36) | NOT NULL, UNIQUE recommended (pending approval) |
 | created_at | DATETIME | NOT NULL |
 | created_by | INT | Nullability pending |
@@ -33,7 +34,7 @@ UUID is a stable public/integration identifier, not an authorization mechanism. 
 
 Tables: religion, education, occupation, nationality, province, regency, district, village. Use title for reference labels (proposal). Geographic hierarchy: province -> regency -> district -> village. Confirm official codes and seed sources.
 
-Helpers: GenderHelper (alternative SexHelper), BloodTypeHelper, MaritalStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. sex or sex_code is an alternative to gender; final naming pending.
+Helpers: SexHelper (proposed class name), BloodTypeHelper, MaritalStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. The resident field is sex_code (agreed).
 
 ## Proposed domain schema
 
@@ -43,7 +44,7 @@ All tables below include common columns. Types and constraints other than agreed
 | --- | --- |
 | nik | CHAR(16) |
 | resident_name | VARCHAR(200) |
-| gender (or sex) | SMALLINT |
+| sex_code | SMALLINT |
 | birth_place | VARCHAR(100) |
 | birth_date | DATE |
 | blood_type | SMALLINT |
@@ -95,7 +96,9 @@ One family may have many source documents; the card number alone is not unique i
 ## Design checklist
 
 - [ ] Confirm UUID UNIQUE, format and generation policy.
-- [ ] Confirm sex versus gender and helper naming.
+- [x] Confirm sex_code as the resident field name.
+- [x] Confirm INT AUTO_INCREMENT PRIMARY KEY id on every demographic table.
+- [ ] Confirm SexHelper class name and numeric codes.
 - [ ] Confirm reference tables, title naming, official codes and seed datasets.
 - [ ] Verify actual KK fields, including marital/divorce dates and unknown values.
 - [ ] Confirm NIK/current KK uniqueness, nullability and validation.
@@ -124,4 +127,4 @@ One family may have many source documents; the card number alone is not unique i
 
 ## Repository implementation rules
 
-Use project migrations under common/migrations/project/db/ with safeUp/safeDown, Yii schema builders and prefixed table references. Keep RBAC in its separate stream. Shared canonical models belong in common/models/. Follow AGENTS.md and .agents/se_principle.md; reuse framework behaviors where possible. Work exclusively on dev; keep changes small and reversible. No implementation has been performed by this document.
+Use Yii2 $this->primaryKey() for each demographic id column on MySQL. Use project migrations under common/migrations/project/db/ with safeUp/safeDown, Yii schema builders and prefixed table references. Keep RBAC in its separate stream. Shared canonical models belong in common/models/. Follow AGENTS.md and .agents/se_principle.md; reuse framework behaviors where possible. Work exclusively on dev; keep changes small and reversible. No implementation has been performed by this document.
