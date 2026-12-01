@@ -34,7 +34,7 @@ UUID is a stable public/integration identifier, not an authorization mechanism. 
 
 Tables: religion, education, occupation, nationality, province, regency, district, village. Use title for reference labels (proposal). Geographic hierarchy: province -> regency -> district -> village. Confirm official codes and seed sources.
 
-Helpers: SexHelper (proposed class name), BloodTypeHelper, MaritalStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. The resident field is sex_code (agreed).
+Helpers: SexCodeHelper, BloodTypeHelper, MaritalStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. The resident field is sex_code (agreed).
 
 ## Proposed domain schema
 
@@ -98,7 +98,8 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Confirm UUID UNIQUE, format and generation policy.
 - [x] Confirm sex_code as the resident field name.
 - [x] Confirm INT AUTO_INCREMENT PRIMARY KEY id on every demographic table.
-- [ ] Confirm SexHelper class name and numeric codes.
+- [x] Confirm SexCodeHelper as the helper class name.
+- [ ] Confirm SexCodeHelper numeric codes.
 - [ ] Confirm reference tables, title naming, official codes and seed datasets.
 - [ ] Verify actual KK fields, including marital/divorce dates and unknown values.
 - [ ] Confirm NIK/current KK uniqueness, nullability and validation.
