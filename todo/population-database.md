@@ -129,7 +129,7 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify demographic reference migration (created on dev; initial up/down passed, retest latest UUID position and description changes).
 - [ ] Verify geographic reference migration (created on dev; up/down/up pending).
 - [ ] Verify resident migration (created on dev; identity column names revised; up/down/up pending).
-- [ ] Create and test family migration with four direct geographic foreign keys.
+- [ ] Verify family migration (created on dev with four direct geographic foreign keys; up/down/up pending).
 - [ ] Create and test family_member migration.
 - [ ] Create and test provisional family_card migration.
 - [ ] Prepare and verify reference seed data separately.
