@@ -167,7 +167,7 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Verify UuidBehavior and AuditBehavior (implemented on dev; attach only once; Yii runtime verification pending).
 - [ ] Verify BaseActiveRecord, BaseQuery and BaseController (implemented on dev without Mootensai; runtime checks for soft-delete/restore, UTC audit, query aliases, relations and RBAC pending).
 - [ ] Review existing MultiModel transaction/error handling before integrated forms.
-- [ ] Extend native Gii model generator and templates under common/templates/_gii/model; generate base, extended and query models with prefixed names and exclude internal attributes from mass assignment and required input.
+- [ ] Verify native Gii demographic-model generator (implemented and registered on dev under common/templates/_gii/model; one demographic table at a time; protected extended/query files; native schema validators exclude internal attributes; runtime preview and regeneration pending).
 - [ ] Adapt existing common/templates/_gii CRUD templates for safe deletion, RBAC, failure handling and safe form/search/display fields; register project Gii separately.
 - [ ] Generate Religion pilot model, permissions and CRUD; verify regeneration preserves custom files and soft-delete behavior.
 - [ ] Remove unused Mootensai templates after pilot verification; do not install Mootensai.
