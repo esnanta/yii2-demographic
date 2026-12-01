@@ -19,6 +19,7 @@ $rules = $generator->generateSearchRules();
 $labels = $generator->generateSearchLabels();
 $searchAttributes = $generator->getSearchAttributes();
 $searchConditions = $generator->generateSearchConditions();
+$relations = $generator->getReferenceRelations();
 
 echo "<?php\n";
 ?>
@@ -63,7 +64,7 @@ class <?php echo $searchModelClass ?> extends <?php echo isset($modelAlias) ? $m
      */
     public function search(array $params): ActiveDataProvider
     {
-        $query = <?php echo isset($modelAlias) ? $modelAlias : $modelClass ?>::find();
+        $query = <?php echo isset($modelAlias) ? $modelAlias : $modelClass ?>::find()<?= $relations ? '->with(' . var_export($relations, true) . ')' : '' ?>;
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
@@ -72,6 +73,7 @@ class <?php echo $searchModelClass ?> extends <?php echo isset($modelAlias) ? $m
         $this->load($params);
 
         if (!$this->validate()) {
+            $query->andWhere('0=1');
             return $dataProvider;
         }
 
