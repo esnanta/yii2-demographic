@@ -9,6 +9,7 @@ use yii\helpers\StringHelper;
  */
 
 $urlParams = $generator->generateUrlParams();
+$permission = lcfirst(StringHelper::basename($generator->modelClass));
 
 echo "<?php\n";
 ?>
@@ -28,7 +29,10 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="<?php echo Inflector::camel2id(StringHelper::basename($generator->modelClass)) ?>-view">
     <div class="card">
         <div class="card-header">
+            <?= "<?php if (Yii::\$app->user->can('{$permission}.update', ['model' => \$model])): ?>" ?>
             <?php echo "<?php echo " ?>Html::a(<?php echo $generator->generateString('Update') ?>, ['update', <?php echo $urlParams ?>], ['class' => 'btn btn-primary']) ?>
+            <?= '<?php endif; ?>' ?>
+            <?= "<?php if (Yii::\$app->user->can('{$permission}.delete', ['model' => \$model])): ?>" ?>
             <?php echo "<?php echo " ?>Html::a(<?php echo $generator->generateString('Delete') ?>, ['delete', <?php echo $urlParams ?>], [
                 'class' => 'btn btn-danger',
                 'data' => [
@@ -36,20 +40,20 @@ $this->params['breadcrumbs'][] = $this->title;
                     'method' => 'post',
                 ],
             ]) ?>
+            <?= '<?php endif; ?>' ?>
         </div>
         <div class="card-body">
             <?php echo "<?php echo " ?>DetailView::widget([
                 'model' => $model,
                 'attributes' => [
                     <?php
-                    if (($tableSchema = $generator->getTableSchema()) === false) {
-                        foreach ($generator->getColumnNames() as $name) {
-                            echo "'" . $name . "',\n                    ";
-                        }
-                    } else {
-                        foreach ($generator->getTableSchema()->columns as $column) {
-                            $format = $generator->generateColumnFormat($column);
-                            echo "'" . $column->name . ($format === 'text' ? "" : ":" . $format) . "',\n                    ";
+                    foreach ($generator->getColumnNames() as $name) {
+                        $value = $generator->valueExpression($name);
+                        if ($value !== null) {
+                            echo "['attribute' => '$name', 'value' => $value],\n                    ";
+                        } else {
+                            $format = $generator->generateColumnFormat($generator->getTableSchema()->columns[$name]);
+                            echo "'" . $name . ($format === 'text' ? "" : ":" . $format) . "',\n                    ";
                         }
                     }
                     ?>
