@@ -24,6 +24,7 @@ php console/yii project-rbac-migrate/up --interactive=0
 
 ```text
 common/migrations/project/db/
+common/migrations/project/seed/
 ```
 
 `project-rbac-migrate/up` applies project permissions from `common/migrations/project/rbac/` using its own history table.
@@ -88,6 +89,10 @@ php console/yii project-migrate/up --interactive=0
 ```
 
 Do not use `project-migrate/fresh`. Yii's `fresh` action drops the database schema before reapplying only the selected migration stream, which would also remove base tables.
+
+## Project reference seed data
+
+Seed migrations are stored under `common/migrations/project/seed/`, with small reference datasets defined directly in PHP. `project-migrate/up` discovers schema and seed migrations through both configured paths and applies them in timestamp order using the same history table; the seed directory is not a separate migration stream. New schema migrations created by the default `project-migrate/create` command use the first configured path (`db/`). To create a seed migration, use `project-migrate/create NAME --migrationPath=@common/migrations/project/seed`. See [seed documentation](../common/migrations/project/seed/README.md) for dataset scope and rollback constraints.
 
 ## Project RBAC migration workflow
 

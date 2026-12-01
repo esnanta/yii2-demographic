@@ -217,6 +217,122 @@ $logEntries[] = [
                             'visible' => Yii::$app->user->can('administrator'),
                         ],
                         [
+                            'label' => Yii::t('backend', 'Civil Registration'),
+                            'options' => ['class' => 'nav-header'],
+                            'visible' => Yii::$app->user->can('resident.index')
+                                || Yii::$app->user->can('family.index')
+                                || Yii::$app->user->can('familyMember.index')
+                                || Yii::$app->user->can('familyCard.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Residents'),
+                            'url' => ['/resident/index'],
+                            'icon' => FAS::icon('address-card', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'resident',
+                            'visible' => Yii::$app->user->can('resident.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Families'),
+                            'url' => ['/family/index'],
+                            'icon' => FAS::icon('users', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'family',
+                            'visible' => Yii::$app->user->can('family.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Family Members'),
+                            'url' => ['/family-member/index'],
+                            'icon' => FAS::icon('user-friends', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'family-member',
+                            'visible' => Yii::$app->user->can('familyMember.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Family Cards'),
+                            'url' => ['/family-card/index'],
+                            'icon' => FAS::icon('id-card', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'family-card',
+                            'visible' => Yii::$app->user->can('familyCard.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Master Data'),
+                            'options' => ['class' => 'nav-header'],
+                            'visible' => Yii::$app->user->can('religion.index')
+                                || Yii::$app->user->can('education.index')
+                                || Yii::$app->user->can('occupation.index')
+                                || Yii::$app->user->can('nationality.index')
+                                || Yii::$app->user->can('province.index')
+                                || Yii::$app->user->can('regency.index')
+                                || Yii::$app->user->can('district.index')
+                                || Yii::$app->user->can('village.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Religions'),
+                            'url' => ['/religion/index'],
+                            'icon' => FAS::icon('place-of-worship', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'religion',
+                            'visible' => Yii::$app->user->can('religion.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Education'),
+                            'url' => ['/education/index'],
+                            'icon' => FAS::icon('graduation-cap', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'education',
+                            'visible' => Yii::$app->user->can('education.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Occupations'),
+                            'url' => ['/occupation/index'],
+                            'icon' => FAS::icon('briefcase', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'occupation',
+                            'visible' => Yii::$app->user->can('occupation.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Nationalities'),
+                            'url' => ['/nationality/index'],
+                            'icon' => FAS::icon('flag', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'nationality',
+                            'visible' => Yii::$app->user->can('nationality.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Geographic Areas'),
+                            'url' => '#',
+                            'icon' => FAS::icon('map-marked-alt', ['class' => ['nav-icon']]),
+                            'options' => ['class' => 'nav-item has-treeview'],
+                            'visible' => Yii::$app->user->can('province.index')
+                                || Yii::$app->user->can('regency.index')
+                                || Yii::$app->user->can('district.index')
+                                || Yii::$app->user->can('village.index'),
+                            'items' => [
+                                [
+                                    'label' => Yii::t('backend', 'Provinces'),
+                                    'url' => ['/province/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'province',
+                                    'visible' => Yii::$app->user->can('province.index'),
+                                ],
+                                [
+                                    'label' => Yii::t('backend', 'Regencies'),
+                                    'url' => ['/regency/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'regency',
+                                    'visible' => Yii::$app->user->can('regency.index'),
+                                ],
+                                [
+                                    'label' => Yii::t('backend', 'Districts'),
+                                    'url' => ['/district/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'district',
+                                    'visible' => Yii::$app->user->can('district.index'),
+                                ],
+                                [
+                                    'label' => Yii::t('backend', 'Villages'),
+                                    'url' => ['/village/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'village',
+                                    'visible' => Yii::$app->user->can('village.index'),
+                                ],
+                            ],
+                        ],
+                        [
                             'label' => Yii::t('backend', 'Content'),
                             'options' => ['class' => 'nav-header'],
                         ],
@@ -225,28 +341,6 @@ $logEntries[] = [
                             'url' => ['/content/page/index'],
                             'icon' => FAS::icon('thumbtack', ['class' => ['nav-icon']]),
                             'active' => Yii::$app->controller->id === 'page',
-                        ],
-                        [
-                            'label' => Yii::t('backend', 'Articles'),
-                            'url' => '#',
-                            'icon' => FAS::icon('newspaper', ['class' => ['nav-icon']]),
-                            'options' => ['class' => 'nav-item has-treeview'],
-                            'active' => 'content' === Yii::$app->controller->module->id &&
-                                ('article' === Yii::$app->controller->id || 'category' === Yii::$app->controller->id),
-                            'items' => [
-                                [
-                                    'label' => Yii::t('backend', 'Articles'),
-                                    'url' => ['/content/article/index'],
-                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
-                                    'active' => Yii::$app->controller->id === 'article',
-                                ],
-                                [
-                                    'label' => Yii::t('backend', 'Categories'),
-                                    'url' => ['/content/category/index'],
-                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
-                                    'active' => Yii::$app->controller->id === 'category',
-                                ],
-                            ],
                         ],
                         [
                             'label' => Yii::t('backend', 'Widgets'),
