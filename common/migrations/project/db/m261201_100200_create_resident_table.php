@@ -18,7 +18,7 @@ class m261201_100200_create_resident_table extends Migration
 
         $this->createTable($table, [
             'id' => $this->primaryKey(),
-            'nik' => $this->char(16)->null(),
+            'national_identity_number' => $this->char(16)->null(),
             'resident_name' => $this->string(200)->notNull(),
             'sex_code' => $this->smallInteger()->null(),
             'birth_place' => $this->string(100)->null(),
@@ -31,7 +31,7 @@ class m261201_100200_create_resident_table extends Migration
             'marriage_date' => $this->date()->null(),
             'nationality_id' => $this->integer()->null(),
             'passport_number' => $this->string(50)->null(),
-            'kitap_number' => $this->string(50)->null(),
+            'permanent_stay_permit_number' => $this->string(50)->null(),
             'father_name' => $this->string(150)->null(),
             'mother_name' => $this->string(150)->null(),
             'created_at' => $this->dateTime()->notNull(),
@@ -44,7 +44,7 @@ class m261201_100200_create_resident_table extends Migration
             'uuid' => $this->char(36)->notNull(),
         ]);
 
-        $this->createIndex('ux_resident_nik', $table, 'nik', true);
+        $this->createIndex('ux_resident_national_identity_number', $table, 'national_identity_number', true);
         $this->createIndex('ux_resident_uuid', $table, 'uuid', true);
 
         foreach (self::REFERENCES as $column => $reference) {
