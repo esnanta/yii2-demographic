@@ -9,6 +9,7 @@ namespace common\models\base;
 
 use common\base\BaseActiveRecord;
 use common\models\query\<?= $queryClassName ?>;
+use Yii;
 use yii\db\ActiveQuery;
 
 /**
