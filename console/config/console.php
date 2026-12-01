@@ -17,7 +17,10 @@ return [
         ],
         'project-migrate' => [
             'class' => console\controllers\ProjectMigrateController::class,
-            'migrationPath' => '@common/migrations/project/db',
+            'migrationPath' => [
+                '@common/migrations/project/db',
+                '@common/migrations/project/seed',
+            ],
             'migrationTable' => '{{%system_project_migration}}'
         ],
         'project-rbac-migrate' => [

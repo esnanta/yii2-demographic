@@ -96,7 +96,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 - `app/setup` remains responsible for the existing starter-kit setup flow, including writable/executable paths, generated keys, database migrations, and RBAC migrations.
 - Starter-kit database migrations remain under `common/migrations/db/`.
 - Starter-kit RBAC migrations remain under `common/migrations/rbac/`.
-- Project database migrations belong under `common/migrations/project/db/` and use `project-migrate` (existing project database history).
+- Project database schema migrations belong under `common/migrations/project/db/`; seed migrations belong under `common/migrations/project/seed/`. Both use `project-migrate` and share the existing project database history. Keep small seed datasets directly in PHP migrations.
 - Project RBAC migrations belong under `common/migrations/project/rbac/` and use `project-rbac-migrate` (independent project RBAC history).
 - Never mix schema changes and permission changes in the same migration.
 - Database migrations extend `yii\db\Migration`, use `safeUp()`/`safeDown()`, Yii schema builders, and reverse dependency order on rollback.
