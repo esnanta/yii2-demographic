@@ -33,9 +33,11 @@ readonly class CrudGenerator
             throw new InvalidArgumentException('Generate the configured demographic model first: ' . $modelClass);
         }
 
+        $masterClasses = array_map([$models, 'modelClass'], $models->listTables('master'));
         $name = StringHelper::basename($modelClass);
         $config = array_merge($this->settings['crud'], [
             'modelClass' => $modelClass,
+            'showAuditFields' => in_array($modelClass, $masterClasses, true),
             'searchModelClass' => 'backend\\models\\search\\' . $name . 'Search',
             'controllerClass' => 'backend\\controllers\\' . $name . 'Controller',
             'viewPath' => '@backend/views/' . Inflector::camel2id($name),

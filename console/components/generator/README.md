@@ -145,6 +145,7 @@ A clean generation produces three model/query files per table and eight CRUD fil
 - Controllers extend `common\base\BaseController` and check permissions such as `example.index`, `example.view`, `example.create`, `example.update` and `example.delete`. Compound model permission prefixes use lower camel case (e.g. `exampleItem.index`).
 - Delete uses POST and the model's soft-delete contract; failed deletion is not treated as success.
 - Forms use safe attributes, Bootstrap 4 and date inputs; internal attributes are excluded.
+- Models in the configured master group show creation and update audit timestamps and usernames in the grid and detail view. Audit columns are read-only and excluded from search filters; audit actor relations are eager-loaded for the grid. Other groups retain the default display columns.
 - Reference options are prepared in controllers, not queried in views.
 - Foreign keys display reference labels; configured coded attributes use shared helpers.
 - Search models filter domain fields, eager-load configured relations and exclude deleted records by default through BaseQuery.

@@ -45,7 +45,9 @@ $buildGridColumn = static function (string $name, string $format = 'text') use (
     if ($value !== null) {
         $result .= "    'value' => static fn (\$model) => {$value},\n";
     }
-    if ($filter !== null) {
+    if ($generator->isAuditDisplayColumn($name)) {
+        $result .= "    'filter' => false,\n";
+    } elseif ($filter !== null) {
         $result .= "    'filter' => {$filter},\n";
     }
     if ($format !== 'text' && $value === null) {
@@ -99,7 +101,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: fixed;',
+                    'style' => 'width: 100%;<?= $generator->showAuditFields ? " min-width: 1100px;" : " table-layout: fixed;" ?>',
                 ],
                 'dataProvider' => $dataProvider,
                 <?php echo !empty($generator->searchModelClass) ? "'filterModel' => \$searchModel,\n                'columns' => [\n" : "'columns' => [\n"; ?>
@@ -110,7 +112,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
 
                     <?php
-                    foreach ($generator->getColumnNames() as $name) {
+                    foreach ($generator->getDisplayColumnNames() as $name) {
                         $column = $generator->getTableSchema()->columns[$name];
                         echo $buildGridColumn($name, $generator->generateColumnFormat($column)) . "\n                    ";
                     }

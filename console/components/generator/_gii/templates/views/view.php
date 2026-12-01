@@ -47,7 +47,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'model' => $model,
                 'attributes' => [
                     <?php
-                    foreach ($generator->getColumnNames() as $name) {
+                    foreach ($generator->getDisplayColumnNames() as $name) {
                         $value = $generator->valueExpression($name);
                         if ($value !== null) {
                             echo "['attribute' => '$name', 'value' => $value],\n                    ";

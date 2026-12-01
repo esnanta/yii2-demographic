@@ -15,6 +15,15 @@ class Generator extends NativeGenerator
         'is_deleted', 'deleted_at', 'deleted_by',
     ];
 
+    public bool $showAuditFields = false;
+
+    private const AUDIT_FIELDS = ['created_at', 'created_by', 'updated_at', 'updated_by'];
+
+    private const AUDIT_RELATIONS = [
+        'created_by' => 'createdBy',
+        'updated_by' => 'updatedBy',
+    ];
+
     private const HELPERS = [
         'sex_code' => 'SexCodeHelper',
         'blood_type' => 'BloodTypeHelper',
@@ -40,6 +49,29 @@ class Generator extends NativeGenerator
         return array_values(array_diff(parent::getColumnNames(), self::INTERNAL));
     }
 
+    /** Display-only columns; form and search columns remain unchanged. */
+    public function getDisplayColumnNames(): array
+    {
+        $columns = $this->getColumnNames();
+        if ($this->showAuditFields) {
+            $columns = array_merge($columns, array_intersect(self::AUDIT_FIELDS, parent::getColumnNames()));
+        }
+        return $columns;
+    }
+
+    public function isAuditDisplayColumn(string $attribute): bool
+    {
+        return $this->showAuditFields && in_array($attribute, self::AUDIT_FIELDS, true);
+    }
+
+    public function generateColumnFormat($column)
+    {
+        if ($this->isAuditDisplayColumn($column->name) && in_array($column->name, ['created_at', 'updated_at'], true)) {
+            return 'datetime';
+        }
+        return parent::generateColumnFormat($column);
+    }
+
     public function getNameAttribute()
     {
         foreach (['title', 'resident_name', 'family_card_number'] as $name) {
@@ -54,9 +86,11 @@ class Generator extends NativeGenerator
     public function getReferenceRelations(): array
     {
         $relations = [];
-        foreach ($this->getColumnNames() as $attribute) {
+        foreach ($this->getDisplayColumnNames() as $attribute) {
             if (isset(self::REFERENCES[$attribute])) {
                 $relations[] = self::REFERENCES[$attribute][1];
+            } elseif ($this->isAuditDisplayColumn($attribute) && isset(self::AUDIT_RELATIONS[$attribute])) {
+                $relations[] = self::AUDIT_RELATIONS[$attribute];
             }
         }
 
@@ -95,6 +129,10 @@ class Generator extends NativeGenerator
 
     public function valueExpression(string $attribute, string $model = '$model'): ?string
     {
+        if ($this->isAuditDisplayColumn($attribute) && isset(self::AUDIT_RELATIONS[$attribute])) {
+            return $model . '->' . self::AUDIT_RELATIONS[$attribute] . '?->username';
+        }
+
         if (isset(self::HELPERS[$attribute])) {
             return $model . '->' . $attribute . ' === null ? null : \\common\\helpers\\'
                 . self::HELPERS[$attribute] . '::getLabel((int) ' . $model . '->' . $attribute . ')';
