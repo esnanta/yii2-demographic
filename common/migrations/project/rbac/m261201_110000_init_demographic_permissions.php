@@ -16,7 +16,6 @@ class m261201_110000_init_demographic_permissions extends Migration
     ];
 
     private const CRUD_ACTIONS = ['index', 'view', 'create', 'update', 'delete'];
-    private const READ_ACTIONS = ['index', 'view'];
 
     public function up()
     {
@@ -48,18 +47,14 @@ class m261201_110000_init_demographic_permissions extends Migration
                     throw new \RuntimeException('Unable to grant administrator permission: ' . $name);
                 }
 
-                [$module, $action] = explode('.', $name, 2);
-                // Managers may read master data; sensitive records require explicit grants.
-                if (in_array($module, self::MASTER_MODULES, true)
-                    && in_array($action, self::READ_ACTIONS, true)
-                    && !$this->auth->hasChild($manager, $permission)
+                if (!$this->auth->hasChild($manager, $permission)
                     && !$this->auth->addChild($manager, $permission)) {
                     throw new \RuntimeException('Unable to grant manager permission: ' . $name);
                 }
             }
         });
 
-        echo "Created 60 permissions. Administrator: CRUD; manager: master read only.\n";
+        echo "Created 60 permissions. Administrator and manager: CRUD.\n";
     }
 
     public function down()
