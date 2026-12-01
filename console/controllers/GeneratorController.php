@@ -4,17 +4,22 @@ namespace console\controllers;
 
 use console\components\generator\CrudGenerator;
 use console\components\generator\ModelGenerator;
+use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
 use Yii;
+use yii\base\Exception;
 use yii\console\Controller;
 use yii\console\ExitCode;
+use yii\gii\CodeFile;
 use yii\helpers\FileHelper;
 
 class GeneratorController extends Controller
 {
-    public $dryRun = false;
-    public $tables = '';
-    public $modelClass = '';
-    public $modelClasses = '';
+    public bool $dryRun = false;
+    public string $tables = '';
+    public string $modelClass = '';
+    public string $modelClasses = '';
 
     private array $settings;
 
@@ -65,9 +70,9 @@ class GeneratorController extends Controller
     {
         return $this->execute(function () {
             if (trim($this->modelClass) === '') {
-                throw new \InvalidArgumentException('--modelClass is required.');
+                throw new InvalidArgumentException('--modelClass is required.');
             }
-            return $this->writePreview((new CrudGenerator($this->settings))->previewCrud($this->modelClass));
+            return $this->writePreview(new CrudGenerator($this->settings)->previewCrud($this->modelClass));
         });
     }
 
@@ -114,7 +119,7 @@ class GeneratorController extends Controller
             $files = [];
             foreach (array_unique($classes) as $class) {
                 if (!in_array($class, $allowed, true)) {
-                    throw new \InvalidArgumentException('Model is not in the configured group: ' . $class);
+                    throw new InvalidArgumentException('Model is not in the configured group: ' . $class);
                 }
                 array_push($files, ...$generator->previewCrud($class));
             }
@@ -125,16 +130,19 @@ class GeneratorController extends Controller
     private function execute(callable $operation): int
     {
         try {
-            if (!class_exists(\yii\gii\CodeFile::class)) {
-                throw new \RuntimeException('Yii2 Gii is required. Install development Composer dependencies.');
+            if (!class_exists(CodeFile::class)) {
+                throw new RuntimeException('Yii2 Gii is required. Install development Composer dependencies.');
             }
             return $operation();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->stderr('ERROR: ' . $e->getMessage() . PHP_EOL);
             return ExitCode::UNSPECIFIED_ERROR;
         }
     }
 
+    /**
+     * @throws Exception
+     */
     private function writePreview(array $files, bool $models = false): int
     {
         $basePath = Yii::getAlias('@common/models/base') . DIRECTORY_SEPARATOR;
@@ -165,21 +173,21 @@ class GeneratorController extends Controller
         foreach ($changes as [$file, $exists, $hash]) {
             $path = $file->path;
             if (is_link($path) || ($exists ? !is_file($path) || hash_file('sha256', $path) !== $hash : file_exists($path))) {
-                throw new \RuntimeException('File changed after preview: ' . $path);
+                throw new RuntimeException('File changed after preview: ' . $path);
             }
             FileHelper::createDirectory(dirname($path));
             if ($exists) {
                 if (file_put_contents($path, $file->content, LOCK_EX) === false) {
-                    throw new \RuntimeException('Unable to write: ' . $path);
+                    throw new RuntimeException('Unable to write: ' . $path);
                 }
             } else {
                 $handle = fopen($path, 'xb');
                 if ($handle === false) {
-                    throw new \RuntimeException('Unable to create: ' . $path);
+                    throw new RuntimeException('Unable to create: ' . $path);
                 }
                 try {
                     if (fwrite($handle, $file->content) !== strlen($file->content)) {
-                        throw new \RuntimeException('Incomplete write: ' . $path);
+                        throw new RuntimeException('Incomplete write: ' . $path);
                     }
                 } finally {
                     fclose($handle);
