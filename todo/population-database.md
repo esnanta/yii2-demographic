@@ -20,7 +20,7 @@ Status: incremental implementation, 2026-12-01. Checked design items are agreed 
 
 ## Agreed model and Gii architecture
 
-- [x] Do not use Mootensai or add its Composer dependencies. Use native Yii2 Gii with project templates under common/templates/_gii.
+- [x] Do not use Mootensai or add its Composer dependencies. Use native Yii2 Gii with project templates under console/components/generator/_gii.
 - [x] Align common/base with yii2-news conceptually: BaseActiveRecord, BaseQuery, BaseController and existing MultiModel; do not copy Mootensai-specific behavior, RelationTrait or optimistic locking (no verlock column).
 - [x] Generate schema-only models in common/models/base; create extended models in common/models and queries in common/models/query only when missing. Regeneration must never overwrite existing extended models or query classes.
 - [x] Attach UuidBehavior and AuditBehavior once in BaseActiveRecord. Extended behaviors merge parent configuration.
@@ -28,13 +28,13 @@ Status: incremental implementation, 2026-12-01. Checked design items are agreed 
 - [x] BaseQuery defaults to non-deleted records; active(), deleted(), withDeleted(), byId(), byUuid() provide explicit scopes. Membership activity is a separate domain concept.
 - [x] BaseController provides checkAccess(permission, model); preserve existing GlobalAccessBehavior and project RBAC stream.
 - [x] Preserve starter-kit models/controllers/templates and MultiModel. Use explicit transactions for multi-model operations, reviewing MultiModel before integrated KK entry.
-- [x] Retain existing common/templates/_gii CRUD templates as a starting point; register project Gii separately from starter-kit Gii. Remove obsolete common/templates/mootensai only after replacement works.
+- [x] Consolidate project Gii classes and templates in console/components/generator/_gii; keep starter-kit Gii separate. Remove obsolete common/templates/mootensai only after replacement works.
 
 ## Console generation workflow (agreed)
 
 - The project owner generates all demographic models, query classes, search models, controllers and views locally via console. Do not generate or commit those application files on the owner's behalf.
 - Use console/controllers/GeneratorController.php with separate ModelGenerator and CrudGenerator components and central console/components/generator/config/config.php.
-- Reuse native Gii and the project templates under common/templates/_gii; no Mootensai dependency.
+- Reuse native Gii and the project templates under console/components/generator/_gii; no Mootensai dependency.
 - Commands: generator/model-list, generator/model, generator/model-all, generator/model-group, generator/crud, generator/crud-master, generator/crud-transaction. Support preview, --dryRun=1 and confirmation. Only base models may be overwritten; preserve existing custom models, queries and CRUD files.
 - Resolve the table prefix from the configured DB connection. Master and transaction table groups are configured using logical table names. Do not run a permissions script automatically.
 
@@ -177,7 +177,9 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Review existing MultiModel transaction/error handling before integrated forms.
 - [x] Verify native Gii demographic-model generation and console model commands (owner confirmed model-list, Religion dry-run and model-all writing 36 files; reviewed District base, extended and query examples).
 - [ ] Verify regeneration preserves extended models and query files; verify persistence and query scopes at runtime.
-- [ ] Verify custom CRUD generator and templates (implemented on dev: internal fields excluded, helper/reference dropdowns, controller-prepared options, eager-loaded relation labels, search filters and RBAC-aware buttons; owner dry-run and generated CRUD runtime pending).
+- [x] Verify initial CRUD preview (owner confirmed District and Resident dry runs, eight files each, before template relocation).
+- [x] Consolidate generator classes, config and templates under console/components/generator; document console workflow in its README.md.
+- [ ] Verify console model and CRUD previews after relocation and generated CRUD runtime (internal field filtering, dropdowns, search, relation labels and RBAC).
 - [ ] Add scalable resident/family lookup and dependent geographic dropdowns before production use; current reference dropdowns load all active choices. Implement server-side hierarchy, helper and membership validation in canonical models; review privacy and authorization of related records.
 - [ ] Review behavior of deleted references, restore workflow and grid column selection for sensitive resident fields.
 - [ ] Owner previews and generates Religion pilot CRUD via console (all 12 models already generated locally); implement permissions separately and verify soft-delete behavior.
