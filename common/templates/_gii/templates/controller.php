@@ -26,6 +26,7 @@ $urlParams = $generator->generateUrlParams();
 $actionParams = $generator->generateActionParams();
 $actionParamComments = $generator->generateActionParamComments();
 $permissionPrefix = lcfirst($modelClass);
+$optionsCode = $generator->referenceOptionsCode();
 $baseControllerClass = ltrim((string) $generator->baseControllerClass, '\\');
 
 if (
@@ -111,7 +112,9 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $searchModel = new <?php echo isset($searchModelAlias) ? $searchModelAlias : $searchModelClass ?>();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
+        <?= $optionsCode . "\n" ?>
         return $this->render('index', [
+            'options' => $options,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -135,10 +138,11 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
      */
     public function actionView(<?php echo $typedActionParams ?>): string
     {
-        $this->checkAccess('<?php echo $permissionPrefix ?>.view');
+        $model = $this->findModel(<?php echo $actionParams ?>);
+        $this->checkAccess('<?php echo $permissionPrefix ?>.view', $model);
 
         return $this->render('view', [
-            'model' => $this->findModel(<?php echo $actionParams ?>),
+            'model' => $model,
         ]);
     }
 
@@ -162,7 +166,9 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             return $this->redirect(['view', <?php echo $urlParams ?>]);
         }
 
+        <?= $optionsCode . "\n" ?>
         return $this->render('create', [
+            'options' => $options,
             'model' => $model,
         ]);
     }
@@ -178,9 +184,8 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
      */
     public function actionUpdate(<?php echo $typedActionParams ?>): Response|string
     {
-        $this->checkAccess('<?php echo $permissionPrefix ?>.update');
-
         $model = $this->findModel(<?php echo $actionParams ?>);
+        $this->checkAccess('<?php echo $permissionPrefix ?>.update', $model);
 
         if (
             $model->loadSafely(Yii::$app->request->post()) &&
@@ -189,7 +194,9 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             return $this->redirect(['view', <?php echo $urlParams ?>]);
         }
 
+        <?= $optionsCode . "\n" ?>
         return $this->render('update', [
+            'options' => $options,
             'model' => $model,
         ]);
     }
