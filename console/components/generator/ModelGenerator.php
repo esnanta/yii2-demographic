@@ -2,10 +2,13 @@
 
 namespace console\components\generator;
 
+use InvalidArgumentException;
+use RuntimeException;
 use Yii;
+use yii\base\InvalidConfigException;
 use yii\helpers\Inflector;
 
-class ModelGenerator
+readonly class ModelGenerator
 {
     public function __construct(private array $settings)
     {
@@ -15,7 +18,7 @@ class ModelGenerator
     {
         $groups = $this->settings['groups'];
         if ($group !== null && !isset($groups[$group])) {
-            throw new \InvalidArgumentException('Unknown table group: ' . $group);
+            throw new InvalidArgumentException('Unknown table group: ' . $group);
         }
 
         $allowed = $group === null ? array_merge(...array_values($groups)) : $groups[$group];
@@ -32,7 +35,7 @@ class ModelGenerator
                 $table = $prefix . $table;
             }
             if (!in_array($table, $tables, true)) {
-                throw new \InvalidArgumentException('Table is not in the configured group: ' . $table);
+                throw new InvalidArgumentException('Table is not in the configured group: ' . $table);
             }
             $result[] = $table;
         }
@@ -46,6 +49,9 @@ class ModelGenerator
         return 'common\\models\\' . Inflector::id2camel($logical, '_');
     }
 
+    /**
+     * @throws InvalidConfigException
+     */
     public function previewTable(string $table): array
     {
         $table = $this->listTables(null, $table)[0];
@@ -53,7 +59,7 @@ class ModelGenerator
         $config['tableName'] = $table;
         $generator = Yii::createObject($config);
         if (!$generator->validate()) {
-            throw new \RuntimeException(implode('; ', $generator->getFirstErrors()));
+            throw new RuntimeException(implode('; ', $generator->getFirstErrors()));
         }
         return $generator->generate();
     }
