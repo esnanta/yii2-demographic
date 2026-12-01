@@ -20,7 +20,7 @@
     "git-cliff": "^2.14.2",
     "husky": "^9.1.7",
     "less": "^4.9.1",
-    "less-loader": "^13.1.0",
+    "less-loader": "^13.1.1",
     "mini-css-extract-plugin": "^2.10.2",
     "terser-webpack-plugin": "^5.6.1",
     "webpack": "^5.112.2",
