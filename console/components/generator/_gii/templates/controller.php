@@ -123,7 +123,9 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             'query' => <?php echo $modelClass ?>::find(),
         ]);
 
+        <?= $optionsCode . "\n" ?>
         return $this->render('index', [
+            'options' => $options,
             'dataProvider' => $dataProvider,
         ]);
 <?php endif; ?>

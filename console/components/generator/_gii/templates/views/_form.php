@@ -21,6 +21,7 @@ use yii\bootstrap4\ActiveForm;
 /**
  * @var yii\web\View $this
  * @var <?php echo ltrim($generator->modelClass, '\\') ?> $model
+ * @var array $options
  * @var yii\bootstrap4\ActiveForm $form
  */
 ?>

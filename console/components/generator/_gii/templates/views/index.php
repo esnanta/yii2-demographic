@@ -73,6 +73,7 @@ use <?php echo $generator->indexWidgetType === 'grid' ? "yii\\grid\\GridView" : 
  * @var yii\web\View $this
 <?php echo !empty($generator->searchModelClass) ? " * @var " . $generator->searchModelClass . " \$searchModel\n" : '' ?>
  * @var yii\data\ActiveDataProvider $dataProvider
+ * @var array $options
  */
 
 $this->title = <?php echo $generator->generateString(Inflector::pluralize(Inflector::camel2words(StringHelper::basename($generator->modelClass)))) ?>;

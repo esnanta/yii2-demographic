@@ -16,6 +16,7 @@ echo "<?php\n";
 /**
  * @var yii\web\View $this
  * @var <?php echo ltrim($generator->modelClass, '\\') ?> $model
+ * @var array $options
  */
 
 $this->title = <?php echo $generator->generateString('Update {modelClass}: ', ['modelClass' => Inflector::camel2words(StringHelper::basename($generator->modelClass))]) ?> . ' ' . $model-><?php echo $generator->getNameAttribute() ?>;
@@ -27,7 +28,7 @@ $this->params['breadcrumbs'][] = <?php echo $generator->generateString('Update')
 
     <?php echo "<?php echo " ?>$this->render('_form', [
         'model' => $model,
-                'options' => $options,
+        'options' => $options,
     ]) ?>
 
 </div>
