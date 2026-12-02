@@ -159,6 +159,16 @@ A clean generation produces three model/query files per table and eight CRUD fil
 
 RBAC permissions must be created separately using the project RBAC migration stream. Generating CRUD does not grant access or register navigation.
 
+## Template-first maintenance
+
+The demographic console templates are the source of shared MVC conventions. Change the appropriate generator or template before applying a common presentation or scaffolding improvement to existing modules. Keep schema-based base models and protected extended models/query classes separate. Do not copy demographic conventions into the independent starter-kit web CRUD templates.
+
+- GridView uses concise model-specific listing profiles, auto table layout, scrollable tables and permission-aware action buttons.
+- Advanced search retains all domain fields, with date inputs, positive reference IDs, helper filters, bounded pagination and deterministic default sorting. Derived Resident status fields are searchable but remain excluded from persistence forms.
+- Reference options select only identifiers and labels, reuse identical lookups, sort Income by its lower bound, and provide a fallback label for unnumbered families.
+- DetailView retains domain fields and optional master audit information; forms use safe attributes, validation feedback and permission-aware Cancel/Back navigation.
+- Special workflows (status synchronization, restoration, family succession and transfer, custom search scopes) remain hand-written extensions. The generator does not reconstruct these custom CRUD changes on overwrite.
+
 ## Maintenance and verification
 
 1. Change database structure using project migrations.
