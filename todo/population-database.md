@@ -2,6 +2,20 @@
 
 Status: approved revision planning, 2026-12-02. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema.
 
+## Proposed family schema simplification (2026-12-02)
+
+Owner requested a two-table family header/detail design before Stage 14.3.3, replacing the current family, family_member and family_card tables. This section is a design proposal awaiting resolution of the naming and membership semantics below; do not treat the existing applied schema as already replaced.
+
+- Requested header: family_member with id, resident_id (proposed family head reference), family_data_number CHAR(16) NULL, address TEXT NULL, rt/rw VARCHAR(3) NULL, province_id/regency_id/district_id/village_id INT NULL, postal_code CHAR(5) NULL, issued_date DATE NULL, notes TEXT NULL, and the existing audit/soft-delete/UUID columns.
+- Requested detail: family_member_detail with id, family_member_id INT NOT NULL, resident_id INT NOT NULL, family_relationship SMALLINT NULL, start_date DATE NULL, end_date DATE NULL, notes TEXT NULL, and the existing audit/soft-delete/UUID columns.
+- Recommended alternative naming: family (header), family_member (detail), family_number (header number) and head_id (header resident FK). Owner's requested names remain the proposal until confirmed. Decide whether the number is an official card number or a separate register identifier before choosing its format and uniqueness.
+- Recommend retaining nullable membership dates for historical membership and transfers between families. Define a half-open interval [start_date, end_date) with NULL end_date representing no recorded end, NULL start_date representing unknown start; validate chronology and prevent overlapping active memberships according to the agreed business policy. These dates do not replace a future population migration/event register.
+- Decide head reference nullability, whether the head must also appear as a detail row, and how to keep the current head consistent with membership history. Recommended: one canonical current head and a corresponding detail row with the head relationship, updated atomically; permit an unknown head if incomplete data must be supported.
+- Removing the standalone card table removes separate document_path and card issuance history; decide whether existing records must be preserved or exported. No new resident columns are necessary for the proposed relationship; update resident relations after the schema change.
+- Expected revised scope: 16 domain tables (10 master, 5 transaction/header/detail and civil records, 1 junction), 80 CRUD permission definitions; administrator/manager 80 each, user 44 direct permissions with the previously approved policy. These are proposed counts, not current database results.
+- Existing migrations have already been applied locally. Before schema implementation, confirm whether development data can still be discarded or requires a data-preserving migration. Do not drop tables or rewrite applied migration history without a deliberate reset or migration plan.
+- After design approval: revise schema and RBAC in their separate streams, align generator groups/allowlist, regenerate affected base models and missing scaffolds locally, remove obsolete MVC only after reviewing dependencies, update navigation and tests. Pause Stage 14.3.3 until family design is settled.
+
 ## Next work — Approved demographic schema revision (2026-12-02)
 
 The owner has confirmed the naming and persisted-derived design. This revision takes precedence over the historical implementation checklist. Implementation progress is tracked below. The existing development database is disposable; do not touch production or the separate test database.
