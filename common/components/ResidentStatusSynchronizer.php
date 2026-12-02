@@ -21,17 +21,21 @@ final class ResidentStatusSynchronizer
     {
         $db = Resident::getDb();
         $attributes = $record->getAttributes();
-        $oldAttributes = $record->getOldAttributes();
+        $oldAttributes = $record->getIsNewRecord() ? null : $record->getOldAttributes();
         $transaction = $db->beginTransaction();
         try {
             $before = $record->getIsNewRecord() ? null : self::sourceRow($record);
-            if (!$record->getIsNewRecord() && $before === null) {
+            if (!$record->getIsNewRecord() && ($before === null
+                || (bool) $before['is_deleted'] !== (bool) $record->getOldAttribute('is_deleted'))) {
                 $transaction->rollBack();
                 return false;
             }
             $ids = self::partyIds($record, $before ?? [], $attributes);
             self::lockResidents($ids);
-            $affected = $record instanceof Deceased ? self::withSpouses($ids) : $ids;
+            $affected = self::partyIds($record, $before ?? []);
+            if ($record instanceof Deceased) {
+                $affected = self::withSpouses($affected);
+            }
             self::lockResidents($affected);
 
             $result = $write();
@@ -78,7 +82,9 @@ final class ResidentStatusSynchronizer
 
     private static function restoreObject(BaseActiveRecord $record, array $attributes, ?array $oldAttributes): void
     {
-        $record->setAttributes($attributes, false);
+        foreach ($record->attributes() as $attribute) {
+            $record->setAttribute($attribute, $attributes[$attribute] ?? null);
+        }
         $record->setOldAttributes($oldAttributes);
     }
 
