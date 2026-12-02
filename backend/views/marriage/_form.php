@@ -1,0 +1,40 @@
+<?php
+
+use yii\helpers\Html;
+use yii\bootstrap4\ActiveForm;
+
+/**
+ * @var yii\web\View $this
+ * @var common\models\Marriage $model
+ * @var array $options
+ * @var yii\bootstrap4\ActiveForm $form
+ */
+?>
+
+<div class="marriage-form">
+    <?php $form = ActiveForm::begin(); ?>
+        <div class="card">
+            <div class="card-body">
+                <?php echo $form->errorSummary($model); ?>
+
+                <?php echo $form->field($model, 'groom_id')->textInput() ?>
+                <?php echo $form->field($model, 'bride_id')->textInput() ?>
+                <?php echo $form->field($model, 'groom_name')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'bride_name')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'proposal_date')->input('date') ?>
+                <?php echo $form->field($model, 'proposal_place')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'engagement_date')->input('date') ?>
+                <?php echo $form->field($model, 'engagement_place')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'marriage_date')->input('date') ?>
+                <?php echo $form->field($model, 'reception_date')->input('date') ?>
+                <?php echo $form->field($model, 'reception_place')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'divorce_date')->input('date') ?>
+                <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
+                
+            </div>
+            <div class="card-footer">
+                <?php echo Html::submitButton($model->isNewRecord ? Yii::t('backend', 'Create') : Yii::t('backend', 'Update'), ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+            </div>
+        </div>
+    <?php ActiveForm::end(); ?>
+</div>
