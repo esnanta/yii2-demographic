@@ -32,6 +32,7 @@ class ResidentSearch extends Resident
             [['marital_status'], 'integer'],
             [['marital_status'], 'in', 'range' => array_keys(\common\helpers\MaritalStatusHelper::getList())],
             [['life_status'], 'integer'],
+            [['life_status'], 'in', 'range' => array_keys(\common\helpers\LifeStatusHelper::getList())],
             [['nationality_id'], 'integer'],
             [['passport_number'], 'string'],
             [['stay_permit_number'], 'string'],
@@ -44,6 +45,12 @@ class ResidentSearch extends Resident
     /**
      * @inheritdoc
      */
+    public function safeAttributes(): array
+    {
+        // Status fields are read-only on Resident but may be used as search filters.
+        return array_merge(parent::safeAttributes(), ['marital_status', 'life_status']);
+    }
+
     public function scenarios(): array
     {
         // bypass scenarios() implementation in the parent class
