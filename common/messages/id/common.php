@@ -83,6 +83,8 @@ return [
     'Married' => 'Kawin',
     'Divorced' => 'Cerai hidup',
     'Widowed' => 'Cerai mati',
+    'Alive' => 'Hidup',
+    'Deceased' => 'Meninggal',
     'Head of family' => 'Kepala keluarga',
     'Husband' => 'Suami',
     'Wife' => 'Istri',
