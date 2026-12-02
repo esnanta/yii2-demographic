@@ -28,14 +28,16 @@ class ResidentSearch extends Resident
             [['religion_id'], 'integer'],
             [['education_id'], 'integer'],
             [['occupation_id'], 'integer'],
+            [['income_id'], 'integer'],
             [['marital_status'], 'integer'],
             [['marital_status'], 'in', 'range' => array_keys(\common\helpers\MaritalStatusHelper::getList())],
-            [['marriage_date'], 'string'],
+            [['life_status'], 'integer'],
             [['nationality_id'], 'integer'],
             [['passport_number'], 'string'],
             [['stay_permit_number'], 'string'],
             [['father_name'], 'string'],
             [['mother_name'], 'string'],
+            [['notes'], 'string'],
         ];
     }
 
@@ -84,13 +86,15 @@ class ResidentSearch extends Resident
         $query->andFilterWhere(['religion_id' => $this->religion_id]);
         $query->andFilterWhere(['education_id' => $this->education_id]);
         $query->andFilterWhere(['occupation_id' => $this->occupation_id]);
+        $query->andFilterWhere(['income_id' => $this->income_id]);
         $query->andFilterWhere(['marital_status' => $this->marital_status]);
-        $query->andFilterWhere(['marriage_date' => $this->marriage_date]);
+        $query->andFilterWhere(['life_status' => $this->life_status]);
         $query->andFilterWhere(['nationality_id' => $this->nationality_id]);
         $query->andFilterWhere(['like', 'passport_number', $this->passport_number]);
         $query->andFilterWhere(['like', 'stay_permit_number', $this->stay_permit_number]);
         $query->andFilterWhere(['like', 'father_name', $this->father_name]);
         $query->andFilterWhere(['like', 'mother_name', $this->mother_name]);
+        $query->andFilterWhere(['like', 'notes', $this->notes]);
         return $dataProvider;
     }
 }
