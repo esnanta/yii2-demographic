@@ -35,7 +35,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['attribute' => 'created_by', 'value' => $model->createdBy?->username],
                     'updated_at:datetime',
                     ['attribute' => 'updated_by', 'value' => $model->updatedBy?->username],
-
+                    
                 ],
             ]) ?>
         </div>

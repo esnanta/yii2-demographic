@@ -38,7 +38,8 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['attribute' => 'village_id', 'value' => $model->village?->title],
                     'postal_code',
                     'issued_date',
-
+                    'notes:ntext',
+                    
                 ],
             ]) ?>
         </div>

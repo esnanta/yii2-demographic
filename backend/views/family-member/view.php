@@ -33,7 +33,8 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['attribute' => 'family_relationship', 'value' => $model->family_relationship === null ? null : \common\helpers\FamilyRelationshipHelper::getLabel((int) $model->family_relationship)],
                     'start_date',
                     'end_date',
-
+                    'notes:ntext',
+                    
                 ],
             ]) ?>
         </div>

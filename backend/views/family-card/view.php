@@ -33,7 +33,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     'issued_date',
                     'document_path',
                     'notes:ntext',
-
+                    
                 ],
             ]) ?>
         </div>
