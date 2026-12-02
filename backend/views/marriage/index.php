@@ -45,11 +45,15 @@ $this->params['breadcrumbs'][] = $this->title;
 
                     [
     'attribute' => 'groom_id',
+    'value' => static fn ($model) => $model->groom?->resident_name,
+    'filter' => $options['groom_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
                     [
     'attribute' => 'bride_id',
+    'value' => static fn ($model) => $model->bride?->resident_name,
+    'filter' => $options['bride_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
