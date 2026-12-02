@@ -18,7 +18,10 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->errorSummary($model); ?>
 
                 <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
-                <?php echo $form->field($model, 'death_date')->input('date') ?>
+                <?php if ($model->isNewRecord): ?>
+                    <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'A previously deleted death record will be restored with its original details.')) ?></p>
+                <?php endif; ?>
+                <?php echo $form->field($model, 'death_date')->input('date', ['max' => date('Y-m-d')]) ?>
                 <?php echo $form->field($model, 'burial_date')->input('date') ?>
                 <?php echo $form->field($model, 'burial_place')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
