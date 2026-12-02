@@ -44,6 +44,28 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
 
                     [
+                        'attribute' => 'recordStage',
+                        'label' => Yii::t('common', 'Recorded event'),
+                        'filter' => \backend\models\search\MarriageSearch::recordStages(),
+                        'enableSorting' => false,
+                        'value' => static function ($model) {
+                            $events = [];
+                            foreach (['proposal_date' => 'proposal', 'engagement_date' => 'engagement', 'marriage_date' => 'confirmed', 'divorce_date' => 'divorced'] as $attribute => $stage) {
+                                if ($model->$attribute !== null && (!in_array($stage, ['confirmed', 'divorced'], true) || $model->$attribute <= date('Y-m-d'))) {
+                                    $events[] = \backend\models\search\MarriageSearch::recordStages()[$stage];
+                                }
+                            }
+                            return implode(', ', $events);
+                        },
+                    ],
+                    [
+                        'attribute' => 'partyType',
+                        'label' => Yii::t('common', 'Party type'),
+                        'filter' => \backend\models\search\MarriageSearch::partyTypes(),
+                        'enableSorting' => false,
+                        'value' => static fn ($model) => \backend\models\search\MarriageSearch::partyTypes()[$model->groom_id === null || $model->bride_id === null ? 'external' : 'registered'],
+                    ],
+                    [
     'attribute' => 'groom_id',
     'value' => static fn ($model) => $model->groom?->resident_name,
     'filter' => $options['groom_id'],
