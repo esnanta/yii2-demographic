@@ -9,4 +9,11 @@ use common\models\base\Province as BaseProvince;
  */
 class Province extends BaseProvince
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['families', 'regencies'];
+    }
+
 }
