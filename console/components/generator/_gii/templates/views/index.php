@@ -89,7 +89,14 @@ $this->params['breadcrumbs'][] = $this->title;
 
         <div class="card-body <?php echo $generator->indexWidgetType === 'grid'? 'p-0': '' ?>">
     <?php if (!empty($generator->searchModelClass)) : ?>
-        <?php echo "<?php " . ($generator->indexWidgetType === 'grid' ? "// " : "") ?>echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+        <?php if ($generator->indexWidgetType === 'grid'): ?>
+            <details class="p-3">
+                <summary><?php echo "<?php echo " ?>\yii\helpers\Html::encode(Yii::t('backend', 'Search')) ?></summary>
+                <?php echo "<?php echo " ?>$this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+            </details>
+        <?php else: ?>
+            <?php echo "<?php echo " ?>$this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?php if ($generator->indexWidgetType === 'grid') : ?>
@@ -111,7 +118,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
 
                     <?php
-                    foreach ($generator->getColumnNames() as $name) {
+                    foreach ($generator->getGridColumnNames() as $name) {
                         $column = $generator->getTableSchema()->columns[$name];
                         echo $buildGridColumn($name, $generator->generateColumnFormat($column)) . "\n                    ";
                     }
