@@ -10,6 +10,13 @@ use yii\db\ActiveQuery;
  */
 class Disability extends BaseDisability
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['residentDisabilities'];
+    }
+
     public function getResidents(): ActiveQuery
     {
         return $this->hasMany(Resident::class, ['id' => 'resident_id'])
