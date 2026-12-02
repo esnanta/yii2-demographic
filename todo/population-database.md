@@ -4,7 +4,7 @@ Status: approved revision planning, 2026-12-02. The next-work section supersedes
 
 ## Next work — Approved demographic schema revision (2026-12-02)
 
-The owner has confirmed the naming and persisted-derived design. This revision takes precedence over the historical implementation checklist. All implementation tasks below are pending. The existing development database is disposable; do not touch production or the separate test database.
+The owner has confirmed the naming and persisted-derived design. This revision takes precedence over the historical implementation checklist. Implementation progress is tracked below. The existing development database is disposable; do not touch production or the separate test database.
 
 ### Agreed scope
 
@@ -39,8 +39,8 @@ At least one marriage party must reference a resident; support external spouses 
 
 ### Ordered implementation checklist
 
-- [ ] First implementation step: verify local dev branch, clean working tree and exact disposable DB_DSN; confirm TEST_DB_* and production are separate, then delete the existing development database/schema. Owner executes locally. Follow docs/console_project.md; never use project-migrate/fresh or project-rbac-migrate/fresh. Do not apply obsolete project migrations after reset.
-- [ ] Revise project reference migration to add income and disability.
+- [x] First implementation step: verify local dev branch, clean working tree and exact disposable DB_DSN; confirm TEST_DB_* and production are separate, then delete the existing development database/schema. Owner confirmed local `php console/yii app/drop` completed against yii2_demographic (37 tables listed); schema rebuild remains pending. Follow docs/console_project.md; never use project-migrate/fresh or project-rbac-migrate/fresh. Do not apply obsolete project migrations after reset.
+- [ ] Revise project reference migration to add income and disability. Code committed in db5d69c82aa1a893c22244e29b8224ef5d8937ff; PHP syntax checked, runtime migration verification pending until rebuild.
 - [ ] Revise resident migration: add nullable income_id FK, retain marital_status, add life_status default 1, remove marriage_date, add notes.
 - [ ] Add notes to family and family_member; retain existing family_card notes.
 - [ ] Add resident_disability, marriage and deceased migrations after resident; review FK indexes, unique constraints, audit, prefix and reverse rollback order.
