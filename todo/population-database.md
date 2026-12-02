@@ -47,13 +47,42 @@ At least one marriage party must reference a resident; support external spouses 
 - [ ] Add marriage migration (`m261201_100520_create_marriage_table.php`). Code committed in 719aba30a8bee1365c0d21ce12a7206c9f0f395a; repository content verified; PHP lint and runtime migration verification pending. Both resident FKs are nullable and indexed, both names are required, divorce_date defaults to NULL, and no unique pair constraint is imposed to preserve remarriage history. At least one linked resident, distinct parties, chronology, unknown marriage-date confirmation and transactional status synchronization remain model/domain validation tasks.
 - [ ] Add deceased migration (`m261201_100530_create_deceased_table.php`). Code committed in 32999742eb7e37e2dfffd74343eaab0350c71c8a; repository content verified; PHP lint and runtime verification pending. resident_id is required, unique and references resident with RESTRICT; death_date is required, burial fields optional. Unique constraint includes soft-deleted records; correction/restore and transactional life/marital status synchronization remain model tasks. All 17 planned domain tables now have schema migration source; seed and runtime verification remain pending.
 - [ ] Verify FK indexes, unique constraints, audit, prefix and reverse rollback order for new tables. Use available timestamps between family_card (100500) and demographic seed (100600), avoiding unnecessary seed renames.
-- [ ] Verify Dapodik source version and authoritative category/code lists for income, occupation and disability; document source and mapping. Distinguish zero from unknown income; review non-disability special-needs categories and exclude death as occupation. Revise inline PHP seeds, preserving unrelated UUIDs/geographic seeds. Do not claim source verification until performed.
+- [ ] Dapodik historical reference review completed; proposed mapping documented below. Current authoritative internal reference export and exact release remain unverified; do not claim latest-version parity.
+- [ ] Revise inline PHP seeds using documented baseline, preserving unrelated UUIDs/geographic seeds; verify counts, bounds, uniqueness and rollback.
 - [ ] Revise project RBAC migration separately; include new modules and review privacy of income/disability/civil events, keeping starter-kit role hierarchy.
 - [ ] Recreate empty development database if physically dropped; follow documented rebuild order: migrate/fresh (or base migrate/up on newly created empty database), rbac-migrate/up, project-migrate/up, project-rbac-migrate/up. Preserve required setup configuration. Verify console bootstrap, schema, histories, seed counts, indexes, foreign keys and rollback/reapply.
 - [ ] Update generator master/transaction groups and configuration. Owner regenerates schema-only base models where necessary and generates missing model/query/CRUD scaffolds for new tables only; preserve existing extended models, search models, controllers and views, updating affected files incrementally.
 - [ ] Implement LifeStatusHelper, relations, validation, transactional derived synchronization and read-only CRUD presentation; update search/filter/report behavior, navigation and permissions.
 - [ ] Test marriage, proposal-only, divorce, remarriage, spouse death, external spouse, unknown history, duplicate deceased record, corrections, soft delete/restore, concurrency, multiple disabilities, income boundaries, membership and RBAC. Run targeted then broader Codeception tests on separate test DB.
 - [ ] Review diffs, commit each verified logical change, update documentation and resume remaining prior phases. Birth and migration remain future work; divorce is represented in marriage for now.
+
+### Dapodik seed reference review (2026-12-02)
+
+Use a documented historical Dapodik-derived baseline, not an assertion of compatibility with the latest internal reference database. Sources:
+
+- https://disdikbud.batangkab.go.id/lamp/info/20230627094312-14-0-Formulir_Peserta_Didik_inputan_Dapodik.pdf — district education office form, PDF pages 1–2; primary baseline for codes 01–12 occupation and 01–07 income.
+- https://sma1sapuran.sch.id/wp-content/uploads/2020/11/Formulir-Dapodikdasmen.pdf — comparison form, needs code 08 Laras (E) and same seven income categories.
+- https://obj.pauddasmen.id/dapodik/Panduan_Lengkap_Aplikasi_Dapodik_versi_2026.pdf — version 2026 guide, confirms category-selection workflow but does not establish the complete current code list.
+- https://id.scribd.com/document/992517144/01-Form-Biodata-Dapodik-Murid-Baru-SMA-Madani-2026-2027 — secondary school-form copy, supports occupation 13 and 99 and shows conflicting income code sets. Not authoritative.
+- https://dapo.kemendikdasmen.go.id/unduhan — official download endpoint returned HTTP 403; current internal reference export not obtained. PDF screenshot retrieval failed; historical forms compared via extracted text. Exact release and latest database codes remain unverified.
+
+Proposed occupation seed (14 rows): 01 Tidak Bekerja; 02 Nelayan; 03 Petani; 04 Peternak; 05 PNS/TNI/Polri; 06 Karyawan Swasta; 07 Pedagang Kecil; 08 Pedagang Besar; 09 Wiraswasta; 10 Wirausaha; 11 Buruh; 12 Pensiunan; 13 Tenaga Kerja Indonesia; 99 Lainnya. Last two are secondary-source additions. Exclude deceased and not-applicable categories; do not replace last occupation on death.
+
+| Historical income code | min_amount | max_amount |
+| --- | ---: | ---: |
+| 01 | 1 | 499999 |
+| 02 | 500000 | 999999 |
+| 03 | 1000000 | 1999999 |
+| 04 | 2000000 | 4999999 |
+| 05 | 5000000 | 20000000 |
+| 06 | 20000001 | NULL |
+| 07 | 0 | 0 |
+
+Bounds are project normalization of monthly whole IDR, inclusive and nonoverlapping. Unknown income is a NULL resident FK, not zero. Do not add overlapping alternative income bands from other releases.
+
+Proposed disability seed (13 rows), based on historical needs categories, with normalized respectful labels: 02 Netra (A), 03 Rungu (B), 04 Grahita Ringan (C), 05 Grahita Sedang (C1), 06 Daksa Ringan (D), 07 Daksa Sedang (D1), 08 Laras (E), 09 Wicara (F), 10 Disabilitas Ganda (G), 11 Hiperaktif (H), 14 Kesulitan Belajar (K), 17 Sindrom Down (P), 18 Autisme (Q). Code 08 is visible in the comparison form, missing in the Batang text. Hiperaktif and Kesulitan Belajar are educational reference categories, not automatic proof of disability; use only when relevant documented functional disability is established. Exclude 01 Tidak (absence is not a disability), 12 Cerdas Istimewa, 13 Bakat Istimewa, 15 Narkoba, 16 Indigo. Empty junction is not proof of no disability; assessment policy remains pending. Do not infer diagnoses from labels.
+
+Historical codes are documentation mappings, not local auto-increment IDs. Preserve unrelated seed UUIDs; assign distinct stable UUIDs to new categories. No new source-code column is proposed. Record label normalization and source mapping in seed documentation.
 
 ## Scope and agreed decisions
 
