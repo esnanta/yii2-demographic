@@ -18,8 +18,8 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?php echo $form->field($model, 'groom_id') ?>
-    <?php echo $form->field($model, 'bride_id') ?>
+    <?php echo $form->field($model, 'groom_id')->dropDownList($options['groom_id'], ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'bride_id')->dropDownList($options['bride_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'groom_name') ?>
     <?php echo $form->field($model, 'bride_name') ?>
     <?php echo $form->field($model, 'proposal_date') ?>
