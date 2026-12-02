@@ -1,7 +1,7 @@
 <?php
 
 use common\models\Religion;
-use common\models\User;
+use common\models\Resident;
 use tests\backend\_pages\LoginPage;
 use tests\backend\FunctionalTester;
 use yii\helpers\Url;
@@ -16,11 +16,16 @@ require_once Yii::getAlias('@common/migrations/project/rbac/m261201_110000_init_
 $migration = new m261201_110000_init_demographic_permissions();
 $migration->up();
 $record = null;
+$resident = null;
 
 try {
     $record = new Religion(['title' => 'CRUD access test']);
     if (!$record->save()) {
         throw new RuntimeException('Unable to create the access-test record.');
+    }
+    $resident = new Resident(['resident_name' => 'CRUD access resident']);
+    if (!$resident->save()) {
+        throw new RuntimeException('Unable to create the access-test resident.');
     }
     $loginPage = LoginPage::openBy($I);
     $loginPage->login('user', 'user');
@@ -30,6 +35,10 @@ try {
     $I->amOnPage(Url::to(['/resident/create']));
     $I->seeResponseCodeIs(200);
 
+    $I->amOnPage(Url::to(['/resident/update', 'id' => $resident->id]));
+    $I->seeResponseCodeIs(200);
+    $I->sendAjaxPostRequest(Url::to(['/resident/delete', 'id' => $resident->id]));
+    $I->seeResponseCodeIs(403);
     $I->amOnPage(Url::to(['/religion/index']));
     $I->seeResponseCodeIs(200);
     $I->amOnPage(Url::to(['/religion/view', 'id' => $record->id]));
@@ -51,6 +60,9 @@ try {
     $I->amOnPage(Url::to(['/religion/index']));
     $I->seeResponseCodeIs(200);
 } finally {
+    if ($resident !== null && !$resident->getIsNewRecord()) {
+        Resident::deleteAll(['id' => $resident->id]);
+    }
     if ($record !== null && !$record->getIsNewRecord()) {
         Religion::deleteAll(['id' => $record->id]);
     }
