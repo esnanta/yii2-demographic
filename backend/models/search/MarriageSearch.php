@@ -51,7 +51,7 @@ class MarriageSearch extends Marriage
      */
     public function search(array $params): ActiveDataProvider
     {
-        $query = Marriage::find();
+        $query = Marriage::find()->with(['groom', 'bride']);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
