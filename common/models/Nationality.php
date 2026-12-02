@@ -9,4 +9,11 @@ use common\models\base\Nationality as BaseNationality;
  */
 class Nationality extends BaseNationality
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['residents'];
+    }
+
 }
