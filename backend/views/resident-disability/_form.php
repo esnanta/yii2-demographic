@@ -18,7 +18,7 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->errorSummary($model); ?>
 
                 <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
-                <?php echo $form->field($model, 'disability_id')->textInput() ?>
+                <?php echo $form->field($model, 'disability_id')->dropDownList($options['disability_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
                 
             </div>
