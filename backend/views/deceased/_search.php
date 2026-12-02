@@ -19,8 +19,12 @@ use yii\bootstrap4\ActiveForm;
     ]); ?>
 
     <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'death_date') ?>
-    <?php echo $form->field($model, 'burial_date') ?>
+    <?php echo $form->errorSummary($model) ?>
+    <?php echo $form->field($model, 'deathFrom')->label(Yii::t('common', 'Death from'))->input('date') ?>
+    <?php echo $form->field($model, 'deathTo')->label(Yii::t('common', 'Death to'))->input('date') ?>
+    <?php echo $form->field($model, 'burialInformation')->label(Yii::t('common', 'Burial information'))->dropDownList(\backend\models\search\DeceasedSearch::burialOptions(), ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'death_date')->input('date') ?>
+    <?php echo $form->field($model, 'burial_date')->input('date') ?>
     <?php echo $form->field($model, 'burial_place') ?>
     <?php echo $form->field($model, 'notes') ?>
 
