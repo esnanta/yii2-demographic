@@ -3,10 +3,66 @@
 namespace common\models;
 
 use common\models\base\Family as BaseFamily;
+use common\models\query\FamilyMemberQuery;
+use Yii;
+use yii\db\ActiveQuery;
 
 /**
  * Domain model. Custom rules and behavior belong here.
  */
 class Family extends BaseFamily
 {
+    public function rules(): array
+    {
+        return array_merge(parent::rules(), [
+            ['issued_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            ['village_id', 'validateGeography'],
+            ['district_id', 'validateGeography'],
+            ['regency_id', 'validateGeography'],
+        ]);
+    }
+
+    public function validateGeography(string $attribute): void
+    {
+        if ($attribute === 'village_id') {
+            $village = Village::find()->byId($this->village_id)->one();
+            if ($village === null) {
+                return;
+            }
+            $district = District::find()->byId($village->district_id)->one();
+            if ($this->district_id !== null && (int) $this->district_id !== (int) $village->district_id) {
+                $this->addError($attribute, Yii::t('common', 'Village does not belong to the selected district.'));
+                return;
+            }
+        } elseif ($attribute === 'district_id') {
+            $district = District::find()->byId($this->district_id)->one();
+        } else {
+            $district = null;
+        }
+
+        if ($district !== null && $this->regency_id !== null
+            && (int) $this->regency_id !== (int) $district->regency_id) {
+            $this->addError($attribute, Yii::t('common', 'District does not belong to the selected regency.'));
+            return;
+        }
+
+        $regencyId = $district !== null ? $district->regency_id : $this->regency_id;
+        if ($regencyId !== null && $this->province_id !== null) {
+            $regency = Regency::find()->byId($regencyId)->one();
+            if ($regency !== null && (int) $this->province_id !== (int) $regency->province_id) {
+                $this->addError($attribute, Yii::t('common', 'Regency does not belong to the selected province.'));
+            }
+        }
+    }
+
+    public function getCurrentFamilyMembers(): FamilyMemberQuery
+    {
+        return $this->hasMany(FamilyMember::class, ['family_id' => 'id'])->current();
+    }
+
+    public function getResidents(): ActiveQuery
+    {
+        return $this->hasMany(Resident::class, ['id' => 'resident_id'])
+            ->via('currentFamilyMembers');
+    }
 }
