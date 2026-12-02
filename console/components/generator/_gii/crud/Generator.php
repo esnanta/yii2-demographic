@@ -121,10 +121,10 @@ class Generator extends NativeGenerator
                 continue;
             }
             [$class, , $label] = self::REFERENCES[$attribute];
-            $lines[] = '$options[' . var_export($attribute, true) . '] = \yii\helpers\ArrayHelper::map('
-                . '\\common\\models\\' . $class . '::find()->orderBy(['
-                . var_export($label, true) . ' => SORT_ASC, \'id\' => SORT_ASC])->all(), \'id\', '
-                . var_export($label, true) . ');';
+            $lines[] = '$options[' . var_export($attribute, true) . '] = '
+                . '\\common\\models\\' . $class . '::find()->select(['
+                . var_export($label, true) . ', \'id\'])->orderBy(['
+                . var_export($label, true) . ' => SORT_ASC, \'id\' => SORT_ASC])->indexBy(\'id\')->column();';
         }
 
         return implode("\n        ", $lines);
