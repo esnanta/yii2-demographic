@@ -222,7 +222,6 @@ $logEntries[] = [
                             'visible' => Yii::$app->user->can('resident.index')
                                 || Yii::$app->user->can('family.index')
                                 || Yii::$app->user->can('familyMember.index')
-                                || Yii::$app->user->can('familyCard.index')
                                 || Yii::$app->user->can('residentDisability.index')
                                 || Yii::$app->user->can('marriage.index')
                                 || Yii::$app->user->can('deceased.index'),
@@ -247,13 +246,6 @@ $logEntries[] = [
                             'icon' => FAS::icon('user-friends', ['class' => ['nav-icon']]),
                             'active' => Yii::$app->controller->uniqueId === 'family-member',
                             'visible' => Yii::$app->user->can('familyMember.index'),
-                        ],
-                        [
-                            'label' => Yii::t('backend', 'Family Cards'),
-                            'url' => ['/family-card/index'],
-                            'icon' => FAS::icon('id-card', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'family-card',
-                            'visible' => Yii::$app->user->can('familyCard.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Resident Disabilities'),
