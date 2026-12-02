@@ -81,6 +81,7 @@ class EducationController extends BaseController
         $model = new Education();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -109,6 +110,7 @@ class EducationController extends BaseController
         $this->checkAccess('education.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

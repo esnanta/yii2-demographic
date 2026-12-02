@@ -81,6 +81,7 @@ class DisabilityController extends BaseController
         $model = new Disability();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -109,6 +110,7 @@ class DisabilityController extends BaseController
         $this->checkAccess('disability.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

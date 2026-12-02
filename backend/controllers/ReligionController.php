@@ -81,6 +81,7 @@ class ReligionController extends BaseController
         $model = new Religion();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -109,6 +110,7 @@ class ReligionController extends BaseController
         $this->checkAccess('religion.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

@@ -81,6 +81,7 @@ class OccupationController extends BaseController
         $model = new Occupation();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -109,6 +110,7 @@ class OccupationController extends BaseController
         $this->checkAccess('occupation.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
