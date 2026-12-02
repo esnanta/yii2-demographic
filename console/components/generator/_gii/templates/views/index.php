@@ -124,7 +124,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             '<?= $action ?>' => static fn ($model) => Yii::$app->user->can('<?= $permission . '.' . $action ?>', ['model' => $model]),
 <?php endforeach; ?>
                         ],
-                        'options' => ['style' => 'width: 5%'],
+                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
                 ],
