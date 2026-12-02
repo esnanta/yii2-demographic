@@ -11,25 +11,49 @@ use common\models\Marriage;
  */
 class MarriageSearch extends Marriage
 {
+    public $recordStage;
+    public $partyType;
+
+    public static function recordStages(): array
+    {
+        return [
+            'proposal' => \Yii::t('common', 'Proposal recorded'),
+            'engagement' => \Yii::t('common', 'Engagement recorded'),
+            'confirmed' => \Yii::t('common', 'Legal marriage recorded'),
+            'divorced' => \Yii::t('common', 'Divorce recorded'),
+            'undated' => \Yii::t('common', 'No marriage or divorce date'),
+        ];
+    }
+
+    public static function partyTypes(): array
+    {
+        return [
+            'registered' => \Yii::t('common', 'Both parties linked to residents'),
+            'external' => \Yii::t('common', 'External spouse'),
+        ];
+    }
+
     /**
      * @inheritdoc
      */
     public function rules(): array
     {
         return [
-            [['groom_id'], 'integer'],
-            [['bride_id'], 'integer'],
+            [['groom_id'], 'integer', 'min' => 1],
+            [['bride_id'], 'integer', 'min' => 1],
             [['groom_name'], 'string'],
             [['bride_name'], 'string'],
-            [['proposal_date'], 'string'],
+            [['proposal_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['proposal_place'], 'string'],
-            [['engagement_date'], 'string'],
+            [['engagement_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['engagement_place'], 'string'],
-            [['marriage_date'], 'string'],
-            [['reception_date'], 'string'],
+            [['marriage_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            [['reception_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['reception_place'], 'string'],
-            [['divorce_date'], 'string'],
+            [['divorce_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['notes'], 'string'],
+            ['recordStage', 'in', 'range' => array_keys(self::recordStages())],
+            ['partyType', 'in', 'range' => array_keys(self::partyTypes())],
         ];
     }
 
@@ -55,6 +79,8 @@ class MarriageSearch extends Marriage
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['marriage_date' => SORT_DESC, 'id' => SORT_DESC]],
         ]);
 
         $this->load($params);
@@ -62,6 +88,31 @@ class MarriageSearch extends Marriage
         if (!$this->validate()) {
             $query->andWhere('0=1');
             return $dataProvider;
+        }
+
+        switch ($this->recordStage) {
+            case 'proposal':
+                $query->andWhere(['not', ['proposal_date' => null]]);
+                break;
+            case 'engagement':
+                $query->andWhere(['not', ['engagement_date' => null]]);
+                break;
+            case 'confirmed':
+                $query->confirmed();
+                break;
+            case 'divorced':
+                $query->divorced();
+                break;
+            case 'undated':
+                $query->andWhere(['marriage_date' => null, 'divorce_date' => null]);
+                break;
+        }
+
+        if ($this->partyType === 'registered') {
+            $query->andWhere(['not', ['groom_id' => null]])
+                ->andWhere(['not', ['bride_id' => null]]);
+        } elseif ($this->partyType === 'external') {
+            $query->andWhere(['or', ['groom_id' => null], ['bride_id' => null]]);
         }
 
         $query->andFilterWhere(['groom_id' => $this->groom_id]);
