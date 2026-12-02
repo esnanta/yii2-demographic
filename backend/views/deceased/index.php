@@ -23,7 +23,9 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php endif; ?>        </div>
 
         <div class="card-body p-0">
-            <?php // echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+            <div class="p-3">
+                <?php echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+            </div>
     
             <?php echo GridView::widget([
                 'layout' => "{items}\n{pager}",
