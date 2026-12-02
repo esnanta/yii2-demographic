@@ -7,12 +7,13 @@ use yii\rbac\DbManager;
 class m261201_110000_init_demographic_permissions extends Migration
 {
     private const MASTER_MODULES = [
-        'religion', 'education', 'occupation', 'nationality',
+        'religion', 'education', 'occupation', 'nationality', 'income', 'disability',
         'province', 'regency', 'district', 'village',
     ];
 
     private const TRANSACTION_MODULES = [
         'resident', 'family', 'familyMember', 'familyCard',
+        'residentDisability', 'marriage', 'deceased',
     ];
 
     private const CRUD_ACTIONS = ['index', 'view', 'create', 'update', 'delete'];
@@ -54,7 +55,7 @@ class m261201_110000_init_demographic_permissions extends Migration
             }
         });
 
-        echo "Created 60 permissions. Administrator and manager: CRUD.\n";
+        echo sprintf("Created %d permissions. Administrator and manager: CRUD.\n", count($permissions));
     }
 
     public function down()
