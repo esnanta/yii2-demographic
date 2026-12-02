@@ -45,7 +45,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
                     [
     'attribute' => 'family_id',
-    'value' => static fn ($model) => $model->family?->family_card_number,
+    'value' => static fn ($model) => $model->family?->family_register_number,
     'filter' => $options['family_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
