@@ -150,8 +150,8 @@ class FamilyMemberController extends BaseController
     private function referenceOptions(): array
     {
         $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', static fn ($family) => $family->family_register_number ?: '#'.$family->id);
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->select(['id', 'family_register_number'])->asArray()->all(), 'id', static fn ($family) => $family['family_register_number'] ?: '#'.$family['id']);
+        $options['resident_id'] = \common\models\Resident::find()->select(['resident_name', 'id'])->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
         return $options;
     }
 
