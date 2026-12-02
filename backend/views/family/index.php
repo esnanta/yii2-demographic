@@ -44,7 +44,12 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
 
                     [
-    'attribute' => 'family_card_number',
+    'attribute' => 'head_id',
+    'options' => ['style' => 'width: 12%'],
+    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+],
+                    [
+    'attribute' => 'family_register_number',
     'options' => ['style' => 'width: 25%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],

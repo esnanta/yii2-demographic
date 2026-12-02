@@ -17,7 +17,8 @@ use yii\bootstrap4\ActiveForm;
             <div class="card-body">
                 <?php echo $form->errorSummary($model); ?>
 
-                <?php echo $form->field($model, 'family_card_number')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'head_id')->textInput() ?>
+                <?php echo $form->field($model, 'family_register_number')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'address')->textarea(['rows' => 6]) ?>
                 <?php echo $form->field($model, 'rt')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'rw')->textInput(['maxlength' => true]) ?>

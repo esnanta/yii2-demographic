@@ -8,7 +8,7 @@ use yii\widgets\DetailView;
  * @var common\models\Family $model
  */
 
-$this->title = $model->family_card_number;
+$this->title = $model->id;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Families'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
@@ -28,7 +28,8 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
-                    'family_card_number',
+                    'head_id',
+                    'family_register_number',
                     'address:ntext',
                     'rt',
                     'rw',

@@ -43,6 +43,7 @@ use yii\db\ActiveQuery;
  * @property \common\models\User|null $deletedBy
  * @property \common\models\Disability[] $disabilities
  * @property \common\models\Education|null $education
+ * @property \common\models\Family[] $families
  * @property \common\models\FamilyMember[] $familyMembers
  * @property \common\models\Income|null $income
  * @property \common\models\Marriage[] $marriages
@@ -144,6 +145,11 @@ class Resident extends BaseActiveRecord
     public function getEducation(): ActiveQuery
     {
         return $this->hasOne(\common\models\Education::class, ['id' => 'education_id']);
+    }
+
+    public function getFamilies(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Family::class, ['head_id' => 'id']);
     }
 
     public function getFamilyMembers(): ActiveQuery

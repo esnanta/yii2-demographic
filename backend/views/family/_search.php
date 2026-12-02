@@ -18,7 +18,8 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?php echo $form->field($model, 'family_card_number') ?>
+    <?php echo $form->field($model, 'head_id') ?>
+    <?php echo $form->field($model, 'family_register_number') ?>
     <?php echo $form->field($model, 'address') ?>
     <?php echo $form->field($model, 'rt') ?>
     <?php echo $form->field($model, 'rw') ?>
