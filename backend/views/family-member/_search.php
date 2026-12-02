@@ -23,6 +23,7 @@ use yii\bootstrap4\ActiveForm;
     <?php echo $form->field($model, 'family_relationship')->dropDownList(\common\helpers\FamilyRelationshipHelper::getList(), ['prompt' => '']) ?>
     <?php echo $form->field($model, 'start_date') ?>
     <?php echo $form->field($model, 'end_date') ?>
+    <?php echo $form->field($model, 'membershipStatus')->dropDownList(\backend\models\search\FamilyMemberSearch::membershipStatuses(), ['prompt' => '']) ?>
     <?php echo $form->field($model, 'notes') ?>
 
     <div class="form-group">
