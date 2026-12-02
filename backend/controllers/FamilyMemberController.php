@@ -42,9 +42,7 @@ class FamilyMemberController extends BaseController
         $searchModel = new FamilyMemberSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_register_number');
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -76,11 +74,14 @@ class FamilyMemberController extends BaseController
      * @throws ForbiddenHttpException
      * @throws Exception
      */
-    public function actionCreate(): Response|string
+    public function actionCreate(?int $familyId = null): Response|string
     {
         $this->checkAccess('familyMember.create');
 
         $model = new FamilyMember();
+        if ($familyId !== null && Yii::$app->request->isGet) {
+            $model->family_id = $familyId;
+        }
 
         if (
             Yii::$app->request->isPost &&
@@ -90,9 +91,7 @@ class FamilyMemberController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_register_number');
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -121,9 +120,7 @@ class FamilyMemberController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_register_number');
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -143,10 +140,19 @@ class FamilyMemberController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('familyMember.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function referenceOptions(): array
+    {
+        $options = [];
+        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', static fn ($family) => $family->family_register_number ?: '#'.$family->id);
+        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        return $options;
     }
 
     /**
