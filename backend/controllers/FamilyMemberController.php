@@ -43,7 +43,7 @@ class FamilyMemberController extends BaseController
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_card_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_card_number');
+        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_register_number');
         $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
         return $this->render('index', [
             'options' => $options,
@@ -90,7 +90,7 @@ class FamilyMemberController extends BaseController
         }
 
         $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_card_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_card_number');
+        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_register_number');
         $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
         return $this->render('create', [
             'options' => $options,
@@ -120,7 +120,7 @@ class FamilyMemberController extends BaseController
         }
 
         $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_card_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_card_number');
+        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_register_number');
         $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
         return $this->render('update', [
             'options' => $options,
