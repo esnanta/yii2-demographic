@@ -9,4 +9,11 @@ use common\models\base\Regency as BaseRegency;
  */
 class Regency extends BaseRegency
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['families', 'districts'];
+    }
+
 }
