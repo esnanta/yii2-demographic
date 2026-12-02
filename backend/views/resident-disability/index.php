@@ -52,6 +52,8 @@ $this->params['breadcrumbs'][] = $this->title;
 ],
                     [
     'attribute' => 'disability_id',
+    'value' => static fn ($model) => $model->disability?->title,
+    'filter' => $options['disability_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
