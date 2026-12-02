@@ -42,12 +42,7 @@ class FamilyController extends BaseController
         $searchModel = new FamilySearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -67,8 +62,14 @@ class FamilyController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('family.view', $model);
 
+        $members = null;
+        if (Yii::$app->user->can('familyMember.index')) {
+            $search = new \backend\models\search\FamilyMemberSearch();
+            $members = $search->search(['FamilyMemberSearch' => ['family_id' => $model->id]]);
+        }
         return $this->render('view', [
             'model' => $model,
+            'members' => $members,
         ]);
     }
 
@@ -88,17 +89,12 @@ class FamilyController extends BaseController
         if (
             Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->saveFamily($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -122,17 +118,12 @@ class FamilyController extends BaseController
         if (
             Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->saveFamily($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -152,10 +143,39 @@ class FamilyController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('family.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function saveFamily(Family $model): bool
+    {
+        // Header writes can create or close membership periods.
+        $oldHead = $model->getOldAttribute('head_id');
+        $newHead = $model->head_id;
+        if ((string) $oldHead !== (string) $newHead) {
+            if ($newHead !== null && $newHead !== '') {
+                $this->checkAccess('familyMember.create');
+            }
+            if ($oldHead !== null || !$model->getIsNewRecord()) {
+                $this->checkAccess('familyMember.update');
+                $this->checkAccess('familyMember.create');
+            }
+        }
+        return $model->saveSafely();
+    }
+
+    private function referenceOptions(): array
+    {
+        $options = [];
+        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        return $options;
     }
 
     /**
