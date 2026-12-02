@@ -17,8 +17,8 @@ use yii\bootstrap4\ActiveForm;
             <div class="card-body">
                 <?php echo $form->errorSummary($model); ?>
 
-                <?php echo $form->field($model, 'groom_id')->textInput() ?>
-                <?php echo $form->field($model, 'bride_id')->textInput() ?>
+                <?php echo $form->field($model, 'groom_id')->dropDownList($options['groom_id'], ['prompt' => '']) ?>
+                <?php echo $form->field($model, 'bride_id')->dropDownList($options['bride_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'groom_name')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'bride_name')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'proposal_date')->input('date') ?>
