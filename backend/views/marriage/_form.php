@@ -19,16 +19,17 @@ use yii\bootstrap4\ActiveForm;
 
                 <?php echo $form->field($model, 'groom_id')->dropDownList($options['groom_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'bride_id')->dropDownList($options['bride_id'], ['prompt' => '']) ?>
+                <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'Enter the names as recorded at the event. Leave the resident reference empty for an external spouse.')) ?></p>
                 <?php echo $form->field($model, 'groom_name')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'bride_name')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'proposal_date')->input('date') ?>
                 <?php echo $form->field($model, 'proposal_place')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'engagement_date')->input('date') ?>
                 <?php echo $form->field($model, 'engagement_place')->textInput(['maxlength' => true]) ?>
-                <?php echo $form->field($model, 'marriage_date')->input('date') ?>
+                <?php echo $form->field($model, 'marriage_date')->input('date', ['max' => date('Y-m-d')]) ?>
                 <?php echo $form->field($model, 'reception_date')->input('date') ?>
                 <?php echo $form->field($model, 'reception_place')->textInput(['maxlength' => true]) ?>
-                <?php echo $form->field($model, 'divorce_date')->input('date') ?>
+                <?php echo $form->field($model, 'divorce_date')->input('date', ['max' => date('Y-m-d')]) ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
                 
             </div>
