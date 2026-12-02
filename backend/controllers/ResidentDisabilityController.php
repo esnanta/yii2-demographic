@@ -89,7 +89,10 @@ class ResidentDisabilityController extends BaseController
                 // Restoring an existing record also requires update permission.
                 $this->checkAccess('residentDisability.update', $deleted);
                 if ($deleted->restore()) {
-                    Yii::$app->session->setFlash('success', Yii::t('common', 'The existing disability record has been restored. Its original notes were retained.'));
+                    Yii::$app->session->setFlash('alert', [
+                        'body' => Yii::t('common', 'The existing disability record has been restored. Its original notes were retained.'),
+                        'options' => ['class' => 'alert-success'],
+                    ]);
                     return $this->redirect(['view', 'id' => $deleted->id]);
                 }
                 foreach ($deleted->getErrors() as $attribute => $errors) {
