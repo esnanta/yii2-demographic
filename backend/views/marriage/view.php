@@ -28,8 +28,8 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
-                    'groom_id',
-                    'bride_id',
+                    ['attribute' => 'groom_id', 'value' => $model->groom?->resident_name],
+                    ['attribute' => 'bride_id', 'value' => $model->bride?->resident_name],
                     'groom_name',
                     'bride_name',
                     'proposal_date',
