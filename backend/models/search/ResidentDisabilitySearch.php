@@ -43,6 +43,7 @@ class ResidentDisabilitySearch extends ResidentDisability
     {
         $query = ResidentDisability::find()->with(array (
   0 => 'resident',
+  1 => 'disability',
 ));
 
         $dataProvider = new ActiveDataProvider([
