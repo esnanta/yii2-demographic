@@ -24,7 +24,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
         <div class="card-body p-0">
             <?php // echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
-
+    
             <?php echo GridView::widget([
                 'layout' => "{items}\n{pager}",
                 'options' => [
@@ -99,6 +99,11 @@ $this->params['breadcrumbs'][] = $this->title;
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
                     [
+    'attribute' => 'income_id',
+    'options' => ['style' => 'width: 12%'],
+    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+],
+                    [
     'attribute' => 'marital_status',
     'value' => static fn ($model) => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int) $model->marital_status),
     'filter' => \common\helpers\MaritalStatusHelper::getList(),
@@ -106,8 +111,8 @@ $this->params['breadcrumbs'][] = $this->title;
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
                     [
-    'attribute' => 'marriage_date',
-    'options' => ['style' => 'width: 12%'],
+    'attribute' => 'life_status',
+    'options' => ['style' => 'width: 25%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
                     [
@@ -137,7 +142,13 @@ $this->params['breadcrumbs'][] = $this->title;
     'options' => ['style' => 'width: 25%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
-
+                    [
+    'attribute' => 'notes',
+    'format' => 'ntext',
+    'options' => ['style' => 'width: 25%'],
+    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+],
+                    
                     [
                         'class' => \common\widgets\ActionColumn::class,
                         'visibleButtons' => [
@@ -150,7 +161,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                 ],
             ]); ?>
-
+    
         </div>
         <div class="card-footer">
             <?php echo getDataProviderSummary($dataProvider) ?>

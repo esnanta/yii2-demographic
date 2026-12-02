@@ -24,7 +24,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
         <div class="card-body p-0">
             <?php // echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
-
+    
             <?php echo GridView::widget([
                 'layout' => "{items}\n{pager}",
                 'options' => [
@@ -74,7 +74,13 @@ $this->params['breadcrumbs'][] = $this->title;
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
-
+                    [
+    'attribute' => 'notes',
+    'format' => 'ntext',
+    'options' => ['style' => 'width: 25%'],
+    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+],
+                    
                     [
                         'class' => \common\widgets\ActionColumn::class,
                         'visibleButtons' => [
@@ -87,7 +93,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                 ],
             ]); ?>
-
+    
         </div>
         <div class="card-footer">
             <?php echo getDataProviderSummary($dataProvider) ?>
