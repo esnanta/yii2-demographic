@@ -6,8 +6,8 @@ use console\components\generator\_gii\crud\Generator as CrudGenerator;
 
 return [
     'groups' => [
-        'master' => ['religion', 'education', 'occupation', 'nationality', 'province', 'regency', 'district', 'village'],
-        'transaction' => ['resident', 'family', 'family_member', 'family_card'],
+        'master' => ['religion', 'education', 'occupation', 'nationality', 'income', 'disability', 'province', 'regency', 'district', 'village'],
+        'transaction' => ['resident', 'family', 'family_member', 'family_card', 'resident_disability', 'marriage', 'deceased'],
     ],
     'model' => [
         'class' => ModelGenerator::class,
