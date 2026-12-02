@@ -4,6 +4,7 @@ namespace common\models;
 
 use common\models\base\Deceased as BaseDeceased;
 use Yii;
+use common\components\ResidentStatusSynchronizer;
 
 /**
  * Domain model. Custom rules and behavior belong here.
@@ -53,6 +54,11 @@ class Deceased extends BaseDeceased
 
     public function restore(): bool
     {
+        return ResidentStatusSynchronizer::mutate($this, fn () => $this->restoreValidated());
+    }
+
+    private function restoreValidated(): bool
+    {
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;
         }
@@ -68,5 +74,20 @@ class Deceased extends BaseDeceased
         }
 
         return parent::restore();
+    }
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+    }
+
+    public function softDelete(): bool
+    {
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::softDelete());
     }
 }

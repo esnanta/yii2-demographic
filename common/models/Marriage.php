@@ -4,6 +4,7 @@ namespace common\models;
 
 use common\models\base\Marriage as BaseMarriage;
 use Yii;
+use common\components\ResidentStatusSynchronizer;
 
 /**
  * Domain model. Custom rules and behavior belong here.
@@ -20,6 +21,7 @@ class Marriage extends BaseMarriage
             [['groom_id', 'bride_id'], 'integer', 'min' => 1],
             ['groom_id', 'validateParties', 'skipOnEmpty' => false],
             [self::EVENT_DATES, 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            ['marriage_date', 'validateMarriageDate'],
             ['divorce_date', 'validateDivorceDate'],
             ['marriage_date', 'validateChronology', 'skipOnEmpty' => false],
         ]);
@@ -35,6 +37,13 @@ class Marriage extends BaseMarriage
         } elseif ($this->groom_id !== null && $this->bride_id !== null
             && (int) $this->groom_id === (int) $this->bride_id) {
             $this->addError($attribute, Yii::t('common', 'Marriage parties must be different residents.'));
+        }
+    }
+
+    public function validateMarriageDate(string $attribute): void
+    {
+        if ($this->marriage_date > date('Y-m-d')) {
+            $this->addError($attribute, Yii::t('common', 'Legal marriage date cannot be in the future.'));
         }
     }
 
@@ -61,5 +70,38 @@ class Marriage extends BaseMarriage
             }
             $previous = $dateAttribute;
         }
+    }
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+    }
+
+    public function softDelete(): bool
+    {
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::softDelete());
+    }
+
+    public function restore(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+        return ResidentStatusSynchronizer::mutate($this, function () {
+            $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+            if ($record === null) {
+                return false;
+            }
+            if (!$record->validate()) {
+                $this->addErrors($record->getErrors());
+                return false;
+            }
+            return parent::restore();
+        });
     }
 }

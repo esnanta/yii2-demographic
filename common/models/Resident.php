@@ -8,6 +8,7 @@ use common\helpers\MaritalStatusHelper;
 use common\helpers\SexCodeHelper;
 use common\models\base\Resident as BaseResident;
 use Yii;
+use common\components\ResidentStatusSynchronizer;
 use yii\db\ActiveQuery;
 
 /**
@@ -41,6 +42,33 @@ class Resident extends BaseResident
         return array_values(array_diff(parent::safeAttributes(), [
             'marital_status', 'life_status',
         ]));
+    }
+
+    public function refreshMaritalStatus(): bool
+    {
+        return $this->refreshDerivedStatuses();
+    }
+
+    public function refreshLifeStatus(): bool
+    {
+        return $this->refreshDerivedStatuses();
+    }
+
+    private function refreshDerivedStatuses(): bool
+    {
+        if ($this->getIsNewRecord()) {
+            return false;
+        }
+        ResidentStatusSynchronizer::refresh((int) $this->getOldPrimaryKey());
+        $record = static::find()->withDeleted()->byId($this->getOldPrimaryKey())->one();
+        if ($record === null) {
+            return false;
+        }
+        foreach (['marital_status', 'life_status', 'updated_at', 'updated_by'] as $attribute) {
+            $this->setAttribute($attribute, $record->$attribute);
+            $this->setOldAttribute($attribute, $record->$attribute);
+        }
+        return true;
     }
 
     public function getMarriagesAsBride(): ActiveQuery

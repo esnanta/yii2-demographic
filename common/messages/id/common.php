@@ -117,6 +117,7 @@ return [
     'O-' => 'O-',
     'At least one marriage party must be a registered resident.' => 'Minimal satu pasangan harus merupakan penduduk terdaftar.',
     'Marriage parties must be different residents.' => 'Kedua pasangan harus merupakan penduduk yang berbeda.',
+    'Legal marriage date cannot be in the future.' => 'Tanggal pernikahan resmi tidak boleh melebihi hari ini.',
     'Divorce date cannot be in the future.' => 'Tanggal perceraian tidak boleh melebihi hari ini.',
     '{event} cannot precede {previous}.' => '{event} tidak boleh mendahului {previous}.',
     'A previously deleted pair will be restored with its original notes.' => 'Pasangan yang pernah dihapus akan dipulihkan dengan catatan aslinya.',
