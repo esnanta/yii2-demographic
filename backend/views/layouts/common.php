@@ -222,7 +222,10 @@ $logEntries[] = [
                             'visible' => Yii::$app->user->can('resident.index')
                                 || Yii::$app->user->can('family.index')
                                 || Yii::$app->user->can('familyMember.index')
-                                || Yii::$app->user->can('familyCard.index'),
+                                || Yii::$app->user->can('familyCard.index')
+                                || Yii::$app->user->can('residentDisability.index')
+                                || Yii::$app->user->can('marriage.index')
+                                || Yii::$app->user->can('deceased.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Residents'),
@@ -253,12 +256,35 @@ $logEntries[] = [
                             'visible' => Yii::$app->user->can('familyCard.index'),
                         ],
                         [
+                            'label' => Yii::t('backend', 'Resident Disabilities'),
+                            'url' => ['/resident-disability/index'],
+                            'icon' => FAS::icon('wheelchair', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'resident-disability',
+                            'visible' => Yii::$app->user->can('residentDisability.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Marriages'),
+                            'url' => ['/marriage/index'],
+                            'icon' => FAS::icon('ring', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'marriage',
+                            'visible' => Yii::$app->user->can('marriage.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Deceased'),
+                            'url' => ['/deceased/index'],
+                            'icon' => FAS::icon('book', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'deceased',
+                            'visible' => Yii::$app->user->can('deceased.index'),
+                        ],
+                        [
                             'label' => Yii::t('backend', 'Master Data'),
                             'options' => ['class' => 'nav-header'],
                             'visible' => Yii::$app->user->can('religion.index')
                                 || Yii::$app->user->can('education.index')
                                 || Yii::$app->user->can('occupation.index')
                                 || Yii::$app->user->can('nationality.index')
+                                || Yii::$app->user->can('income.index')
+                                || Yii::$app->user->can('disability.index')
                                 || Yii::$app->user->can('province.index')
                                 || Yii::$app->user->can('regency.index')
                                 || Yii::$app->user->can('district.index')
@@ -291,6 +317,20 @@ $logEntries[] = [
                             'icon' => FAS::icon('flag', ['class' => ['nav-icon']]),
                             'active' => Yii::$app->controller->uniqueId === 'nationality',
                             'visible' => Yii::$app->user->can('nationality.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Income'),
+                            'url' => ['/income/index'],
+                            'icon' => FAS::icon('money-bill-wave', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'income',
+                            'visible' => Yii::$app->user->can('income.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Disabilities'),
+                            'url' => ['/disability/index'],
+                            'icon' => FAS::icon('wheelchair', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'disability',
+                            'visible' => Yii::$app->user->can('disability.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Geographic Areas'),
