@@ -140,7 +140,9 @@ class RegencyController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('regency.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            throw new \yii\web\ConflictHttpException(
+                $model->getFirstError('title') ?? Yii::t('common', 'Unable to delete the record.')
+            );
         }
 
         return $this->redirect(['index']);
