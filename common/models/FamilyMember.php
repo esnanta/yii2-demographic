@@ -5,6 +5,7 @@ namespace common\models;
 use common\models\base\FamilyMember as BaseFamilyMember;
 use common\helpers\FamilyRelationshipHelper;
 use Yii;
+use common\components\FamilyMembershipSynchronizer;
 
 /**
  * Domain model. Custom rules and behavior belong here.
@@ -43,5 +44,43 @@ class FamilyMember extends BaseFamilyMember
         if ($query->exists()) {
             $this->addError($attribute, Yii::t('common', 'The resident already has an overlapping family membership.'));
         }
+    }
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+    }
+
+    public function softDelete(): bool
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::softDelete());
+    }
+
+    public function restore(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+        return FamilyMembershipSynchronizer::mutate($this, function () {
+            $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+            if ($record === null || !$record->validate()) {
+                if ($record !== null) {
+                    $this->addErrors($record->getErrors());
+                }
+                return false;
+            }
+            return parent::restore();
+        });
+    }
+
+    /** @internal Used only by the transactional header synchronizer. */
+    public function insertForHeadSynchronization(): bool
+    {
+        return parent::insert(false);
     }
 }

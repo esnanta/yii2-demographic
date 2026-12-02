@@ -5,6 +5,7 @@ namespace common\models;
 use common\models\base\Family as BaseFamily;
 use common\models\query\FamilyMemberQuery;
 use Yii;
+use common\components\FamilyMembershipSynchronizer;
 use yii\db\ActiveQuery;
 
 /**
@@ -64,5 +65,37 @@ class Family extends BaseFamily
     {
         return $this->hasMany(Resident::class, ['id' => 'resident_id'])
             ->via('currentFamilyMembers');
+    }
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+    }
+
+    public function softDelete(): bool
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::softDelete());
+    }
+
+    public function restore(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+        return FamilyMembershipSynchronizer::mutate($this, function () {
+            $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+            if ($record === null || !$record->validate()) {
+                if ($record !== null) {
+                    $this->addErrors($record->getErrors());
+                }
+                return false;
+            }
+            return parent::restore();
+        });
     }
 }
