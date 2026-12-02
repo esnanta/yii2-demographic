@@ -28,9 +28,20 @@ foreach (['min_amount', 'resident_name', 'family_register_number', 'death_date',
         break;
     }
 }
-foreach ($generator->modelClass::primaryKey() as $pk) {
-    $defaultOrder[$pk] ??= 'SORT_ASC';
+$model = new $generator->modelClass();
+$modelName = StringHelper::basename($generator->modelClass);
+if ($modelName === 'FamilyMember') {
+    $defaultOrder = ['family_id' => 'SORT_ASC', 'start_date' => 'SORT_DESC'];
+} elseif ($modelName === 'ResidentDisability') {
+    $defaultOrder = ['resident_id' => 'SORT_ASC', 'disability_id' => 'SORT_ASC'];
 }
+foreach ($generator->modelClass::primaryKey() as $pk) {
+    $defaultOrder[$pk] ??= in_array($modelName, ['Marriage', 'Deceased'], true) ? 'SORT_DESC' : 'SORT_ASC';
+}
+$readOnlySearchFields = array_values(array_intersect(
+    ['marital_status', 'life_status'],
+    array_diff($generator->getColumnNames(), $model->safeAttributes())
+));
 $orderCode = implode(', ', array_map(static fn ($key, $value) => var_export($key, true) . ' => ' . $value, array_keys($defaultOrder), array_values($defaultOrder)));
 
 echo "<?php\n";
@@ -67,6 +78,14 @@ class <?php echo $searchModelClass ?> extends <?php echo isset($modelAlias) ? $m
         return Model::scenarios();
     }
 
+<?php if ($readOnlySearchFields): ?>
+    public function safeAttributes(): array
+    {
+        // Allow read-only domain status fields as filters only.
+        return array_values(array_unique(array_merge(parent::safeAttributes(), <?= var_export($readOnlySearchFields, true) ?>)));
+    }
+
+<?php endif; ?>
     /**
      * Creates data provider instance with search query applied
      *
