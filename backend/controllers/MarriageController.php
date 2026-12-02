@@ -42,9 +42,7 @@ class MarriageController extends BaseController
         $searchModel = new MarriageSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $residents = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()
-            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options = ['groom_id' => $residents, 'bride_id' => $residents];
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -85,14 +83,12 @@ class MarriageController extends BaseController
         if (
             Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->saveMarriage($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $residents = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()
-            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options = ['groom_id' => $residents, 'bride_id' => $residents];
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -121,9 +117,7 @@ class MarriageController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $residents = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()
-            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options = ['groom_id' => $residents, 'bride_id' => $residents];
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -143,10 +137,42 @@ class MarriageController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('marriage.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function saveMarriage(Marriage $model): bool
+    {
+        try {
+            if ($model->saveSafely()) {
+                return true;
+            }
+            if (!$model->hasErrors()) {
+                $model->addError('marriage_date', Yii::t('common', 'Unable to save the marriage record. Reload and try again.'));
+            }
+            return false;
+        } catch (\yii\db\Exception $exception) {
+            // Only handle transient database concurrency errors; other failures remain visible.
+            if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                throw $exception;
+            }
+            Yii::warning($exception::class . ': marriage write concurrency conflict', __METHOD__);
+            $model->addError('marriage_date', Yii::t('common', 'The record is being changed by another operation. Reload and try again.'));
+            return false;
+        }
+    }
+
+    private function referenceOptions(): array
+    {
+        $residents = \common\models\Resident::find()
+            ->select(['resident_name', 'id'])
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+
+        return ['groom_id' => $residents, 'bride_id' => $residents];
     }
 
     /**
