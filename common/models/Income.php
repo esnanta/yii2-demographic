@@ -10,6 +10,13 @@ use Yii;
  */
 class Income extends BaseIncome
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['residents'];
+    }
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [
