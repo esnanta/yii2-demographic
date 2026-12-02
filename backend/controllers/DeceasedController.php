@@ -7,6 +7,7 @@ use common\models\Deceased;
 use backend\models\search\DeceasedSearch;
 use common\base\BaseController;
 use yii\db\Exception;
+use yii\db\IntegrityException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -81,11 +82,33 @@ class DeceasedController extends BaseController
 
         $model = new Deceased();
 
-        if (
-            $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
-        ) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if ($model->loadSafely(Yii::$app->request->post())) {
+            $deleted = $model->findDeletedRecord();
+            if ($deleted !== null) {
+                $this->checkAccess('deceased.update', $deleted);
+                if ($deleted->restore()) {
+                    Yii::$app->session->setFlash('alert', [
+                        'body' => Yii::t('common', 'The previous death record has been restored. Review its original details before making corrections.'),
+                        'options' => ['class' => 'alert-success'],
+                    ]);
+                    return $this->redirect(['view', 'id' => $deleted->id]);
+                }
+                $model->addErrors($deleted->getErrors());
+                if (!$model->hasErrors()) {
+                    $model->addError('resident_id', Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+                }
+            } else {
+                try {
+                    if ($model->saveSafely()) {
+                        return $this->redirect(['view', 'id' => $model->id]);
+                    }
+                } catch (IntegrityException $exception) {
+                    if (!Deceased::find()->withDeleted()->byResident((int) $model->resident_id)->exists()) {
+                        throw $exception;
+                    }
+                    $model->addError('resident_id', Yii::t('common', 'A death record already exists for this resident.'));
+                }
+            }
         }
 
         $options = [];
