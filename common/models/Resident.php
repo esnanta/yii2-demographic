@@ -7,6 +7,7 @@ use common\helpers\LifeStatusHelper;
 use common\helpers\MaritalStatusHelper;
 use common\helpers\SexCodeHelper;
 use common\models\base\Resident as BaseResident;
+use Yii;
 use yii\db\ActiveQuery;
 
 /**
@@ -18,14 +19,21 @@ class Resident extends BaseResident
     {
         return array_merge(parent::rules(), [
             ['identity_number', 'match', 'pattern' => '/\A[0-9]{16}\z/'],
-            ['birth_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true,
-                'max' => date('Y-m-d'), 'maxString' => date('Y-m-d')],
+            ['birth_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            ['birth_date', 'validateBirthDate'],
             ['sex_code', 'in', 'range' => array_keys(SexCodeHelper::getList())],
             ['blood_type', 'in', 'range' => array_keys(BloodTypeHelper::getList())],
             ['marital_status', 'in', 'range' => array_keys(MaritalStatusHelper::getList())],
             ['life_status', 'in', 'range' => array_keys(LifeStatusHelper::getList())],
             ['life_status', 'required'],
         ]);
+    }
+
+    public function validateBirthDate(string $attribute): void
+    {
+        if ($this->birth_date !== null && $this->birth_date > date('Y-m-d')) {
+            $this->addError($attribute, Yii::t('common', 'Birth date cannot be in the future.'));
+        }
     }
 
     public function safeAttributes(): array
