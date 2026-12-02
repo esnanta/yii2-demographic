@@ -39,6 +39,10 @@ class MarriageTest extends Unit
             $this->assertFalse($invalid->validate());
             $this->assertTrue($invalid->hasErrors('divorce_date'));
 
+            $future = new Marriage($pair + ['marriage_date' => date('Y-m-d', strtotime('+1 day'))]);
+            $this->assertFalse($future->validate());
+            $this->assertTrue($future->hasErrors('marriage_date'));
+
             $proposal = new Marriage($names + ['groom_id' => $groom->id, 'proposal_date' => '2024-01-01']);
             $this->assertTrue($proposal->save());
             $this->assertFalse(Marriage::find()->byId($proposal->id)->confirmed()->exists());
@@ -50,6 +54,10 @@ class MarriageTest extends Unit
             $this->assertSame(2, (int) Marriage::find()->byResident((int) $groom->id)->confirmed('2025-02-01')->count());
             $this->assertSame(1, (int) Marriage::find()->byBride((int) $bride->id)->divorced('2025-02-01')->count());
             $this->assertFalse(Marriage::find()->byId($remarriage->id)->confirmed('2024-12-31')->exists());
+            $groom->resident_name = 'Renamed groom';
+            $this->assertTrue($groom->save());
+            $this->assertSame('Test groom', Marriage::find()->byId($history->id)->one()->groom_name);
+
             $this->assertTrue($history->softDelete());
             $this->assertFalse(Marriage::find()->byId($history->id)->exists());
             $this->assertTrue(Marriage::find()->withDeleted()->byId($history->id)->exists());
