@@ -37,9 +37,14 @@ class ResidentDisability extends BaseResidentDisability
             return false;
         }
 
-        // Restore the persisted pair, never uncommitted changes to its keys.
-        $residentId = $this->getOldAttribute('resident_id');
-        $disabilityId = $this->getOldAttribute('disability_id');
+        $this->clearErrors();
+        // Read the persisted pair, not dirty or stale attributes on this instance.
+        $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+        if ($record === null) {
+            return false;
+        }
+        $residentId = $record->resident_id;
+        $disabilityId = $record->disability_id;
         if (!Resident::find()->byId($residentId)->exists()) {
             $this->addError('resident_id', Yii::t('common', 'The resident is not active.'));
         }
@@ -47,6 +52,9 @@ class ResidentDisability extends BaseResidentDisability
             $this->addError('disability_id', Yii::t('common', 'The disability reference is not active.'));
         }
 
-        return !$this->hasErrors() && parent::restore();
+        if ($this->hasErrors() || !parent::restore()) {
+            return false;
+        }
+        return $this->refresh();
     }
 }
