@@ -27,8 +27,8 @@ use yii\bootstrap4\ActiveForm;
     <?php echo $form->field($model, 'religion_id')->dropDownList($options['religion_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'education_id')->dropDownList($options['education_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'occupation_id')->dropDownList($options['occupation_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'income_id') ?>
-    <?php echo $form->field($model, 'marital_status')->dropDownList(\common\helpers\MaritalStatusHelper::getList(), ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'income_id')->dropDownList($options['income_id'], ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'marital_status')->dropDownList(\common\helpers\MaritalStatusHelper::getList() + ['unknown' => Yii::t('common', 'Unknown')], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'life_status')->dropDownList(\common\helpers\LifeStatusHelper::getList(), ['prompt' => '']) ?>
     <?php echo $form->field($model, 'nationality_id')->dropDownList($options['nationality_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'passport_number') ?>
