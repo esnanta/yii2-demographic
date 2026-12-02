@@ -85,6 +85,7 @@ return [
     'Widowed' => 'Cerai mati',
     'Alive' => 'Hidup',
     'Deceased' => 'Meninggal',
+    'Birth date cannot be in the future.' => 'Tanggal lahir tidak boleh melebihi hari ini.',
     'Head of family' => 'Kepala keluarga',
     'Husband' => 'Suami',
     'Wife' => 'Istri',
