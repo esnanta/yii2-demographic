@@ -1,0 +1,64 @@
+<?php
+
+namespace backend\models\search;
+
+use yii\base\Model;
+use yii\data\ActiveDataProvider;
+use common\models\Income;
+
+/**
+ * IncomeSearch represents the model behind the search form about `common\models\Income`.
+ */
+class IncomeSearch extends Income
+{
+    /**
+     * @inheritdoc
+     */
+    public function rules(): array
+    {
+        return [
+            [['title'], 'string'],
+            [['description'], 'string'],
+            [['min_amount'], 'integer'],
+            [['max_amount'], 'integer'],
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function scenarios(): array
+    {
+        // bypass scenarios() implementation in the parent class
+        return Model::scenarios();
+    }
+
+    /**
+     * Creates data provider instance with search query applied
+     *
+     * @param array $params
+     *
+     * @return ActiveDataProvider
+     */
+    public function search(array $params): ActiveDataProvider
+    {
+        $query = Income::find();
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query,
+        ]);
+
+        $this->load($params);
+
+        if (!$this->validate()) {
+            $query->andWhere('0=1');
+            return $dataProvider;
+        }
+
+        $query->andFilterWhere(['like', 'title', $this->title]);
+        $query->andFilterWhere(['like', 'description', $this->description]);
+        $query->andFilterWhere(['min_amount' => $this->min_amount]);
+        $query->andFilterWhere(['max_amount' => $this->max_amount]);
+        return $dataProvider;
+    }
+}

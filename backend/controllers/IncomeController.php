@@ -1,0 +1,158 @@
+<?php
+
+namespace backend\controllers;
+
+use Yii;
+use common\models\Income;
+use backend\models\search\IncomeSearch;
+use common\base\BaseController;
+use yii\db\Exception;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
+use yii\filters\VerbFilter;
+use yii\web\Response;
+
+/**
+ * IncomeController implements the CRUD actions for the Income model.
+ */
+class IncomeController extends BaseController
+{
+
+    public function behaviors(): array
+    {
+        return [
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete' => ['post'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Lists all Income models.
+     * @return string
+     * @throws ForbiddenHttpException
+     */
+    public function actionIndex(): string
+    {
+        $this->checkAccess('income.index');
+
+        $searchModel = new IncomeSearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+
+        $options = [];
+        return $this->render('index', [
+            'options' => $options,
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+        ]);
+    }
+
+    /**
+     * Displays a single Income model.
+     * @param int $id ID
+     * @return string
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     */
+    public function actionView(int $id): string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('income.view', $model);
+
+        return $this->render('view', [
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Creates a new Income model.
+     * If creation is successful, the browser will be redirected to the 'view' page.
+     * @return string|Response
+     * @throws ForbiddenHttpException
+     * @throws Exception
+     */
+    public function actionCreate(): Response|string
+    {
+        $this->checkAccess('income.create');
+
+        $model = new Income();
+
+        if (
+            $model->loadSafely(Yii::$app->request->post()) &&
+            $model->saveSafely()
+        ) {
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        $options = [];
+        return $this->render('create', [
+            'options' => $options,
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Updates an existing Income model.
+     * If update is successful, the browser will be redirected to the 'view' page.
+     * @param int $id ID
+     * @return Response|string
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     * @throws Exception
+     */
+    public function actionUpdate(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('income.update', $model);
+
+        if (
+            $model->loadSafely(Yii::$app->request->post()) &&
+            $model->saveSafely()
+        ) {
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        $options = [];
+        return $this->render('update', [
+            'options' => $options,
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Deletes an existing Income model.
+     * If deletion is successful, the browser will be redirected to the 'index' page.
+     * @param int $id ID
+     * @return Response
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     */
+    public function actionDelete(int $id): Response
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('income.delete', $model);
+        if (!$model->deleteSafely()) {
+            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+        }
+
+        return $this->redirect(['index']);
+    }
+
+    /**
+     * Finds the Income model based on its primary key value.
+     * If the model is not found, a 404 HTTP exception will be thrown.
+     * @param int $id ID
+     * @return Income the loaded model
+     * @throws NotFoundHttpException if the model cannot be found
+     */
+    protected function findModel(int $id): Income    {
+        if (($model = Income::findOne($id)) !== null) {
+            return $model;
+        }
+
+        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+    }
+}
