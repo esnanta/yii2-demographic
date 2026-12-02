@@ -17,17 +17,17 @@ class FamilySearch extends Family
     public function rules(): array
     {
         return [
-            [['head_id'], 'integer'],
+            [['head_id'], 'integer', 'min' => 1],
             [['family_register_number'], 'string'],
             [['address'], 'string'],
             [['rt'], 'string'],
             [['rw'], 'string'],
-            [['province_id'], 'integer'],
-            [['regency_id'], 'integer'],
-            [['district_id'], 'integer'],
-            [['village_id'], 'integer'],
+            [['province_id'], 'integer', 'min' => 1],
+            [['regency_id'], 'integer', 'min' => 1],
+            [['district_id'], 'integer', 'min' => 1],
+            [['village_id'], 'integer', 'min' => 1],
             [['postal_code'], 'string'],
-            [['issued_date'], 'string'],
+            [['issued_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['notes'], 'string'],
         ];
     }
@@ -60,6 +60,8 @@ class FamilySearch extends Family
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['family_register_number' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);
