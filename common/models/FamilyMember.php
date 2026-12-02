@@ -81,6 +81,9 @@ class FamilyMember extends BaseFamilyMember
     /** @internal Used only by the transactional header synchronizer. */
     public function insertForHeadSynchronization(): bool
     {
+        if (!$this->getIsNewRecord() || !static::getDb()->getTransaction()?->getIsActive()) {
+            throw new \LogicException('Head synchronization requires a new record and an active transaction.');
+        }
         return parent::insert(false);
     }
 }
