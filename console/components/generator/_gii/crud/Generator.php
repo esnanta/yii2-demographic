@@ -42,6 +42,7 @@ class Generator extends NativeGenerator
         'village_id' => ['Village', 'village', 'title'],
         'family_id' => ['Family', 'family', 'family_register_number'],
         'resident_id' => ['Resident', 'resident', 'resident_name'],
+        'disability_id' => ['Disability', 'disability', 'title'],
         'head_id' => ['Resident', 'head', 'resident_name'],
     ];
 
