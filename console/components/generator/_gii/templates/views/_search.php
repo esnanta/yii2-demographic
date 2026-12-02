@@ -29,15 +29,18 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
+    <?php echo "<?php echo " ?>$form->errorSummary($model) ?>
+    <div class="row">
 <?php
 foreach ($generator->getColumnNames() as $attribute) {
-    echo "    <?php echo " . $generator->generateActiveSearchField($attribute) . " ?>\n";
+    echo "        <div class=\"col-12 col-md-6 col-xl-4\"><?php echo " . $generator->generateActiveSearchField($attribute) . " ?></div>\n";
 }
 ?>
 
+    </div>
     <div class="form-group">
         <?php echo "<?php echo " ?>Html::submitButton(<?php echo $generator->generateString('Search') ?>, ['class' => 'btn btn-primary']) ?>
-        <?php echo "<?php echo " ?>Html::resetButton(<?php echo $generator->generateString('Reset') ?>, ['class' => 'btn btn-secondary']) ?>
+        <?php echo "<?php echo " ?>Html::a(<?php echo $generator->generateString('Reset') ?>, ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php echo "<?php " ?>ActiveForm::end(); ?>
