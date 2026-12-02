@@ -115,6 +115,7 @@ return [
     'AB-' => 'AB-',
     'O+' => 'O+',
     'O-' => 'O-',
+    'This master record is still in use and cannot be deleted.' => 'Data master ini masih digunakan dan tidak dapat dihapus.',
     'At least one marriage party must be a registered resident.' => 'Minimal satu pasangan harus merupakan penduduk terdaftar.',
     'Marriage parties must be different residents.' => 'Kedua pasangan harus merupakan penduduk yang berbeda.',
     'Legal marriage date cannot be in the future.' => 'Tanggal pernikahan resmi tidak boleh melebihi hari ini.',
