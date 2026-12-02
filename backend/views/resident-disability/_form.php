@@ -20,6 +20,9 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'disability_id')->dropDownList($options['disability_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
+                <?php if ($model->isNewRecord): ?>
+                    <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'A previously deleted pair will be restored with its original notes.')) ?></p>
+                <?php endif; ?>
                 
             </div>
             <div class="card-footer">
