@@ -100,13 +100,15 @@ $this->params['breadcrumbs'][] = $this->title;
 ],
                     [
     'attribute' => 'income_id',
+    'value' => static fn ($model) => $model->income?->title,
+    'filter' => $options['income_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
                     [
     'attribute' => 'marital_status',
     'value' => static fn ($model) => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int) $model->marital_status),
-    'filter' => \common\helpers\MaritalStatusHelper::getList(),
+    'filter' => \common\helpers\MaritalStatusHelper::getList() + ['unknown' => Yii::t('common', 'Unknown')],
     'options' => ['style' => 'width: 25%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
