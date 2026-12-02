@@ -42,7 +42,9 @@ class MarriageController extends BaseController
         $searchModel = new MarriageSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
+        $residents = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = ['groom_id' => $residents, 'bride_id' => $residents];
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -87,7 +89,9 @@ class MarriageController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
+        $residents = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = ['groom_id' => $residents, 'bride_id' => $residents];
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -115,7 +119,9 @@ class MarriageController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
+        $residents = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = ['groom_id' => $residents, 'bride_id' => $residents];
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
