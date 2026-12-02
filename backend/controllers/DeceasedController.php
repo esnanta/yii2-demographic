@@ -82,7 +82,7 @@ class DeceasedController extends BaseController
 
         $model = new Deceased();
 
-        if ($model->loadSafely(Yii::$app->request->post())) {
+        if (Yii::$app->request->isPost && $model->loadSafely(Yii::$app->request->post())) {
             $deleted = $model->findDeletedRecord();
             if ($deleted !== null) {
                 $this->checkAccess('deceased.update', $deleted);
@@ -134,6 +134,7 @@ class DeceasedController extends BaseController
         $this->checkAccess('deceased.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

@@ -162,6 +162,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = new <?php echo $modelClass ?>();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -190,6 +191,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $this->checkAccess('<?php echo $permissionPrefix ?>.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

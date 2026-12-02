@@ -83,6 +83,7 @@ class MarriageController extends BaseController
         $model = new Marriage();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -113,6 +114,7 @@ class MarriageController extends BaseController
         $this->checkAccess('marriage.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
