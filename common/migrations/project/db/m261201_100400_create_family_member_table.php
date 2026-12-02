@@ -21,6 +21,7 @@ class m261201_100400_create_family_member_table extends Migration
             'family_relationship' => $this->smallInteger()->null(),
             'start_date' => $this->date()->null(),
             'end_date' => $this->date()->null(),
+            'notes' => $this->text()->null(),
             'created_at' => $this->dateTime()->notNull(),
             'created_by' => $this->integer()->null(),
             'updated_at' => $this->dateTime()->null(),
