@@ -54,6 +54,10 @@ class Deceased extends BaseDeceased
 
     public function restore(): bool
     {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+        $this->clearErrors();
         return ResidentStatusSynchronizer::mutate($this, fn () => $this->restoreValidated());
     }
 
@@ -73,7 +77,16 @@ class Deceased extends BaseDeceased
             return false;
         }
 
-        return parent::restore();
+        if (!parent::restore()) {
+            return false;
+        }
+        // Discard unsaved edits after restoration of the persisted record.
+        $this->setAttributes($record->getAttributes(), false);
+        foreach (['is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by'] as $attribute) {
+            $this->setAttribute($attribute, $this->getOldAttribute($attribute));
+        }
+        $this->setOldAttributes($this->getAttributes());
+        return true;
     }
 
     public function insert($runValidation = true, $attributes = null)
