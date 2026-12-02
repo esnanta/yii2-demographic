@@ -40,8 +40,9 @@ class Generator extends NativeGenerator
         'regency_id' => ['Regency', 'regency', 'title'],
         'district_id' => ['District', 'district', 'title'],
         'village_id' => ['Village', 'village', 'title'],
-        'family_id' => ['Family', 'family', 'family_card_number'],
+        'family_id' => ['Family', 'family', 'family_register_number'],
         'resident_id' => ['Resident', 'resident', 'resident_name'],
+        'head_id' => ['Resident', 'head', 'resident_name'],
     ];
 
     public function getColumnNames()
@@ -74,7 +75,7 @@ class Generator extends NativeGenerator
 
     public function getNameAttribute()
     {
-        foreach (['title', 'resident_name', 'family_card_number'] as $name) {
+        foreach (['title', 'resident_name', 'family_register_number'] as $name) {
             if (in_array($name, $this->getColumnNames(), true)) {
                 return $name;
             }
