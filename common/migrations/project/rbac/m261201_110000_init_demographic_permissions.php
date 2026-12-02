@@ -12,7 +12,7 @@ class m261201_110000_init_demographic_permissions extends Migration
     ];
 
     private const TRANSACTION_MODULES = [
-        'resident', 'family', 'familyMember', 'familyCard',
+        'resident', 'family', 'familyMember',
         'residentDisability', 'marriage', 'deceased',
     ];
 
