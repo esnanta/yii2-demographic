@@ -9,4 +9,11 @@ use common\models\base\Religion as BaseReligion;
  */
 class Religion extends BaseReligion
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['residents'];
+    }
+
 }
