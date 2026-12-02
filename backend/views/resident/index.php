@@ -112,6 +112,8 @@ $this->params['breadcrumbs'][] = $this->title;
 ],
                     [
     'attribute' => 'life_status',
+    'value' => static fn ($model) => \common\helpers\LifeStatusHelper::getLabel((int) $model->life_status),
+    'filter' => \common\helpers\LifeStatusHelper::getList(),
     'options' => ['style' => 'width: 25%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
