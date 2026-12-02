@@ -53,7 +53,7 @@ $buildGridColumn = static function (string $name, string $format = 'text') use (
     }
 
     if ($width !== null) {
-        $result .= "    'options' => ['style' => 'width: {$width}%'],\n";
+        $result .= "    'options' => ['style' => 'min-width: {$width}ch'],\n";
     }
 
     $result .= "    'contentOptions' => ['style' => '{$contentStyle}'],\n";
@@ -94,19 +94,19 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <?php if ($generator->indexWidgetType === 'grid') : ?>
         <?php echo "<?php echo " ?>GridView::widget([
-                'layout' => "{items}\n{pager}",
+                'layout' => "{items}\n<div class=\"p-2\">{pager}</div>",
                 'options' => [
                     'class' => ['gridview', 'table-responsive'],
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: fixed;',
+                    'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
                 <?php echo !empty($generator->searchModelClass) ? "'filterModel' => \$searchModel,\n                'columns' => [\n" : "'columns' => [\n"; ?>
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 5%'],
+                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
 
