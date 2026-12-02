@@ -22,7 +22,7 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->field($model, 'issued_date')->input('date') ?>
                 <?php echo $form->field($model, 'document_path')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
-
+                
             </div>
             <div class="card-footer">
                 <?php echo Html::submitButton($model->isNewRecord ? Yii::t('backend', 'Create') : Yii::t('backend', 'Update'), ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
