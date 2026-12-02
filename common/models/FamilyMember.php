@@ -46,6 +46,53 @@ class FamilyMember extends BaseFamilyMember
         }
     }
 
+    /** Close an ordinary membership and create its successor atomically. */
+    public function transferTo(int $familyId, string $date, ?int $relationship = null): bool
+    {
+        if ($this->getIsNewRecord() || $familyId < 1
+            || $relationship === FamilyRelationshipHelper::HEAD) {
+            return false;
+        }
+
+        $transaction = static::getDb()->beginTransaction();
+        try {
+            $db = static::getDb();
+            $command = static::find()->byId($this->getOldPrimaryKey())->createCommand($db);
+            $row = $db->createCommand($command->getRawSql() . ' FOR UPDATE')->queryOne();
+            if (!$row || (int) $row['family_id'] === $familyId || $row['end_date'] !== null
+                || (int) $row['family_relationship'] === FamilyRelationshipHelper::HEAD
+                || ($row['start_date'] !== null && $row['start_date'] >= $date)) {
+                $this->addError('family_id', Yii::t('common', 'Only an open ordinary membership can be transferred to another family.'));
+                $transaction->rollBack();
+                return false;
+            }
+
+            $source = static::find()->byId($row['id'])->one();
+            $source->end_date = $date;
+            $target = new self([
+                'family_id' => $familyId,
+                'resident_id' => $row['resident_id'],
+                'family_relationship' => $relationship,
+                'start_date' => $date,
+                'notes' => $row['notes'],
+            ]);
+            if (!$source->save() || !$target->save()) {
+                $this->addErrors($source->getErrors());
+                $this->addErrors($target->getErrors());
+                $transaction->rollBack();
+                return false;
+            }
+            $transaction->commit();
+            $this->refresh();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($transaction->getIsActive()) {
+                $transaction->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
     public function insert($runValidation = true, $attributes = null)
     {
         return FamilyMembershipSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
