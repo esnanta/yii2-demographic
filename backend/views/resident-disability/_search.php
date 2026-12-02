@@ -19,7 +19,7 @@ use yii\bootstrap4\ActiveForm;
     ]); ?>
 
     <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'disability_id') ?>
+    <?php echo $form->field($model, 'disability_id')->dropDownList($options['disability_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'notes') ?>
 
     <div class="form-group">
