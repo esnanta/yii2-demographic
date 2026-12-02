@@ -28,6 +28,7 @@ use yii\bootstrap4\ActiveForm;
     <?php echo $form->field($model, 'village_id')->dropDownList($options['village_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'postal_code') ?>
     <?php echo $form->field($model, 'issued_date') ?>
+    <?php echo $form->field($model, 'notes') ?>
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>

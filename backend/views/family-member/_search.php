@@ -23,6 +23,7 @@ use yii\bootstrap4\ActiveForm;
     <?php echo $form->field($model, 'family_relationship')->dropDownList(\common\helpers\FamilyRelationshipHelper::getList(), ['prompt' => '']) ?>
     <?php echo $form->field($model, 'start_date') ?>
     <?php echo $form->field($model, 'end_date') ?>
+    <?php echo $form->field($model, 'notes') ?>
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>

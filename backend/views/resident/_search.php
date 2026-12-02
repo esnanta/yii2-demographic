@@ -27,13 +27,15 @@ use yii\bootstrap4\ActiveForm;
     <?php echo $form->field($model, 'religion_id')->dropDownList($options['religion_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'education_id')->dropDownList($options['education_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'occupation_id')->dropDownList($options['occupation_id'], ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'income_id') ?>
     <?php echo $form->field($model, 'marital_status')->dropDownList(\common\helpers\MaritalStatusHelper::getList(), ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'marriage_date') ?>
+    <?php echo $form->field($model, 'life_status') ?>
     <?php echo $form->field($model, 'nationality_id')->dropDownList($options['nationality_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'passport_number') ?>
     <?php echo $form->field($model, 'stay_permit_number') ?>
     <?php echo $form->field($model, 'father_name') ?>
     <?php echo $form->field($model, 'mother_name') ?>
+    <?php echo $form->field($model, 'notes') ?>
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>
