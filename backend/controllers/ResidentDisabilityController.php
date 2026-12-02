@@ -43,9 +43,7 @@ class ResidentDisabilityController extends BaseController
         $searchModel = new ResidentDisabilitySearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options['disability_id'] = \yii\helpers\ArrayHelper::map(\common\models\Disability::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -102,24 +100,13 @@ class ResidentDisabilityController extends BaseController
                     $model->addError('disability_id', Yii::t('common', 'Unable to restore the record. Reload and try again.'));
                 }
             } else {
-                try {
-                    if ($model->saveSafely()) {
-                        return $this->redirect(['view', 'id' => $model->id]);
-                    }
-                } catch (IntegrityException $exception) {
-                    if (!ResidentDisability::find()->withDeleted()
-                        ->byResident((int) $model->resident_id)
-                        ->byDisability((int) $model->disability_id)->exists()) {
-                        throw $exception;
-                    }
-                    $model->addError('disability_id', Yii::t('common', 'The disability record already exists. Reload and try again.'));
+                if ($this->savePair($model)) {
+                    return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
         }
 
-        $options = [];
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options['disability_id'] = \yii\helpers\ArrayHelper::map(\common\models\Disability::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -143,14 +130,12 @@ class ResidentDisabilityController extends BaseController
         if (
             Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->savePair($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
-        $options['disability_id'] = \yii\helpers\ArrayHelper::map(\common\models\Disability::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -170,10 +155,46 @@ class ResidentDisabilityController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('residentDisability.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function savePair(ResidentDisability $model): bool
+    {
+        try {
+            return $model->saveSafely();
+        } catch (IntegrityException $exception) {
+            // Only convert a confirmed collision with another pair into a form error.
+            if ((int) ($exception->errorInfo[1] ?? 0) !== 1062) {
+                throw $exception;
+            }
+            $query = ResidentDisability::find()->withDeleted()
+                ->byResident((int) $model->resident_id)
+                ->byDisability((int) $model->disability_id);
+            if (!$model->getIsNewRecord()) {
+                $query->andWhere(['<>', 'id', $model->getOldPrimaryKey()]);
+            }
+            if (!$query->exists()) {
+                throw $exception;
+            }
+            $model->addError('disability_id', Yii::t('common', 'The disability record already exists. Reload and try again.'));
+            return false;
+        }
+    }
+
+    private function referenceOptions(): array
+    {
+        return [
+            'resident_id' => \common\models\Resident::find()
+                ->select(['resident_name', 'id'])->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
+                ->indexBy('id')->column(),
+            'disability_id' => \common\models\Disability::find()
+                ->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
+                ->indexBy('id')->column(),
+        ];
     }
 
     /**
