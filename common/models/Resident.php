@@ -16,12 +16,32 @@ use yii\db\ActiveQuery;
  */
 class Resident extends BaseResident
 {
+    public function softDelete(): bool
+    {
+        if ($this->getIsNewRecord() || (bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+        $id = $this->getOldPrimaryKey();
+        $record = static::find()->byId($id)->one();
+        if ($record === null) {
+            return false;
+        }
+        foreach (['headedFamilies', 'familyMembers', 'residentDisabilities', 'marriagesAsBride', 'marriagesAsGroom', 'deceased'] as $relation) {
+            if ($record->getRelation($relation)->exists()) {
+                $this->addError('resident_name', Yii::t('common', 'This resident is still referenced by active records and cannot be deleted.'));
+                return false;
+            }
+        }
+        return parent::softDelete();
+    }
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [
             ['identity_number', 'match', 'pattern' => '/\A[0-9]{16}\z/'],
             ['birth_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             ['birth_date', 'validateBirthDate'],
+            [['religion_id', 'education_id', 'occupation_id', 'income_id', 'nationality_id'], 'integer', 'min' => 1],
             ['sex_code', 'in', 'range' => array_keys(SexCodeHelper::getList())],
             ['blood_type', 'in', 'range' => array_keys(BloodTypeHelper::getList())],
             ['marital_status', 'in', 'range' => array_keys(MaritalStatusHelper::getList())],
@@ -34,6 +54,12 @@ class Resident extends BaseResident
     {
         if ($this->birth_date !== null && $this->birth_date > date('Y-m-d')) {
             $this->addError($attribute, Yii::t('common', 'Birth date cannot be in the future.'));
+        }
+        if (!$this->getIsNewRecord() && $this->birth_date !== null && !$this->hasErrors($attribute)) {
+            $death = Deceased::find()->byResident((int) $this->getOldPrimaryKey())->one();
+            if ($death !== null && $this->birth_date > $death->death_date) {
+                $this->addError($attribute, Yii::t('common', 'Birth date cannot be after death date.'));
+            }
         }
     }
 
