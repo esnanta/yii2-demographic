@@ -19,7 +19,7 @@ class VillageSearch extends Village
         return [
             [['title'], 'string'],
             [['description'], 'string'],
-            [['district_id'], 'integer'],
+            [['district_id'], 'integer', 'min' => 1],
         ];
     }
 
@@ -47,6 +47,8 @@ class VillageSearch extends Village
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['title' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);
