@@ -17,8 +17,8 @@ class ResidentDisabilitySearch extends ResidentDisability
     public function rules(): array
     {
         return [
-            [['resident_id'], 'integer'],
-            [['disability_id'], 'integer'],
+            [['resident_id'], 'integer', 'min' => 1],
+            [['disability_id'], 'integer', 'min' => 1],
             [['notes'], 'string'],
         ];
     }
@@ -41,13 +41,12 @@ class ResidentDisabilitySearch extends ResidentDisability
      */
     public function search(array $params): ActiveDataProvider
     {
-        $query = ResidentDisability::find()->with(array (
-  0 => 'resident',
-  1 => 'disability',
-));
+        $query = ResidentDisability::find()->with(['resident', 'disability']);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['resident_id' => SORT_ASC, 'disability_id' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);
