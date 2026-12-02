@@ -82,6 +82,7 @@ class DistrictController extends BaseController
         $model = new District();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -111,6 +112,7 @@ class DistrictController extends BaseController
         $this->checkAccess('district.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

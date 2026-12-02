@@ -82,6 +82,7 @@ class RegencyController extends BaseController
         $model = new Regency();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -111,6 +112,7 @@ class RegencyController extends BaseController
         $this->checkAccess('regency.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

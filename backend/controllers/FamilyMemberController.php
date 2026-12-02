@@ -83,6 +83,7 @@ class FamilyMemberController extends BaseController
         $model = new FamilyMember();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -113,6 +114,7 @@ class FamilyMemberController extends BaseController
         $this->checkAccess('familyMember.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

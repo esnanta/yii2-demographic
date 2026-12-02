@@ -82,6 +82,7 @@ class VillageController extends BaseController
         $model = new Village();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -111,6 +112,7 @@ class VillageController extends BaseController
         $this->checkAccess('village.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

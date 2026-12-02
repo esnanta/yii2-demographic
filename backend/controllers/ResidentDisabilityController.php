@@ -83,7 +83,7 @@ class ResidentDisabilityController extends BaseController
 
         $model = new ResidentDisability();
 
-        if ($model->loadSafely(Yii::$app->request->post())) {
+        if (Yii::$app->request->isPost && $model->loadSafely(Yii::$app->request->post())) {
             $deleted = $model->findDeletedPair();
             if ($deleted !== null) {
                 // Restoring an existing record also requires update permission.
@@ -141,6 +141,7 @@ class ResidentDisabilityController extends BaseController
         $this->checkAccess('residentDisability.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {

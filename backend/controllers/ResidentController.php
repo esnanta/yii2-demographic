@@ -85,6 +85,7 @@ class ResidentController extends BaseController
         $model = new Resident();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -117,6 +118,7 @@ class ResidentController extends BaseController
         $this->checkAccess('resident.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
