@@ -28,7 +28,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
-                    ['attribute' => 'family_id', 'value' => $model->family?->family_card_number],
+                    ['attribute' => 'family_id', 'value' => $model->family?->family_register_number],
                     ['attribute' => 'resident_id', 'value' => $model->resident?->resident_name],
                     ['attribute' => 'family_relationship', 'value' => $model->family_relationship === null ? null : \common\helpers\FamilyRelationshipHelper::getLabel((int) $model->family_relationship)],
                     'start_date',
