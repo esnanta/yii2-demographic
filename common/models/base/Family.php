@@ -22,6 +22,7 @@ use yii\db\ActiveQuery;
  * @property int|null $village_id
  * @property string|null $postal_code
  * @property string|null $issued_date
+ * @property string|null $notes
  * @property string $created_at
  * @property int|null $created_by
  * @property string|null $updated_at
@@ -50,8 +51,8 @@ class Family extends BaseActiveRecord
     public function rules(): array
     {
         return [
-            [['family_card_number', 'address', 'rt', 'rw', 'province_id', 'regency_id', 'district_id', 'village_id', 'postal_code', 'issued_date'], 'default', 'value' => null],
-            [['address'], 'string'],
+            [['family_card_number', 'address', 'rt', 'rw', 'province_id', 'regency_id', 'district_id', 'village_id', 'postal_code', 'issued_date', 'notes'], 'default', 'value' => null],
+            [['address', 'notes'], 'string'],
             [['province_id', 'regency_id', 'district_id', 'village_id'], 'integer'],
             [['issued_date'], 'safe'],
             [['family_card_number'], 'string', 'max' => 16],
@@ -79,6 +80,7 @@ class Family extends BaseActiveRecord
             'village_id' => Yii::t('common', 'Village ID'),
             'postal_code' => Yii::t('common', 'Postal Code'),
             'issued_date' => Yii::t('common', 'Issued Date'),
+            'notes' => Yii::t('common', 'Notes'),
             'created_at' => Yii::t('common', 'Created At'),
             'created_by' => Yii::t('common', 'Created By'),
             'updated_at' => Yii::t('common', 'Updated At'),

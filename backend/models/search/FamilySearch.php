@@ -27,6 +27,7 @@ class FamilySearch extends Family
             [['village_id'], 'integer'],
             [['postal_code'], 'string'],
             [['issued_date'], 'string'],
+            [['notes'], 'string'],
         ];
     }
 
@@ -76,6 +77,7 @@ class FamilySearch extends Family
         $query->andFilterWhere(['village_id' => $this->village_id]);
         $query->andFilterWhere(['like', 'postal_code', $this->postal_code]);
         $query->andFilterWhere(['issued_date' => $this->issued_date]);
+        $query->andFilterWhere(['like', 'notes', $this->notes]);
         return $dataProvider;
     }
 }

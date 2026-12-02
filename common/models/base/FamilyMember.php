@@ -17,6 +17,7 @@ use yii\db\ActiveQuery;
  * @property int|null $family_relationship
  * @property string|null $start_date
  * @property string|null $end_date
+ * @property string|null $notes
  * @property string $created_at
  * @property int|null $created_by
  * @property string|null $updated_at
@@ -41,10 +42,11 @@ class FamilyMember extends BaseActiveRecord
     public function rules(): array
     {
         return [
-            [['family_relationship', 'start_date', 'end_date'], 'default', 'value' => null],
+            [['family_relationship', 'start_date', 'end_date', 'notes'], 'default', 'value' => null],
             [['family_id', 'resident_id'], 'required'],
             [['family_id', 'resident_id', 'family_relationship'], 'integer'],
             [['start_date', 'end_date'], 'safe'],
+            [['notes'], 'string'],
             [['family_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Family::class, 'targetAttribute' => ['family_id' => 'id']],
             [['resident_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Resident::class, 'targetAttribute' => ['resident_id' => 'id']],
         ];
@@ -59,6 +61,7 @@ class FamilyMember extends BaseActiveRecord
             'family_relationship' => Yii::t('common', 'Family Relationship'),
             'start_date' => Yii::t('common', 'Start Date'),
             'end_date' => Yii::t('common', 'End Date'),
+            'notes' => Yii::t('common', 'Notes'),
             'created_at' => Yii::t('common', 'Created At'),
             'created_by' => Yii::t('common', 'Created By'),
             'updated_at' => Yii::t('common', 'Updated At'),

@@ -23,6 +23,7 @@ class FamilyMemberSearch extends FamilyMember
             [['family_relationship'], 'in', 'range' => array_keys(\common\helpers\FamilyRelationshipHelper::getList())],
             [['start_date'], 'string'],
             [['end_date'], 'string'],
+            [['notes'], 'string'],
         ];
     }
 
@@ -65,6 +66,7 @@ class FamilyMemberSearch extends FamilyMember
         $query->andFilterWhere(['family_relationship' => $this->family_relationship]);
         $query->andFilterWhere(['start_date' => $this->start_date]);
         $query->andFilterWhere(['end_date' => $this->end_date]);
+        $query->andFilterWhere(['like', 'notes', $this->notes]);
         return $dataProvider;
     }
 }
