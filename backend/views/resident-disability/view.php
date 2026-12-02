@@ -29,7 +29,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'model' => $model,
                 'attributes' => [
                     ['attribute' => 'resident_id', 'value' => $model->resident?->resident_name],
-                    'disability_id',
+                    ['attribute' => 'disability_id', 'value' => $model->disability?->title],
                     'notes:ntext',
                     
                 ],
