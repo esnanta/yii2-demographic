@@ -15,9 +15,9 @@ use yii\gii\generators\model\Generator as NativeGenerator;
 class Generator extends NativeGenerator
 {
     private const TABLES = [
-        'religion', 'education', 'occupation', 'nationality',
+        'religion', 'education', 'occupation', 'nationality', 'income', 'disability',
         'province', 'regency', 'district', 'village',
-        'resident', 'family', 'family_member', 'family_card',
+        'resident', 'family', 'family_member', 'family_card', 'resident_disability', 'marriage', 'deceased',
     ];
 
     private const INTERNAL = [
