@@ -174,6 +174,9 @@ final class FamilyMembershipSynchronizer
     {
         $audit = ['updated_at' => gmdate('Y-m-d H:i:s'), 'updated_by' => \common\behaviors\AuditBehavior::currentActorId()];
         if ($row['start_date'] === $today) {
+            if (($row['family_relationship'] === null ? null : (int) $row['family_relationship']) === $role) {
+                return true;
+            }
             return FamilyMember::updateAll(['family_relationship' => $role] + $audit, ['id' => $row['id']]) === 1;
         }
         if (FamilyMember::updateAll(['end_date' => $today] + $audit, ['id' => $row['id']]) !== 1) {
@@ -188,7 +191,8 @@ final class FamilyMembershipSynchronizer
             'family_id' => $family, 'resident_id' => $resident,
             'family_relationship' => $role, 'start_date' => $start, 'notes' => $notes,
         ]);
-        return $member->insertForHeadSynchronization();
+        // Validate the internally generated row, then use the same audit behaviors.
+        return $member->validate() && $member->insertForHeadSynchronization();
     }
 
     private static function checkMember(FamilyMember $record, ?array $before, array $after): bool
