@@ -45,6 +45,8 @@ $this->params['breadcrumbs'][] = $this->title;
 
                     [
     'attribute' => 'head_id',
+    'value' => static fn ($model) => $model->head?->resident_name,
+    'filter' => $options['head_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],

@@ -43,6 +43,7 @@ class FamilyController extends BaseController
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         $options = [];
+        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
         $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
         $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
         $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
@@ -92,6 +93,7 @@ class FamilyController extends BaseController
         }
 
         $options = [];
+        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
         $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
         $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
         $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
@@ -124,6 +126,7 @@ class FamilyController extends BaseController
         }
 
         $options = [];
+        $options['head_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
         $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
         $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
         $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');

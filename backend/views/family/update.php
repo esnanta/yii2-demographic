@@ -8,9 +8,9 @@
 
 $this->title = Yii::t('backend', 'Update {modelClass}: ', [
     'modelClass' => 'Family',
-]) . ' ' . $model->id;
+]) . ' ' . $model->family_register_number;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Families'), 'url' => ['index']];
-$this->params['breadcrumbs'][] = ['label' => $model->id, 'url' => ['view', 'id' => $model->id]];
+$this->params['breadcrumbs'][] = ['label' => $model->family_register_number, 'url' => ['view', 'id' => $model->id]];
 $this->params['breadcrumbs'][] = Yii::t('backend', 'Update');
 ?>
 <div class="family-update">

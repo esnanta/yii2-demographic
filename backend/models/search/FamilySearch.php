@@ -51,10 +51,11 @@ class FamilySearch extends Family
     public function search(array $params): ActiveDataProvider
     {
         $query = Family::find()->with(array (
-  0 => 'province',
-  1 => 'regency',
-  2 => 'district',
-  3 => 'village',
+  0 => 'head',
+  1 => 'province',
+  2 => 'regency',
+  3 => 'district',
+  4 => 'village',
 ));
 
         $dataProvider = new ActiveDataProvider([
