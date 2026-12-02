@@ -43,8 +43,7 @@ class DeceasedController extends BaseController
         $searchModel = new DeceasedSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -86,7 +85,7 @@ class DeceasedController extends BaseController
             $deleted = $model->findDeletedRecord();
             if ($deleted !== null) {
                 $this->checkAccess('deceased.update', $deleted);
-                if ($deleted->restore()) {
+                if ($this->persistDeath($deleted, true)) {
                     Yii::$app->session->setFlash('alert', [
                         'body' => Yii::t('common', 'The previous death record has been restored. Review its original details before making corrections.'),
                         'options' => ['class' => 'alert-success'],
@@ -98,21 +97,13 @@ class DeceasedController extends BaseController
                     $model->addError('resident_id', Yii::t('common', 'Unable to restore the record. Reload and try again.'));
                 }
             } else {
-                try {
-                    if ($model->saveSafely()) {
-                        return $this->redirect(['view', 'id' => $model->id]);
-                    }
-                } catch (IntegrityException $exception) {
-                    if (!Deceased::find()->withDeleted()->byResident((int) $model->resident_id)->exists()) {
-                        throw $exception;
-                    }
-                    $model->addError('resident_id', Yii::t('common', 'A death record already exists for this resident.'));
+                if ($this->persistDeath($model)) {
+                    return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
         }
 
-        $options = [];
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -136,13 +127,12 @@ class DeceasedController extends BaseController
         if (
             Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->persistDeath($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -162,10 +152,52 @@ class DeceasedController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('deceased.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function persistDeath(Deceased $model, bool $restore = false): bool
+    {
+        try {
+            if ($restore ? $model->restore() : $model->saveSafely()) {
+                return true;
+            }
+            if (!$model->hasErrors()) {
+                $model->addError('resident_id', Yii::t('common', $restore
+                    ? 'Unable to restore the record. Reload and try again.'
+                    : 'Unable to save the death record. Reload and try again.'));
+            }
+            return false;
+        } catch (Exception $exception) {
+            $code = (int) ($exception->errorInfo[1] ?? 0);
+            if (in_array($code, [1205, 1213], true)) {
+                Yii::warning($exception::class . ': death record concurrency conflict', __METHOD__);
+                $model->addError('resident_id', Yii::t('common', 'The record is being changed by another operation. Reload and try again.'));
+                return false;
+            }
+            if (!$restore && $exception instanceof IntegrityException && $code === 1062) {
+                $query = Deceased::find()->withDeleted()->byResident((int) $model->resident_id);
+                if (!$model->getIsNewRecord()) {
+                    $query->andWhere(['<>', 'id', $model->getOldPrimaryKey()]);
+                }
+                if ($query->exists()) {
+                    $model->addError('resident_id', Yii::t('common', 'A death record already exists for this resident.'));
+                    return false;
+                }
+            }
+            throw $exception;
+        }
+    }
+
+    private function referenceOptions(): array
+    {
+        return ['resident_id' => \common\models\Resident::find()
+            ->select(['resident_name', 'id'])
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column()];
     }
 
     /**
