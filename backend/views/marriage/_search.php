@@ -18,6 +18,8 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
+    <?php echo $form->field($model, 'recordStage')->label(Yii::t('common', 'Recorded event'))->dropDownList(\backend\models\search\MarriageSearch::recordStages(), ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'partyType')->label(Yii::t('common', 'Party type'))->dropDownList(\backend\models\search\MarriageSearch::partyTypes(), ['prompt' => '']) ?>
     <?php echo $form->field($model, 'groom_id')->dropDownList($options['groom_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'bride_id')->dropDownList($options['bride_id'], ['prompt' => '']) ?>
     <?php echo $form->field($model, 'groom_name') ?>
