@@ -37,7 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['attribute' => 'religion_id', 'value' => $model->religion?->title],
                     ['attribute' => 'education_id', 'value' => $model->education?->title],
                     ['attribute' => 'occupation_id', 'value' => $model->occupation?->title],
-                    'income_id',
+                    ['attribute' => 'income_id', 'value' => $model->income?->title],
                     ['attribute' => 'marital_status', 'value' => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int) $model->marital_status)],
                     ['attribute' => 'life_status', 'value' => \common\helpers\LifeStatusHelper::getLabel((int) $model->life_status)],
                     ['attribute' => 'nationality_id', 'value' => $model->nationality?->title],
