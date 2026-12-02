@@ -20,6 +20,18 @@ $labels = $generator->generateSearchLabels();
 $searchAttributes = $generator->getSearchAttributes();
 $searchConditions = $generator->generateSearchConditions();
 $relations = $generator->getReferenceRelations();
+$defaultOrder = [];
+$columns = $generator->getTableSchema()->columns;
+foreach (['min_amount', 'resident_name', 'family_register_number', 'death_date', 'marriage_date', 'title'] as $attribute) {
+    if (isset($columns[$attribute])) {
+        $defaultOrder[$attribute] = in_array($attribute, ['death_date', 'marriage_date'], true) ? 'SORT_DESC' : 'SORT_ASC';
+        break;
+    }
+}
+foreach ($generator->modelClass::primaryKey() as $pk) {
+    $defaultOrder[$pk] ??= 'SORT_ASC';
+}
+$orderCode = implode(', ', array_map(static fn ($key, $value) => var_export($key, true) . ' => ' . $value, array_keys($defaultOrder), array_values($defaultOrder)));
 
 echo "<?php\n";
 ?>
@@ -68,6 +80,8 @@ class <?php echo $searchModelClass ?> extends <?php echo isset($modelAlias) ? $m
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => [<?php echo $orderCode ?>]],
         ]);
 
         $this->load($params);
