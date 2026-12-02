@@ -35,6 +35,7 @@ class Generator extends NativeGenerator
         'religion_id' => ['Religion', 'religion', 'title'],
         'education_id' => ['Education', 'education', 'title'],
         'occupation_id' => ['Occupation', 'occupation', 'title'],
+        'income_id' => ['Income', 'income', 'title'],
         'nationality_id' => ['Nationality', 'nationality', 'title'],
         'province_id' => ['Province', 'province', 'title'],
         'regency_id' => ['Regency', 'regency', 'title'],
