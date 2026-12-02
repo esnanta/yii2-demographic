@@ -2,6 +2,10 @@
 
 namespace common\models;
 
+use common\helpers\BloodTypeHelper;
+use common\helpers\LifeStatusHelper;
+use common\helpers\MaritalStatusHelper;
+use common\helpers\SexCodeHelper;
 use common\models\base\Resident as BaseResident;
 use yii\db\ActiveQuery;
 
@@ -10,6 +14,37 @@ use yii\db\ActiveQuery;
  */
 class Resident extends BaseResident
 {
+    public function rules(): array
+    {
+        return array_merge(parent::rules(), [
+            ['identity_number', 'match', 'pattern' => '/\A[0-9]{16}\z/'],
+            ['birth_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true,
+                'max' => date('Y-m-d'), 'maxString' => date('Y-m-d')],
+            ['sex_code', 'in', 'range' => array_keys(SexCodeHelper::getList())],
+            ['blood_type', 'in', 'range' => array_keys(BloodTypeHelper::getList())],
+            ['marital_status', 'in', 'range' => array_keys(MaritalStatusHelper::getList())],
+            ['life_status', 'in', 'range' => array_keys(LifeStatusHelper::getList())],
+            ['life_status', 'required'],
+        ]);
+    }
+
+    public function safeAttributes(): array
+    {
+        return array_values(array_diff(parent::safeAttributes(), [
+            'marital_status', 'life_status',
+        ]));
+    }
+
+    public function getMarriagesAsBride(): ActiveQuery
+    {
+        return $this->hasMany(Marriage::class, ['bride_id' => 'id']);
+    }
+
+    public function getMarriagesAsGroom(): ActiveQuery
+    {
+        return $this->hasMany(Marriage::class, ['groom_id' => 'id']);
+    }
+
     public function getHeadedFamilies(): ActiveQuery
     {
         return $this->hasMany(Family::class, ['head_id' => 'id']);
