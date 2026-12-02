@@ -27,6 +27,9 @@ Yii::info(Yii::$app->components["i18n"]["translations"]['*']['class'], 'test');
 
 $keyStorage = Yii::$app->keyStorage;
 
+$canAccessSystem = Yii::$app->user->can('manager') || Yii::$app->user->can('administrator');
+$logEntries = [];
+if ($canAccessSystem) {
 $logEntries = [
     [
         'label' => Yii::t('backend', 'You have {num} log items', ['num' => SystemLog::find()->count()]),
@@ -47,6 +50,7 @@ $logEntries[] = [
     'url' => ['/system/log/index'],
     'linkOptions' => ['class' => ['dropdown-item', 'dropdown-footer']]
 ];
+}
 ?>
 
 <?php $this->beginContent('@backend/views/layouts/base.php'); ?>
@@ -91,18 +95,20 @@ $logEntries[] = [
             'items' => [
                 [
                     // timeline events
-                    'label' => FAR::icon('bell').' <span class="badge badge-success navbar-badge">'.TimelineEvent::find()->today()->count().'</span>',
-                    'url'  => ['/timeline-event/index']
+                    'label' => FAR::icon('bell').' <span class="badge badge-success navbar-badge">'.($canAccessSystem ? TimelineEvent::find()->today()->count() : 0).'</span>',
+                    'url'  => ['/timeline-event/index'],
+                    'visible' => $canAccessSystem
                 ],
                 [
                     // log events
-                    'label' => FAS::icon('clipboard-list').' <span class="badge badge-warning navbar-badge">'.SystemLog::find()->count().'</span>',
+                    'label' => FAS::icon('clipboard-list').' <span class="badge badge-warning navbar-badge">'.($canAccessSystem ? SystemLog::find()->count() : 0).'</span>',
                     'url' => '#',
                     'linkOptions' => ['class' => ['no-caret']],
                     'dropdownOptions' => [
                         'class' => ['dropdown-menu', 'dropdown-menu-lg', 'dropdown-menu-right'],
                     ],
                     'items' => $logEntries,
+                    'visible' => $canAccessSystem,
                 ],
                 '<li class="nav-item dropdown user-menu">
                     <a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
