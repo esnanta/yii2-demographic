@@ -19,6 +19,7 @@ use yii\bootstrap4\ActiveForm;
 
                 <?php echo $form->field($model, 'family_id')->dropDownList($options['family_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
+                <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'Change the family head through the family record.')) ?></p>
                 <?php echo $form->field($model, 'family_relationship')->dropDownList(\common\helpers\FamilyRelationshipHelper::getList(), ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'start_date')->input('date') ?>
                 <?php echo $form->field($model, 'end_date')->input('date') ?>
