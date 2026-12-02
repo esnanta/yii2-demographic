@@ -235,17 +235,27 @@ $logEntries[] = [
                         ],
                         [
                             'label' => Yii::t('backend', 'Families'),
-                            'url' => ['/family/index'],
+                            'url' => '#',
                             'icon' => FAS::icon('users', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'family',
-                            'visible' => Yii::$app->user->can('family.index'),
-                        ],
-                        [
-                            'label' => Yii::t('backend', 'Family Members'),
-                            'url' => ['/family-member/index'],
-                            'icon' => FAS::icon('user-friends', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'family-member',
-                            'visible' => Yii::$app->user->can('familyMember.index'),
+                            'options' => ['class' => 'nav-item has-treeview'],
+                            'visible' => Yii::$app->user->can('family.index')
+                                || Yii::$app->user->can('familyMember.index'),
+                            'items' => [
+                                [
+                                    'label' => Yii::t('backend', 'Families'),
+                                    'url' => ['/family/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'family',
+                                    'visible' => Yii::$app->user->can('family.index'),
+                                ],
+                                [
+                                    'label' => Yii::t('backend', 'Family Members'),
+                                    'url' => ['/family-member/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'family-member',
+                                    'visible' => Yii::$app->user->can('familyMember.index'),
+                                ],
+                            ],
                         ],
                         [
                             'label' => Yii::t('backend', 'Resident Disabilities'),
