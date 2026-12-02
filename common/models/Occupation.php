@@ -9,4 +9,11 @@ use common\models\base\Occupation as BaseOccupation;
  */
 class Occupation extends BaseOccupation
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['residents'];
+    }
+
 }
