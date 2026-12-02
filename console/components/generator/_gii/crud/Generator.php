@@ -139,15 +139,29 @@ class Generator extends NativeGenerator
     public function referenceOptionsCode(): string
     {
         $lines = ['$options = [];'];
+        $loaded = [];
         foreach ($this->getColumnNames() as $attribute) {
             if (!isset(self::REFERENCES[$attribute])) {
                 continue;
             }
             [$class, , $label] = self::REFERENCES[$attribute];
-            $lines[] = '$options[' . var_export($attribute, true) . '] = '
-                . '\\common\\models\\' . $class . '::find()->select(['
+            $key = $class . ':' . $label;
+            $target = '$options[' . var_export($attribute, true) . ']';
+            if (isset($loaded[$key])) {
+                $lines[] = $target . ' = ' . $loaded[$key] . ';';
+                continue;
+            }
+            $loaded[$key] = $target;
+            $query = '\\common\\models\\' . $class . '::find()->select(['
                 . var_export($label, true) . ', \'id\'])->orderBy(['
-                . var_export($label, true) . ' => SORT_ASC, \'id\' => SORT_ASC])->indexBy(\'id\')->column();';
+                . var_export($class === 'Income' ? 'min_amount' : $label, true)
+                . ' => SORT_ASC, \'id\' => SORT_ASC])';
+            if ($class === 'Family') {
+                $lines[] = $target . ' = \\yii\\helpers\\ArrayHelper::map(' . $query
+                    . '->asArray()->all(), \'id\', static fn ($row) => $row[\'family_register_number\'] ?: \'#\'.$row[\'id\']);';
+            } else {
+                $lines[] = $target . ' = ' . $query . '->indexBy(\'id\')->column();';
+            }
         }
 
         return implode("\n        ", $lines);
