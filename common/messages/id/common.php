@@ -109,6 +109,7 @@ return [
     'AB-' => 'AB-',
     'O+' => 'O+',
     'O-' => 'O-',
+    'A previously deleted pair will be restored with its original notes.' => 'Pasangan yang pernah dihapus akan dipulihkan dengan catatan aslinya.',
     'The resident is not active.' => 'Penduduk tidak aktif.',
     'The disability reference is not active.' => 'Referensi disabilitas tidak aktif.',
     'The existing disability record has been restored. Its original notes were retained.' => 'Data disabilitas sebelumnya dipulihkan. Catatan lama tetap dipertahankan.',
