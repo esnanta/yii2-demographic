@@ -30,26 +30,26 @@ $keyStorage = Yii::$app->keyStorage;
 $canAccessSystem = Yii::$app->user->can('manager') || Yii::$app->user->can('administrator');
 $logEntries = [];
 if ($canAccessSystem) {
-$logEntries = [
-    [
-        'label' => Yii::t('backend', 'You have {num} log items', ['num' => SystemLog::find()->count()]),
-        'linkOptions' => ['class' => ['dropdown-item', 'dropdown-header']]
-    ],
-    '<div class="dropdown-divider"></div>',
-];
-foreach (SystemLog::find()->orderBy(['log_time' => SORT_DESC])->limit(5)->all() as $logEntry) {
-    $logEntries[] = [
-        'label' => FAS::icon('exclamation-triangle', ['class' => [$logEntry->level === Logger::LEVEL_ERROR ? 'text-red' : 'text-yellow']]). ' '. $logEntry->category,
-        'url' => ['/system/log/view', 'id' => $logEntry->id]
+    $logEntries = [
+        [
+            'label' => Yii::t('backend', 'You have {num} log items', ['num' => SystemLog::find()->count()]),
+            'linkOptions' => ['class' => ['dropdown-item', 'dropdown-header']]
+        ],
+        '<div class="dropdown-divider"></div>',
     ];
-    $logEntries[] = '<div class="dropdown-divider"></div>';
-}
+    foreach (SystemLog::find()->orderBy(['log_time' => SORT_DESC])->limit(5)->all() as $logEntry) {
+        $logEntries[] = [
+            'label' => FAS::icon('exclamation-triangle', ['class' => [$logEntry->level === Logger::LEVEL_ERROR ? 'text-red' : 'text-yellow']]). ' '. $logEntry->category,
+            'url' => ['/system/log/view', 'id' => $logEntry->id]
+        ];
+        $logEntries[] = '<div class="dropdown-divider"></div>';
+    }
 
-$logEntries[] = [
-    'label' => Yii::t('backend', 'View all'),
-    'url' => ['/system/log/index'],
-    'linkOptions' => ['class' => ['dropdown-item', 'dropdown-footer']]
-];
+    $logEntries[] = [
+        'label' => Yii::t('backend', 'View all'),
+        'url' => ['/system/log/index'],
+        'linkOptions' => ['class' => ['dropdown-item', 'dropdown-footer']]
+    ];
 }
 ?>
 
@@ -113,24 +113,24 @@ $logEntries[] = [
                 '<li class="nav-item dropdown user-menu">
                     <a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
                         '.Html::img(Yii::$app->user->identity->userProfile->getAvatar('/img/anonymous.png'), ['class' => ['img-circle', 'elevation-2', 'bg-white', 'user-image'], 'alt' => 'User image']).'
-                        '.Html::tag('span', Yii::$app->user->identity->publicIdentity, ['class' => ['d-none', 'd-md-inline']]).'
+                        '.Html::tag('span', Html::encode(Yii::$app->user->identity->publicIdentity), ['class' => ['d-none', 'd-md-inline']]).'
                     </a>
                     <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
                         <!-- User image -->
                         <li class="user-header bg-primary">
                             '.Html::img(Yii::$app->user->identity->userProfile->getAvatar('/img/anonymous.png'), ['class' => ['img-circle', 'elevation-2', 'bg-white'], 'alt' => 'User image']).'
                             <p>
-                                '.Yii::$app->user->identity->publicIdentity.'
+                                '.Html::encode(Yii::$app->user->identity->publicIdentity).'
                                 <small>'.Yii::t('backend', 'Member since {0, date, short}', Yii::$app->user->identity->created_at).'</small>
                             </p>
                         </li>
                         <!-- Menu Footer-->
                         <li class="user-footer">
                             <div class="float-left">
-                                '.Html::a(Yii::t('backend', 'Profile'), ['/sign-in/profile'], ['class' => 'btn btn-default btn-flat']).'
+                                '.($canAccessSystem ? Html::a(Yii::t('backend', 'Profile'), ['/sign-in/profile'], ['class' => 'btn btn-default btn-flat']) : '').'
                             </div>
                             <div class="float-left">
-                                '.Html::a(Yii::t('backend', 'Account'), ['/sign-in/account'], ['class' => 'btn btn-default btn-flat']).'
+                                '.($canAccessSystem ? Html::a(Yii::t('backend', 'Account'), ['/sign-in/account'], ['class' => 'btn btn-default btn-flat']) : '').'
                             </div>
                             <div class="float-right">
                                 '.Html::a(Yii::t('backend', 'Logout'), ['/sign-in/logout'], ['class' => 'btn btn-default btn-flat', 'data-method' => 'post']).'
@@ -177,7 +177,7 @@ $logEntries[] = [
                     ) ?>
                 </div>
                 <div class="info">
-                    <a href="#" class="d-block"><?php echo Yii::$app->user->identity->publicIdentity ?></a>
+                    <a href="#" class="d-block"><?php echo Html::encode(Yii::$app->user->identity->publicIdentity) ?></a>
                 </div>
             </div>
             <!-- /sidebar user panel -->
@@ -212,7 +212,7 @@ $logEntries[] = [
                             'label' => Yii::t('backend', 'Timeline'),
                             'icon' => FAS::icon('stream', ['class' => ['nav-icon']]),
                             'url' => ['/timeline-event/index'],
-                            'badge' => TimelineEvent::find()->today()->count(),
+                            'badge' => $canAccessSystem ? TimelineEvent::find()->today()->count() : 0,
                             'badgeBgClass' => 'badge-success',
                         ],
                         [
