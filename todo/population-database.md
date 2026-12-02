@@ -1,6 +1,56 @@
 # TODO — Population Database Design
 
-Status: incremental implementation, 2026-12-01. Checked design items are agreed requirements, not implemented features. Implementation items remain unchecked until verified.
+Status: approved revision planning, 2026-12-02. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema.
+
+## Next work — Approved demographic schema revision (2026-12-02)
+
+The owner has confirmed the naming and persisted-derived design. This revision takes precedence over the historical implementation checklist. All implementation tasks below are pending. The existing development database is disposable; do not touch production or the separate test database.
+
+### Agreed scope
+
+- [x] Keep 17 domain tables: 10 masters (religion, education, occupation, nationality, income, disability, province, regency, district, village), six transactions (resident, family, family_member, family_card, marriage, deceased), and resident_disability junction.
+- [x] Add income and disability masters; replace occupation seeds using Dapodik references. Preserve unrelated seed data.
+- [x] Use singular English names, description TEXT NULL for masters, notes TEXT NULL for all transaction tables and resident_disability, placed before audit columns. Preserve INT IDs, audit/soft-delete conventions and UUID last.
+- [x] Keep resident.marital_status as persisted derived SMALLINT NULL; add life_status SMALLINT NOT NULL DEFAULT 1 as persisted derived; remove resident.marriage_date. Do not use status, resident_status or deceased_status.
+- [x] Use marriage for marriage history and deceased for death records, with death_date (not deceased_date). Keep death separate from resident soft deletion.
+- [x] Revise or rename existing project migrations as necessary; preserve starter-kit migrations. Update existing MVC files rather than replacing custom scaffolds; owner generates missing scaffolds locally.
+
+### Domain schema additions
+
+All tables include common columns defined below. Master fields start with id, title, description.
+
+| Table | Additional domain columns |
+| --- | --- |
+| income | min_amount BIGINT, max_amount BIGINT NULL (inclusive monthly IDR bounds, NULL upper bound for open-ended range) |
+| disability | No additional fields beyond standard master columns |
+| resident_disability | resident_id INT NOT NULL FK, disability_id INT NOT NULL FK, notes TEXT NULL; unique pair, restore rather than duplicate |
+| marriage | groom_id INT NULL FK, bride_id INT NULL FK, groom_name VARCHAR(200), bride_name VARCHAR(200), proposal_date DATE NULL, proposal_place VARCHAR(200) NULL, engagement_date DATE NULL, engagement_place VARCHAR(200) NULL, marriage_date DATE NULL, reception_date DATE NULL, reception_place VARCHAR(200) NULL, divorce_date DATE NULL DEFAULT NULL, notes TEXT NULL |
+| deceased | resident_id INT NOT NULL UNIQUE FK, death_date DATE NOT NULL, burial_date DATE NULL, burial_place VARCHAR(200) NULL, notes TEXT NULL |
+
+At least one marriage party must reference a resident; support external spouses using names, and prevent self-marriage. Preserve multiple historical marriages. Do not infer marriage from proposal, engagement or reception. Keep a separate legal marriage date. Validate event chronology, but allow unknown optional dates. Resolve confirmed historical marriage with unknown date and external spouse death before implementing status synchronization.
+
+### Persisted derived attributes
+
+- MaritalStatusHelper retains NEVER_MARRIED=1, MARRIED=2, DIVORCED=3, WIDOWED=4. A confirmed active marriage takes precedence; otherwise latest ended marriage determines divorced or widowed. Death of a spouse ends the marriage without writing divorce_date. Unknown history remains NULL; do not equate missing records with proven never married.
+- LifeStatusHelper: ALIVE=1, DECEASED=2; ALIVE means no recorded active deceased record. A resident remains in the registry after death.
+- Resident.refreshMaritalStatus() and Resident.refreshLifeStatus() are proposed domain methods. Recalculate from source records rather than applying a last-input-wins update. Source writes and derived updates must be atomic, including correction, soft deletion, restore, reassignment and affected spouses. Serialize concurrent changes where necessary; cover imports and prohibit bypassing synchronization through ordinary bulk/raw writes.
+- Derived fields are read-only in CRUD and excluded from direct mass assignment. Support filtering, sorting and reporting using stored values; assess indexes by query patterns. Preserve family history and decide membership end/head succession rules separately.
+- Pending implementation decisions: unknown marriage dates/history, external spouse death, cancelled plans, concurrent or overlapping marriages, status at death, disability unknown vs none, and exact Dapodik release/code mapping. These are not blockers to resetting the disposable DB.
+
+### Ordered implementation checklist
+
+- [ ] First implementation step: verify local dev branch, clean working tree and exact disposable DB_DSN; confirm TEST_DB_* and production are separate, then delete the existing development database/schema. Owner executes locally. Follow docs/console_project.md; never use project-migrate/fresh or project-rbac-migrate/fresh. Do not apply obsolete project migrations after reset.
+- [ ] Revise project reference migration to add income and disability.
+- [ ] Revise resident migration: add nullable income_id FK, retain marital_status, add life_status default 1, remove marriage_date, add notes.
+- [ ] Add notes to family and family_member; retain existing family_card notes.
+- [ ] Add resident_disability, marriage and deceased migrations after resident; review FK indexes, unique constraints, audit, prefix and reverse rollback order.
+- [ ] Verify Dapodik source version and authoritative category/code lists for income, occupation and disability; document source and mapping. Distinguish zero from unknown income; review non-disability special-needs categories and exclude death as occupation. Revise inline PHP seeds, preserving unrelated UUIDs/geographic seeds. Do not claim source verification until performed.
+- [ ] Revise project RBAC migration separately; include new modules and review privacy of income/disability/civil events, keeping starter-kit role hierarchy.
+- [ ] Recreate empty development database if physically dropped; follow documented rebuild order: migrate/fresh (or base migrate/up on newly created empty database), rbac-migrate/up, project-migrate/up, project-rbac-migrate/up. Preserve required setup configuration. Verify console bootstrap, schema, histories, seed counts, indexes, foreign keys and rollback/reapply.
+- [ ] Update generator master/transaction groups and configuration. Owner regenerates schema-only base models where necessary and generates missing model/query/CRUD scaffolds for new tables only; preserve existing extended models, search models, controllers and views, updating affected files incrementally.
+- [ ] Implement LifeStatusHelper, relations, validation, transactional derived synchronization and read-only CRUD presentation; update search/filter/report behavior, navigation and permissions.
+- [ ] Test marriage, proposal-only, divorce, remarriage, spouse death, external spouse, unknown history, duplicate deceased record, corrections, soft delete/restore, concurrency, multiple disabilities, income boundaries, membership and RBAC. Run targeted then broader Codeception tests on separate test DB.
+- [ ] Review diffs, commit each verified logical change, update documentation and resume remaining prior phases. Birth and migration remain future work; divorce is represented in marriage for now.
 
 ## Scope and agreed decisions
 
@@ -56,9 +106,9 @@ UUID is a stable public/integration identifier, not an authorization mechanism. 
 
 ## Proposed reference data
 
-Tables: religion, education, occupation, nationality, province, regency, district, village. Use `title VARCHAR(200) NOT NULL` for labels and `description TEXT NULL` immediately after title. Geographic hierarchy: province -> regency -> district -> village, with required parent foreign keys. Confirm official codes and seed sources.
+Tables: religion, education, occupation, nationality, income, disability, province, regency, district, village. Use `title VARCHAR(200) NOT NULL` for labels and `description TEXT NULL` immediately after title. Geographic hierarchy: province -> regency -> district -> village, with required parent foreign keys. Confirm official codes and seed sources.
 
-Helpers: SexCodeHelper, BloodTypeHelper, MaritalStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. The resident field is sex_code (agreed).
+Helpers: SexCodeHelper, BloodTypeHelper, MaritalStatusHelper, LifeStatusHelper, FamilyRelationshipHelper. Stable numeric codes, translated labels and model validation. Proposed SMALLINT columns without _id suffix. The resident field is sex_code (agreed).
 
 SexCodeHelper contract (agreed): store SMALLINT codes MALE = 1 (Male / Laki-laki) and FEMALE = 2 (Female / Perempuan). Keep persisted codes stable. Provide static getList() with translated labels via Yii::t(), and getLabel(int $code): ?string returning null for unknown codes. Validate non-null resident sex codes against the allowed values 1 and 2; required/nullability policy remains part of schema review.
 
@@ -69,6 +119,7 @@ All helpers are under common/helpers/, use Yii::t('common', ...), expose getList
 - SexCodeHelper: MALE=1, FEMALE=2 (agreed).
 - BloodTypeHelper: A=1, B=2, AB=3, O=4, A_POSITIVE=5, A_NEGATIVE=6, B_POSITIVE=7, B_NEGATIVE=8, AB_POSITIVE=9, AB_NEGATIVE=10, O_POSITIVE=11, O_NEGATIVE=12, UNKNOWN=13.
 - MaritalStatusHelper: NEVER_MARRIED=1, MARRIED=2, DIVORCED=3, WIDOWED=4.
+- LifeStatusHelper: ALIVE=1, DECEASED=2 (agreed; implementation pending).
 - FamilyRelationshipHelper: HEAD=1, HUSBAND=2, WIFE=3, CHILD=4, CHILD_IN_LAW=5, GRANDCHILD=6, PARENT=7, PARENT_IN_LAW=8, OTHER_RELATIVE=9, DOMESTIC_WORKER=10, OTHER=11.
 
 Do not renumber persisted codes. Model validation will use the helper code lists.
@@ -88,13 +139,15 @@ All tables below include common columns. Types and constraints other than agreed
 | religion_id | INT |
 | education_id | INT |
 | occupation_id | INT |
-| marital_status | SMALLINT |
-| marriage_date | DATE |
+| income_id | INT NULL |
+| marital_status | SMALLINT NULL, persisted derived |
+| life_status | SMALLINT NOT NULL DEFAULT 1, persisted derived |
 | nationality_id | INT |
 | passport_number | VARCHAR(50), nullable |
 | stay_permit_number | VARCHAR(50), nullable |
 | father_name | VARCHAR(150) |
 | mother_name | VARCHAR(150) |
+| notes | TEXT NULL |
 
 The identity_number field stores NIK. KITAP identifies an Indonesian permanent stay permit card for eligible foreign nationals. Retain nullable passport_number and stay_permit_number as source-document fields. Defer father_id and mother_id self-references; preserve source names even when parents are not registered.
 
@@ -110,6 +163,7 @@ The identity_number field stores NIK. KITAP identifies an Indonesian permanent s
 | village_id | INT |
 | postal_code | CHAR(5) |
 | issued_date | DATE |
+| notes | TEXT NULL |
 
 Current family data; resolve whether issued_date should be derived from family_card rather than duplicated. Store all four geographic IDs directly. Filter dependent dropdowns by parent and validate their hierarchy on the server.
 
@@ -120,6 +174,7 @@ Current family data; resolve whether issued_date should be derived from family_c
 | family_relationship | SMALLINT |
 | start_date | DATE, nullable if unknown |
 | end_date | DATE, nullable |
+| notes | TEXT NULL |
 
 Family 1:N family_member N:1 resident. Preserve previous membership when residents move. Define date interval semantics, prevent overlapping active memberships and enforce one active head per family where applicable. Do not invent dates from KK issuance. The initial migration requires family_id and resident_id; family_relationship is nullable until known. Period indexes support lookups but do not enforce non-overlap or a single active head; implement transactional validation after the interval rules and relationship codes are agreed.
 
@@ -152,7 +207,7 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Define family_card ownership of number/issue date, document access and retention.
 - [ ] Review ERD, indexes, foreign keys, deletion policies and privacy/RBAC.
 
-## Implementation checklist
+## Historical implementation checklist (previous baseline; resume after revision)
 
 ### Phase 1 — Database migrations
 
@@ -208,7 +263,7 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Implement integrated KK entry and transactional persistence.
 - [ ] Evaluate family_card implementation before deciding whether to retain it.
 - [ ] Implement KK import and demographic reporting in separate increments.
-- [ ] Plan and implement resident_birth, resident_death, resident_marriage, resident_divorce and resident_migration when requirements are agreed.
+- [ ] Plan resident_birth and resident_migration later; marriage, divorce and deceased are covered by the next-work revision above.
 - [ ] Test demographic events without treating them as deletion.
 - [ ] Integrate frontend dashboard.
 - [ ] Update documentation and mark each completed, verified task.
