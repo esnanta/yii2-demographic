@@ -4,11 +4,12 @@ use yii\helpers\Html;
 use yii\widgets\DetailView;
 
 /**
+ * @var yii\data\ActiveDataProvider|null $members
  * @var yii\web\View $this
  * @var common\models\Family $model
  */
 
-$this->title = $model->family_register_number;
+$this->title = $model->family_register_number ?: '#'.$model->id;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Families'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
@@ -45,4 +46,36 @@ $this->params['breadcrumbs'][] = $this->title;
             ]) ?>
         </div>
     </div>
+    <?php if ($members !== null): ?>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title"><?php echo Html::encode(Yii::t('common', 'Family membership history')) ?></h3>
+                <div class="card-tools">
+                    <?php if (Yii::$app->user->can('familyMember.create')): ?>
+                        <?php echo Html::a(Yii::t('backend', 'Add New {modelClass}', ['modelClass' => 'Family Member']), ['/family-member/create', 'familyId' => $model->id], ['class' => 'btn btn-success btn-sm']) ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="card-body table-responsive">
+                <?php echo \yii\grid\GridView::widget([
+                    'dataProvider' => $members,
+                    'columns' => [
+                        ['attribute' => 'resident_id', 'value' => static fn ($row) => $row->resident?->resident_name],
+                        ['attribute' => 'family_relationship', 'value' => static fn ($row) => $row->family_relationship === null ? null : \common\helpers\FamilyRelationshipHelper::getLabel((int) $row->family_relationship)],
+                        'start_date',
+                        'end_date',
+                        ['label' => Yii::t('common', 'Membership status'), 'value' => static function ($row) {
+                            $today = date('Y-m-d');
+                            $status = $row->end_date !== null && $row->end_date <= $today ? 'ended' : ($row->start_date !== null && $row->start_date > $today ? 'future' : 'current');
+                            return \backend\models\search\FamilyMemberSearch::membershipStatuses()[$status];
+                        }],
+                        ['class' => \yii\grid\ActionColumn::class, 'controller' => 'family-member', 'template' => '{view} {update}', 'visibleButtons' => [
+                            'view' => static fn ($row) => Yii::$app->user->can('familyMember.view', ['model' => $row]),
+                            'update' => static fn ($row) => Yii::$app->user->can('familyMember.update', ['model' => $row]),
+                        ]],
+                    ],
+                ]) ?>
+            </div>
+        </div>
+    <?php endif; ?>
 </div>
