@@ -28,6 +28,7 @@ class m261201_100300_create_family_table extends Migration
             'village_id' => $this->integer()->null(),
             'postal_code' => $this->char(5)->null(),
             'issued_date' => $this->date()->null(),
+            'notes' => $this->text()->null(),
             'created_at' => $this->dateTime()->notNull(),
             'created_by' => $this->integer()->null(),
             'updated_at' => $this->dateTime()->null(),
