@@ -85,6 +85,8 @@ return [
     'Widowed' => 'Cerai mati',
     'Alive' => 'Hidup',
     'Deceased' => 'Meninggal',
+    'Birth date cannot be after death date.' => 'Tanggal lahir tidak boleh setelah tanggal kematian.',
+    'This resident is still referenced by active records and cannot be deleted.' => 'Penduduk ini masih direferensikan oleh data aktif dan tidak dapat dihapus.',
     'Birth date cannot be in the future.' => 'Tanggal lahir tidak boleh melebihi hari ini.',
     'Death date cannot be in the future.' => 'Tanggal kematian tidak boleh melebihi hari ini.',
     'Death date cannot precede birth date.' => 'Tanggal kematian tidak boleh mendahului tanggal lahir.',
