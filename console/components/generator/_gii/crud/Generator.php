@@ -28,6 +28,7 @@ class Generator extends NativeGenerator
         'sex_code' => 'SexCodeHelper',
         'blood_type' => 'BloodTypeHelper',
         'marital_status' => 'MaritalStatusHelper',
+        'life_status' => 'LifeStatusHelper',
         'family_relationship' => 'FamilyRelationshipHelper',
     ];
 
@@ -54,7 +55,26 @@ class Generator extends NativeGenerator
         return array_values(array_diff(parent::getColumnNames(), self::INTERNAL));
     }
 
-    /** Detail-view columns; grid, form and search columns remain unchanged. */
+    /** Concise listing columns; all domain fields remain searchable and visible in detail. */
+    public function getGridColumnNames(): array
+    {
+        $profiles = [
+            'Resident' => ['resident_name', 'identity_number', 'sex_code', 'birth_date', 'marital_status', 'life_status'],
+            'Family' => ['family_register_number', 'head_id', 'address', 'village_id'],
+            'FamilyMember' => ['family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date'],
+            'ResidentDisability' => ['resident_id', 'disability_id'],
+            'Marriage' => ['groom_name', 'bride_name', 'marriage_date', 'divorce_date'],
+            'Deceased' => ['resident_id', 'death_date', 'burial_date', 'burial_place'],
+        ];
+        $name = \yii\helpers\StringHelper::basename($this->modelClass);
+        $columns = $this->getColumnNames();
+
+        return isset($profiles[$name])
+            ? array_values(array_intersect($profiles[$name], $columns))
+            : $columns;
+    }
+
+    /** Detail-view columns include the optional master audit fields. */
     public function getDisplayColumnNames(): array
     {
         $columns = $this->getColumnNames();
@@ -73,6 +93,9 @@ class Generator extends NativeGenerator
     {
         if ($this->isAuditDisplayColumn($column->name) && in_array($column->name, ['created_at', 'updated_at'], true)) {
             return 'datetime';
+        }
+        if (in_array($column->name, ['min_amount', 'max_amount'], true)) {
+            return 'integer';
         }
         return parent::generateColumnFormat($column);
     }
@@ -164,7 +187,7 @@ class Generator extends NativeGenerator
 
     public function generateActiveSearchField($attribute)
     {
-        return $this->optionsExpression($attribute) !== null
+        return $this->optionsExpression($attribute) !== null || $this->getTableSchema()->columns[$attribute]->type === Schema::TYPE_DATE
             ? $this->generateActiveField($attribute)
             : parent::generateActiveSearchField($attribute);
     }
@@ -174,8 +197,16 @@ class Generator extends NativeGenerator
         $rules = [];
         foreach ($this->getColumnNames() as $attribute) {
             $column = $this->getTableSchema()->columns[$attribute];
-            $validator = $column->phpType === 'integer' ? 'integer' : 'string';
-            $rules[] = "[['$attribute'], '$validator']";
+            if ($column->type === Schema::TYPE_DATE) {
+                $rules[] = "[['$attribute'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true]";
+            } elseif (isset(self::REFERENCES[$attribute])) {
+                $rules[] = "[['$attribute'], 'integer', 'min' => 1]";
+            } elseif (in_array($attribute, ['min_amount', 'max_amount'], true)) {
+                $rules[] = "[['$attribute'], 'integer', 'min' => 0, 'max' => PHP_INT_MAX]";
+            } else {
+                $validator = $column->phpType === 'integer' ? 'integer' : 'string';
+                $rules[] = "[['$attribute'], '$validator']";
+            }
             if (isset(self::HELPERS[$attribute])) {
                 $rules[] = "[['$attribute'], 'in', 'range' => array_keys(" . $this->optionsExpression($attribute) . ')]';
             }
