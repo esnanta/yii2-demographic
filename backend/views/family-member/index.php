@@ -45,7 +45,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
                     [
     'attribute' => 'family_id',
-    'value' => static fn ($model) => $model->family?->family_register_number,
+    'value' => static fn ($model) => ($model->family?->family_register_number ?: '#'.$model->family_id),
     'filter' => $options['family_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
@@ -74,6 +74,17 @@ $this->params['breadcrumbs'][] = $this->title;
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
+                    [
+                        'attribute' => 'membershipStatus',
+                        'label' => Yii::t('common', 'Membership status'),
+                        'filter' => \backend\models\search\FamilyMemberSearch::membershipStatuses(),
+                        'enableSorting' => false,
+                        'value' => static function ($row) {
+                            $today = date('Y-m-d');
+                            $status = $row->end_date !== null && $row->end_date <= $today ? 'ended' : ($row->start_date !== null && $row->start_date > $today ? 'future' : 'current');
+                            return \backend\models\search\FamilyMemberSearch::membershipStatuses()[$status];
+                        },
+                    ],
                     [
     'attribute' => 'notes',
     'format' => 'ntext',
