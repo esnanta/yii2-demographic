@@ -9,4 +9,11 @@ use common\models\base\District as BaseDistrict;
  */
 class District extends BaseDistrict
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['families', 'villages'];
+    }
+
 }
