@@ -9,4 +9,11 @@ use common\models\base\Education as BaseEducation;
  */
 class Education extends BaseEducation
 {
+    use \common\models\traits\ProtectMasterReferences;
+
+    protected function dependentRelations(): array
+    {
+        return ['residents'];
+    }
+
 }
