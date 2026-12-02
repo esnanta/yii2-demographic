@@ -146,11 +146,11 @@ class ResidentController extends BaseController
     private function referenceOptions(): array
     {
         $options = [];
-        $options['religion_id'] = \yii\helpers\ArrayHelper::map(\common\models\Religion::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['education_id'] = \yii\helpers\ArrayHelper::map(\common\models\Education::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['occupation_id'] = \yii\helpers\ArrayHelper::map(\common\models\Occupation::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['income_id'] = \yii\helpers\ArrayHelper::map(\common\models\Income::find()->orderBy(['min_amount' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['nationality_id'] = \yii\helpers\ArrayHelper::map(\common\models\Nationality::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['religion_id'] = \common\models\Religion::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['education_id'] = \common\models\Education::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['occupation_id'] = \common\models\Occupation::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['income_id'] = \common\models\Income::find()->select(['title', 'id'])->orderBy(['min_amount' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['nationality_id'] = \common\models\Nationality::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
         return $options;
     }
 
