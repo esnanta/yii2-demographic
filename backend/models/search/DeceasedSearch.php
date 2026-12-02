@@ -11,15 +11,28 @@ use common\models\Deceased;
  */
 class DeceasedSearch extends Deceased
 {
+    public $deathFrom;
+    public $deathTo;
+    public $burialInformation;
+
+    public static function burialOptions(): array
+    {
+        return [
+            'dated' => \Yii::t('common', 'Burial date recorded'),
+            'undated' => \Yii::t('common', 'Burial date not recorded'),
+        ];
+    }
+
     /**
      * @inheritdoc
      */
     public function rules(): array
     {
         return [
-            [['resident_id'], 'integer'],
-            [['death_date'], 'string'],
-            [['burial_date'], 'string'],
+            [['resident_id'], 'integer', 'min' => 1],
+            [['death_date', 'burial_date', 'deathFrom', 'deathTo'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            ['deathTo', 'compare', 'compareAttribute' => 'deathFrom', 'operator' => '>=', 'type' => 'string', 'when' => static fn ($model) => !empty($model->deathFrom) && !$model->hasErrors('deathFrom')],
+            ['burialInformation', 'in', 'range' => array_keys(self::burialOptions())],
             [['burial_place'], 'string'],
             [['notes'], 'string'],
         ];
@@ -43,12 +56,12 @@ class DeceasedSearch extends Deceased
      */
     public function search(array $params): ActiveDataProvider
     {
-        $query = Deceased::find()->with(array (
-  0 => 'resident',
-));
+        $query = Deceased::find()->with(['resident']);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['death_date' => SORT_DESC, 'id' => SORT_DESC]],
         ]);
 
         $this->load($params);
@@ -56,6 +69,18 @@ class DeceasedSearch extends Deceased
         if (!$this->validate()) {
             $query->andWhere('0=1');
             return $dataProvider;
+        }
+
+        if (!empty($this->deathFrom) && !empty($this->deathTo)) {
+            $query->byDeathPeriod($this->deathFrom, $this->deathTo);
+        } else {
+            $query->andFilterWhere(['>=', 'death_date', $this->deathFrom]);
+            $query->andFilterWhere(['<=', 'death_date', $this->deathTo]);
+        }
+        if ($this->burialInformation === 'dated') {
+            $query->andWhere(['not', ['burial_date' => null]]);
+        } elseif ($this->burialInformation === 'undated') {
+            $query->andWhere(['burial_date' => null]);
         }
 
         $query->andFilterWhere(['resident_id' => $this->resident_id]);
