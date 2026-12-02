@@ -218,7 +218,12 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException(
+                $errors === []
+                    ? Yii::t('common', 'Unable to delete the record.')
+                    : reset($errors)
+            );
         }
 
         return $this->redirect(['index']);
