@@ -20,29 +20,10 @@ $labels = $generator->generateSearchLabels();
 $searchAttributes = $generator->getSearchAttributes();
 $searchConditions = $generator->generateSearchConditions();
 $relations = $generator->getReferenceRelations();
-$defaultOrder = [];
-$columns = $generator->getTableSchema()->columns;
-foreach (['min_amount', 'resident_name', 'family_register_number', 'death_date', 'marriage_date', 'title'] as $attribute) {
-    if (isset($columns[$attribute])) {
-        $defaultOrder[$attribute] = in_array($attribute, ['death_date', 'marriage_date'], true) ? 'SORT_DESC' : 'SORT_ASC';
-        break;
-    }
-}
 $model = new $generator->modelClass();
-$modelName = StringHelper::basename($generator->modelClass);
-if ($modelName === 'FamilyMember') {
-    $defaultOrder = ['family_id' => 'SORT_ASC', 'start_date' => 'SORT_DESC'];
-} elseif ($modelName === 'ResidentDisability') {
-    $defaultOrder = ['resident_id' => 'SORT_ASC', 'disability_id' => 'SORT_ASC'];
-}
-foreach ($generator->modelClass::primaryKey() as $pk) {
-    $defaultOrder[$pk] ??= in_array($modelName, ['Marriage', 'Deceased'], true) ? 'SORT_DESC' : 'SORT_ASC';
-}
-$readOnlySearchFields = array_values(array_intersect(
-    ['marital_status', 'life_status'],
-    array_diff($generator->getColumnNames(), $model->safeAttributes())
-));
-$orderCode = implode(', ', array_map(static fn ($key, $value) => var_export($key, true) . ' => ' . $value, array_keys($defaultOrder), array_values($defaultOrder)));
+$defaultOrder = $generator->defaultOrder();
+$readOnlySearchFields = array_values(array_diff($generator->getColumnNames(), $model->safeAttributes()));
+$orderCode = implode(', ', array_map(static fn ($key, $value) => var_export($key, true) . ' => ' . $value, array_keys($defaultOrder), array_map(static fn ($direction) => $direction === SORT_DESC ? 'SORT_DESC' : 'SORT_ASC', array_values($defaultOrder))));
 
 echo "<?php\n";
 ?>
