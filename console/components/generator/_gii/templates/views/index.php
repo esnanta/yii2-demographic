@@ -41,12 +41,8 @@ $buildGridColumn = static function (string $name, string $format = 'text') use (
     $result .= "    'attribute' => '{$name}',\n";
 
     $value = $generator->valueExpression($name);
-    $filter = $generator->optionsExpression($name);
     if ($value !== null) {
         $result .= "    'value' => static fn (\$model) => {$value},\n";
-    }
-    if ($filter !== null) {
-        $result .= "    'filter' => {$filter},\n";
     }
     if ($format !== 'text' && $value === null) {
         $result .= "    'format' => '{$format}',\n";
@@ -90,7 +86,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <div class="card-body <?php echo $generator->indexWidgetType === 'grid'? 'p-0': '' ?>">
     <?php if (!empty($generator->searchModelClass)) : ?>
         <?php if ($generator->indexWidgetType === 'grid'): ?>
-            <details class="p-3">
+            <details class="p-3" <?php echo "<?php echo " ?>Yii::$app->request->get($searchModel->formName()) !== null ? 'open' : '' ?>>
                 <summary><?php echo "<?php echo " ?>\yii\helpers\Html::encode(Yii::t('backend', 'Search')) ?></summary>
                 <?php echo "<?php echo " ?>$this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
             </details>
@@ -110,7 +106,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
-                <?php echo !empty($generator->searchModelClass) ? "'filterModel' => \$searchModel,\n                'columns' => [\n" : "'columns' => [\n"; ?>
+                'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
                         'options' => ['style' => 'width: 1%; white-space: nowrap;'],
