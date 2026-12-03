@@ -25,9 +25,39 @@ class VillageController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'reference-options' => ['post'],
                 ],
             ],
         ];
+    }
+
+    /** Returns active child options in the DepDrop response format. */
+    public function actionReferenceOptions(): array
+    {
+        $this->checkAccess('village.index');
+        $this->checkAccess('district.index');
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+
+        $parents = Yii::$app->request->post('depdrop_parents', []);
+        if (!is_array($parents) || count($parents) !== 1 || !array_key_exists(0, $parents)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        $id = $parents[0];
+        if ($id === '' || $id === null) {
+            return ['output' => [], 'selected' => ''];
+        }
+        if ((!is_string($id) && !is_int($id))
+            || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+
+        $output = [];
+        foreach (Village::referenceOptionsByDistrict($id) as $key => $label) {
+            $output[] = ['id' => (string) $key, 'name' => $label];
+        }
+
+        return ['output' => $output, 'selected' => ''];
     }
 
     /**
