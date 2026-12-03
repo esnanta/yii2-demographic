@@ -37,7 +37,6 @@ $this->params['breadcrumbs'][] = $this->title;
                     'style' => 'width: 100%; table-layout: fixed;',
                 ],
                 'dataProvider' => $dataProvider,
-                'filterModel' => $searchModel,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
@@ -48,7 +47,6 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
     'attribute' => 'resident_id',
     'value' => static fn ($model) => $model->resident?->resident_name,
-    'filter' => $options['resident_id'],
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
