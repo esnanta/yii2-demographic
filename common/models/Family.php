@@ -56,6 +56,33 @@ class Family extends BaseFamily
         }
     }
 
+    /** Change the head using the existing transactional membership synchronizer. */
+    public function changeHead(?int $residentId): bool
+    {
+        $this->clearErrors();
+        if ($this->getIsNewRecord() || (bool) $this->getOldAttribute('is_deleted')
+            || ($residentId !== null && $residentId < 1)) {
+            $this->addError('head_id', Yii::t('common', 'Select an active living resident as the new family head.'));
+            return false;
+        }
+        if ((string) $residentId === (string) $this->getOldAttribute('head_id')) {
+            $this->addError('head_id', Yii::t('common', 'Select a different family head.'));
+            return false;
+        }
+        $previous = $this->head_id;
+        $this->head_id = $residentId;
+        try {
+            if ($this->save(true, ['head_id'])) {
+                return true;
+            }
+            $this->head_id = $previous;
+            return false;
+        } catch (\Throwable $exception) {
+            $this->head_id = $previous;
+            throw $exception;
+        }
+    }
+
     public function getCurrentFamilyMembers(): FamilyMemberQuery
     {
         return $this->hasMany(FamilyMember::class, ['family_id' => 'id'])->current();
