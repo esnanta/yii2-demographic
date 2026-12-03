@@ -197,6 +197,20 @@ class FamilyController extends BaseController
         $options['village_id'] = $dependent
             ? \common\models\Village::referenceOptionsByDistrict($model->district_id)
             : \common\models\Village::referenceOptions();
+        $options['dependent_geography'] = $dependent;
+        if ($dependent) {
+            // Preserve incomplete or inconsistent existing/submitted geography for explicit correction.
+            foreach (['regency_id', 'district_id', 'village_id'] as $attribute) {
+                $id = $model->$attribute;
+                if ($id !== null && $id !== '' && (!is_scalar($id) || !array_key_exists((string) $id, $options[$attribute]))) {
+                    $options['dependent_geography'] = false;
+                    $options['regency_id'] = \common\models\Regency::referenceOptions();
+                    $options['district_id'] = \common\models\District::referenceOptions();
+                    $options['village_id'] = \common\models\Village::referenceOptions();
+                    break;
+                }
+            }
+        }
         return $options;
     }
 
