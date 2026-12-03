@@ -26,6 +26,7 @@ class FamilyController extends BaseController
                 'actions' => [
                     'delete' => ['post'],
                     'reference-search' => ['get'],
+                    'change-head' => ['get', 'head', 'post'],
                 ],
             ],
         ];
@@ -146,6 +147,41 @@ class FamilyController extends BaseController
         ]);
     }
 
+    public function actionChangeHead(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('family.update', $model);
+        $this->checkAccess('family.view', $model);
+        $this->checkAccess('familyMember.create');
+        $this->checkAccess('familyMember.update');
+        $this->checkAccess('resident.index');
+
+        $form = new \yii\base\DynamicModel(['head_id' => $model->head_id]);
+        $form->addRule('head_id', 'integer', ['min' => 1]);
+        $form->addRule('head_id', 'default', ['value' => null]);
+        if (Yii::$app->request->isPost && $form->load(Yii::$app->request->post()) && $form->validate()) {
+            try {
+                if ($model->changeHead($form->head_id === null ? null : (int) $form->head_id)) {
+                    Yii::$app->session->setFlash('success', Yii::t('common', 'Family head changed.'));
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+                $form->addError('head_id', $model->getFirstError('head_id') ?? Yii::t('common', 'Unable to change the head membership.'));
+            } catch (Exception $exception) {
+                if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                    throw $exception;
+                }
+                Yii::warning('Family head succession lock conflict.', __METHOD__);
+                $form->addError('head_id', Yii::t('common', 'Unable to change the head membership.'));
+            }
+        }
+        return $this->render('change-head', [
+            'model' => $model,
+            'formModel' => $form,
+            'options' => \common\models\Resident::selectedReferenceOptions($form->head_id),
+            'currentHead' => $model->head?->resident_name,
+        ]);
+    }
+
     /**
      * Deletes an existing Family model.
      * If deletion is successful, the browser will be redirected to the 'index' page.
@@ -168,6 +204,12 @@ class FamilyController extends BaseController
 
     private function saveFamily(Family $model): bool
     {
+        // Header changes on existing families must use the dedicated succession action.
+        if (!$model->getIsNewRecord() && (string) $model->head_id !== (string) $model->getOldAttribute('head_id')) {
+            $model->head_id = $model->getOldAttribute('head_id');
+            $model->addError('head_id', Yii::t('common', 'Use the change head action to replace the family head.'));
+            return false;
+        }
         // Header writes can create or close membership periods.
         $oldHead = $model->getOldAttribute('head_id');
         $newHead = $model->head_id;
