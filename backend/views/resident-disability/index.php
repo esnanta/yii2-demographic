@@ -23,47 +23,40 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php endif; ?>        </div>
 
         <div class="card-body p-0">
-            <?php // echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+            <details class="p-3" <?= Yii::$app->request->get($searchModel->formName()) !== null ? 'open' : '' ?>>
+                <summary><?= Html::encode(Yii::t('backend', 'Search')) ?></summary>
+                <?= $this->render('_search', ['model' => $searchModel, 'options' => $options]) ?>
+            </details>
     
             <?php echo GridView::widget([
-                'layout' => "{items}\n{pager}",
+                'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
                     'class' => ['gridview', 'table-responsive'],
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: fixed;',
+                    'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
-                'filterModel' => $searchModel,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 5%'],
+                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
 
                     [
-    'attribute' => 'resident_id',
-    'value' => static fn ($model) => $model->resident?->resident_name,
-    'filter' => \backend\widgets\ReferenceSelect::widget(['model' => $searchModel, 'attribute' => 'resident_id', 'data' => $options['resident_id'], 'route' => ['/resident/reference-search']]),
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
+                        'attribute' => 'resident_id',
+                        'value' => static fn ($model) => $model->resident?->resident_name,
+                        'options' => ['style' => 'min-width: 12ch'],
+                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                    ],
                     [
-    'attribute' => 'disability_id',
-    'value' => static fn ($model) => $model->disability?->title,
-    'filter' => $options['disability_id'],
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'notes',
-    'format' => 'ntext',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    
+                        'attribute' => 'disability_id',
+                        'value' => static fn ($model) => $model->disability?->title,
+                        'options' => ['style' => 'min-width: 12ch'],
+                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                    ],
                     [
                         'class' => \common\widgets\ActionColumn::class,
                         'visibleButtons' => [
@@ -71,7 +64,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             'update' => static fn ($model) => Yii::$app->user->can('residentDisability.update', ['model' => $model]),
                             'delete' => static fn ($model) => Yii::$app->user->can('residentDisability.delete', ['model' => $model]),
                         ],
-                        'options' => ['style' => 'width: 5%'],
+                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
                 ],
