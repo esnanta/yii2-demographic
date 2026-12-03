@@ -170,11 +170,11 @@ class FamilyController extends BaseController
     private function referenceOptions(): array
     {
         $options = [];
-        $options['head_id'] = \common\models\Resident::find()->select(['resident_name', 'id'])->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['province_id'] = \common\models\Province::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['regency_id'] = \common\models\Regency::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['district_id'] = \common\models\District::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['village_id'] = \common\models\Village::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['head_id'] = \common\models\Resident::referenceOptions();
+        $options['province_id'] = \common\models\Province::referenceOptions();
+        $options['regency_id'] = \common\models\Regency::referenceOptions();
+        $options['district_id'] = \common\models\District::referenceOptions();
+        $options['village_id'] = \common\models\Village::referenceOptions();
         return $options;
     }
 
