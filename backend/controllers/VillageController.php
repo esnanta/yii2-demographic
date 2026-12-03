@@ -43,7 +43,7 @@ class VillageController extends BaseController
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         $options = [];
-        $options['district_id'] = \common\models\District::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['district_id'] = \common\models\District::referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -90,7 +90,7 @@ class VillageController extends BaseController
         }
 
         $options = [];
-        $options['district_id'] = \common\models\District::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['district_id'] = \common\models\District::referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -120,7 +120,7 @@ class VillageController extends BaseController
         }
 
         $options = [];
-        $options['district_id'] = \common\models\District::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['district_id'] = \common\models\District::referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
