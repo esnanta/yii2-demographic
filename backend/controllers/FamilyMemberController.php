@@ -121,6 +121,9 @@ class FamilyMemberController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
+        foreach (['family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date'] as $attribute) {
+            $model->setAttribute($attribute, $model->getOldAttribute($attribute));
+        }
         $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,

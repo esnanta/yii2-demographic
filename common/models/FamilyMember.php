@@ -103,7 +103,7 @@ class FamilyMember extends BaseFamilyMember
                 'start_date' => $date,
                 'notes' => $row['notes'],
             ]);
-            if (!$source->save() || !$target->save()) {
+            if (!$source->closeForTransfer() || !$target->save()) {
                 $this->addErrors($source->getErrors());
                 $this->addErrors($target->getErrors());
                 $transaction->rollBack();
@@ -128,7 +128,30 @@ class FamilyMember extends BaseFamilyMember
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+        // Ordinary updates may annotate a membership, but cannot rewrite its history.
+        $changed = false;
+        foreach (['family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date'] as $attribute) {
+            $value = $this->getAttribute($attribute);
+            $oldValue = $this->getOldAttribute($attribute);
+            if ((!is_int($value) && !is_string($value) && $value !== null)
+                || ($value === null) !== ($oldValue === null)
+                || (string) $value !== (string) $oldValue) {
+                $changed = true;
+                $this->addError($attribute, Yii::t('common', 'Membership history cannot be changed through ordinary updates.'));
+            }
+        }
+        if ($changed) {
+            return false;
+        }
+        // Restrict the write even when validation is explicitly disabled.
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation,
+            $attributeNames === null ? ['notes', 'updated_at', 'updated_by'] : array_values(array_intersect($attributeNames, ['notes', 'updated_at', 'updated_by']))));
+    }
+
+    /** Only the locked, transactional transfer workflow may close its source period. */
+    private function closeForTransfer(): bool
+    {
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update(true, ['end_date', 'updated_at', 'updated_by'])) !== false;
     }
 
     public function softDelete(): bool
