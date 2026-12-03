@@ -23,99 +23,51 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php endif; ?>        </div>
 
         <div class="card-body p-0">
-            <?php // echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
+            <details class="p-3" <?= Yii::$app->request->get($searchModel->formName()) !== null ? 'open' : '' ?>>
+                <summary><?= Html::encode(Yii::t('backend', 'Search')) ?></summary>
+                <?= $this->render('_search', ['model' => $searchModel, 'options' => $options]) ?>
+            </details>
     
             <?php echo GridView::widget([
-                'layout' => "{items}\n{pager}",
+                'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
                     'class' => ['gridview', 'table-responsive'],
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: fixed;',
+                    'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
-                'filterModel' => $searchModel,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 5%'],
+                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
 
                     [
-    'attribute' => 'head_id',
-    'value' => static fn ($model) => $model->head?->resident_name,
-    'filter' => \backend\widgets\ReferenceSelect::widget(['model' => $searchModel, 'attribute' => 'head_id', 'data' => $options['head_id'], 'route' => ['/resident/reference-search']]),
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
+                        'attribute' => 'family_register_number',
+                        'options' => ['style' => 'min-width: 25ch'],
+                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                    ],
                     [
-    'attribute' => 'family_register_number',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
+                        'attribute' => 'head_id',
+                        'value' => static fn ($model) => $model->head?->resident_name,
+                        'options' => ['style' => 'min-width: 12ch'],
+                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                    ],
                     [
-    'attribute' => 'address',
-    'format' => 'ntext',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
+                        'attribute' => 'address',
+                        'format' => 'ntext',
+                        'options' => ['style' => 'min-width: 25ch'],
+                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                    ],
                     [
-    'attribute' => 'rt',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'rw',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'province_id',
-    'value' => static fn ($model) => $model->province?->title,
-    'filter' => $options['province_id'],
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'regency_id',
-    'value' => static fn ($model) => $model->regency?->title,
-    'filter' => $options['regency_id'],
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'district_id',
-    'value' => static fn ($model) => $model->district?->title,
-    'filter' => $options['district_id'],
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'village_id',
-    'value' => static fn ($model) => $model->village?->title,
-    'filter' => $options['village_id'],
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'postal_code',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'issued_date',
-    'options' => ['style' => 'width: 12%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    [
-    'attribute' => 'notes',
-    'format' => 'ntext',
-    'options' => ['style' => 'width: 25%'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
-],
-                    
+                        'attribute' => 'village_id',
+                        'value' => static fn ($model) => $model->village?->title,
+                        'options' => ['style' => 'min-width: 12ch'],
+                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                    ],
                     [
                         'class' => \common\widgets\ActionColumn::class,
                         'visibleButtons' => [
@@ -123,7 +75,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             'update' => static fn ($model) => Yii::$app->user->can('family.update', ['model' => $model]),
                             'delete' => static fn ($model) => Yii::$app->user->can('family.delete', ['model' => $model]),
                         ],
-                        'options' => ['style' => 'width: 5%'],
+                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
                     ],
                 ],
