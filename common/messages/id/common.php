@@ -168,4 +168,14 @@ return [
     'The existing disability record has been restored. Its original notes were retained.' => 'Data disabilitas sebelumnya dipulihkan. Catatan lama tetap dipertahankan.',
     'Unable to restore the record. Reload and try again.' => 'Data tidak dapat dipulihkan. Muat ulang dan coba lagi.',
     'The disability record already exists. Reload and try again.' => 'Data disabilitas sudah tersedia. Muat ulang dan coba lagi.',
+
+    'Transfer date must be a valid date no later than today.' => 'Tanggal perpindahan harus valid dan tidak melewati hari ini.',
+    'The membership has changed. Reload the record before transferring.' => 'Keanggotaan telah berubah. Muat ulang data sebelum memindahkan.',
+    'Destination family' => 'Keluarga tujuan',
+    'Transfer date' => 'Tanggal perpindahan',
+    'Source family' => 'Keluarga asal',
+    'Transfer membership' => 'Pindahkan anggota',
+    'Family membership transferred.' => 'Keanggotaan keluarga berhasil dipindahkan.',
+    'Unable to transfer family membership.' => 'Keanggotaan keluarga tidak dapat dipindahkan.',
+    'The existing membership will end on the transfer date and a new membership will begin on that date.' => 'Keanggotaan lama berakhir pada tanggal perpindahan dan keanggotaan baru dimulai pada tanggal tersebut.',
 ];
