@@ -46,11 +46,27 @@ class FamilyMember extends BaseFamilyMember
         }
     }
 
+    public function canTransfer(): bool
+    {
+        return !$this->getIsNewRecord() && !(bool) $this->is_deleted
+            && $this->end_date === null
+            && (int) $this->family_relationship !== FamilyRelationshipHelper::HEAD
+            && ($this->start_date === null || $this->start_date < date('Y-m-d'));
+    }
+
     /** Close an ordinary membership and create its successor atomically. */
     public function transferTo(int $familyId, string $date, ?int $relationship = null): bool
     {
+        $this->clearErrors();
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (!$parsed || $parsed->format('Y-m-d') !== $date || $date > date('Y-m-d')) {
+            $this->addError('end_date', Yii::t('common', 'Transfer date must be a valid date no later than today.'));
+            return false;
+        }
         if ($this->getIsNewRecord() || $familyId < 1
-            || $relationship === FamilyRelationshipHelper::HEAD) {
+            || $relationship === FamilyRelationshipHelper::HEAD
+            || ($relationship !== null && !array_key_exists($relationship, FamilyRelationshipHelper::getList()))) {
+            $this->addError('family_id', Yii::t('common', 'Only an open ordinary membership can be transferred to another family.'));
             return false;
         }
 
@@ -67,7 +83,9 @@ class FamilyMember extends BaseFamilyMember
                 return false;
             }
 
-            $source = static::find()->byId($row['id'])->one();
+            $source = new self();
+            static::populateRecord($source, $row);
+            $source->afterFind();
             $source->end_date = $date;
             $target = new self([
                 'family_id' => $familyId,
@@ -83,7 +101,8 @@ class FamilyMember extends BaseFamilyMember
                 return false;
             }
             $transaction->commit();
-            $this->refresh();
+            $this->setAttributes($source->getAttributes(), false);
+            $this->setOldAttributes($source->getOldAttributes());
             return true;
         } catch (\Throwable $exception) {
             if ($transaction->getIsActive()) {
