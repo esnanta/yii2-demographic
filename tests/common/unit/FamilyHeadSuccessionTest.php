@@ -26,9 +26,14 @@ class FamilyHeadSuccessionTest extends Unit
             $this->assertTrue($family->save());
             $this->assertTrue($other->save());
             $old = FamilyMember::find()->byFamily((int) $family->id)->current()->one();
-            // Establish a historical starting date for the test fixture.
-            $old->start_date = '2020-01-01';
-            $this->assertTrue($old->save());
+            // Seed the historical fixture without bypassing history protection in domain operations.
+            $this->assertNotNull($old);
+            $this->assertSame(1, FamilyMember::updateAll(
+                ['start_date' => '2020-01-01'],
+                ['id' => $old->id]
+            ));
+            $this->assertTrue($old->refresh());
+            $this->assertSame('2020-01-01', $old->start_date);
             $member = new FamilyMember([
                 'family_id' => $family->id,
                 'resident_id' => $b->id,

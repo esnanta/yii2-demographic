@@ -21,7 +21,8 @@ final class FamilyMembershipSynchronizer
         $old = $record->getIsNewRecord() ? null : $record->getOldAttributes();
         try {
             $before = $old === null ? null : self::row($record::find()->withDeleted()->byId($record->getOldPrimaryKey()));
-            if ($old !== null && ($before === null || (bool) $before['is_deleted'] !== (bool) $old['is_deleted'])) {
+            if ($old !== null && ($before === null
+                || (bool) $before['is_deleted'] !== (bool) $record->getOldAttribute('is_deleted'))) {
                 $transaction->rollBack();
                 return false;
             }
