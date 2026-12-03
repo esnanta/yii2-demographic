@@ -82,6 +82,12 @@ $config = [
                 'roles' => ['resident.index'],
             ],
             [
+                'controllers' => ['regency', 'district', 'village'],
+                'actions' => ['reference-options'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
                 'controllers' => ['resident', 'family'],
                 'actions' => ['reference-search'],
                 'allow' => true,
