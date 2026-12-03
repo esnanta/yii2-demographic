@@ -167,10 +167,7 @@ class MarriageController extends BaseController
 
     private function referenceOptions(): array
     {
-        $residents = \common\models\Resident::find()
-            ->select(['resident_name', 'id'])
-            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
-            ->indexBy('id')->column();
+        $residents = \common\models\Resident::referenceOptions();
 
         return ['groom_id' => $residents, 'bride_id' => $residents];
     }
