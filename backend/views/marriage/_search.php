@@ -18,25 +18,28 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?php echo $form->field($model, 'recordStage')->label(Yii::t('common', 'Recorded event'))->dropDownList(\backend\models\search\MarriageSearch::recordStages(), ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'partyType')->label(Yii::t('common', 'Party type'))->dropDownList(\backend\models\search\MarriageSearch::partyTypes(), ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'groom_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['groom_id'], 'route' => ['/resident/reference-search']]) ?>
-    <?php echo $form->field($model, 'bride_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['bride_id'], 'route' => ['/resident/reference-search']]) ?>
-    <?php echo $form->field($model, 'groom_name') ?>
-    <?php echo $form->field($model, 'bride_name') ?>
-    <?php echo $form->field($model, 'proposal_date') ?>
-    <?php echo $form->field($model, 'proposal_place') ?>
-    <?php echo $form->field($model, 'engagement_date') ?>
-    <?php echo $form->field($model, 'engagement_place') ?>
-    <?php echo $form->field($model, 'marriage_date') ?>
-    <?php echo $form->field($model, 'reception_date') ?>
-    <?php echo $form->field($model, 'reception_place') ?>
-    <?php echo $form->field($model, 'divorce_date') ?>
-    <?php echo $form->field($model, 'notes') ?>
+    <?php echo $form->errorSummary($model) ?>
+    <div class="row">
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'recordStage')->label(Yii::t('common', 'Recorded event'))->dropDownList(\backend\models\search\MarriageSearch::recordStages(), ['prompt' => '']) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'partyType')->label(Yii::t('common', 'Party type'))->dropDownList(\backend\models\search\MarriageSearch::partyTypes(), ['prompt' => '']) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'groom_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['groom_id'], 'route' => ['/resident/reference-search']]) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'bride_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['bride_id'], 'route' => ['/resident/reference-search']]) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'groom_name') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'bride_name') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'proposal_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'proposal_place') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'engagement_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'engagement_place') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'marriage_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'reception_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'reception_place') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'divorce_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'notes') ?></div>
+    </div>
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>
-        <?php echo Html::resetButton(Yii::t('backend', 'Reset'), ['class' => 'btn btn-secondary']) ?>
+        <?php echo Html::a(Yii::t('backend', 'Reset'), ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
