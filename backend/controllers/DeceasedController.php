@@ -43,7 +43,7 @@ class DeceasedController extends BaseController
         $searchModel = new DeceasedSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -103,7 +103,7 @@ class DeceasedController extends BaseController
             }
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -132,7 +132,7 @@ class DeceasedController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -192,9 +192,9 @@ class DeceasedController extends BaseController
         }
     }
 
-    private function referenceOptions(): array
+    private function referenceOptions(Deceased $model): array
     {
-        return ['resident_id' => \common\models\Resident::referenceOptions()];
+        return ['resident_id' => (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->resident_id) : [])];
     }
 
     /**
