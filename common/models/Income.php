@@ -43,4 +43,10 @@ class Income extends BaseIncome
             $this->addError($attribute, Yii::t('common', 'The income range overlaps an existing active range.'));
         }
     }
+    public static function referenceOptions(): array
+    {
+        return static::find()->select(['title', 'id'])
+            ->orderBy(['min_amount' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+    }
 }
