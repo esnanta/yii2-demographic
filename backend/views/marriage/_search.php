@@ -20,8 +20,8 @@ use yii\bootstrap4\ActiveForm;
 
     <?php echo $form->field($model, 'recordStage')->label(Yii::t('common', 'Recorded event'))->dropDownList(\backend\models\search\MarriageSearch::recordStages(), ['prompt' => '']) ?>
     <?php echo $form->field($model, 'partyType')->label(Yii::t('common', 'Party type'))->dropDownList(\backend\models\search\MarriageSearch::partyTypes(), ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'groom_id')->dropDownList($options['groom_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'bride_id')->dropDownList($options['bride_id'], ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'groom_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['groom_id'], 'route' => ['/resident/reference-search']]) ?>
+    <?php echo $form->field($model, 'bride_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['bride_id'], 'route' => ['/resident/reference-search']]) ?>
     <?php echo $form->field($model, 'groom_name') ?>
     <?php echo $form->field($model, 'bride_name') ?>
     <?php echo $form->field($model, 'proposal_date') ?>
