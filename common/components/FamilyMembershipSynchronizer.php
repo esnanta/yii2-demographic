@@ -25,6 +25,11 @@ final class FamilyMembershipSynchronizer
                 $transaction->rollBack();
                 return false;
             }
+            if ($record instanceof Family && $before !== null
+                && (string) $before['head_id'] !== (string) ($old['head_id'] ?? null)) {
+                $transaction->rollBack();
+                return self::fail($record, 'head_id', 'The family head has changed. Reload the record.');
+            }
             $familyIds = $record instanceof Family
                 ? self::ids([$before['id'] ?? null])
                 : self::ids([$before['family_id'] ?? null, $record->family_id]);
@@ -137,8 +142,25 @@ final class FamilyMembershipSynchronizer
             if ((int) $member['resident_id'] !== $oldHead || $oldHead === $head) {
                 return self::fail($record, 'head_id', 'The family has conflicting head memberships.');
             }
-            // Keep the former head in the family; the new relationship is unknown.
-            if (!self::changeRole($member, null, $today)) {
+            // A deceased former head has no successor membership.
+            $former = self::row(Resident::find()->byId((int) $member['resident_id']));
+            if ($former === null) {
+                return self::fail($record, 'head_id', 'Family and resident must be active.');
+            }
+            if ((int) $former['life_status'] === LifeStatusHelper::DECEASED) {
+                if ($member['start_date'] === $today) {
+                    return self::fail($record, 'head_id', 'A same-day deceased head requires manual history correction.');
+                }
+                $closed = FamilyMember::updateAll([
+                    'end_date' => $today,
+                    'updated_at' => gmdate('Y-m-d H:i:s'),
+                    'updated_by' => \common\behaviors\AuditBehavior::currentActorId(),
+                ], ['id' => $member['id']]) === 1;
+            } else {
+                // Keep the living former head in the family with unknown relationship.
+                $closed = self::changeRole($member, null, $today);
+            }
+            if (!$closed) {
                 return self::fail($record, 'head_id', 'Unable to change the head membership.');
             }
         }
