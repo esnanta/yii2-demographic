@@ -22,4 +22,18 @@ class Regency extends BaseRegency
             ->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
             ->indexBy('id')->column();
     }
+
+    public static function referenceOptionsByProvince($parentId): array
+    {
+        if ((!is_int($parentId) && !is_string($parentId))
+            || filter_var($parentId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false
+            || !Province::find()->byId((int) $parentId)->exists()) {
+            return [];
+        }
+
+        return static::find()->andWhere(['province_id' => (int) $parentId])
+            ->select(['title', 'id'])
+            ->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+    }
 }
