@@ -188,12 +188,8 @@ class ResidentDisabilityController extends BaseController
     private function referenceOptions(): array
     {
         return [
-            'resident_id' => \common\models\Resident::find()
-                ->select(['resident_name', 'id'])->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
-                ->indexBy('id')->column(),
-            'disability_id' => \common\models\Disability::find()
-                ->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
-                ->indexBy('id')->column(),
+            'resident_id' => \common\models\Resident::referenceOptions(),
+            'disability_id' => \common\models\Disability::referenceOptions(),
         ];
     }
 
