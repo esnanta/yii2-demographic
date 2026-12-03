@@ -1,12 +1,12 @@
 # AGENTS.md — Repository Instructions
 
-**Role: HOW TO WORK.** This document guides coding agents working on the `yii2-demographic` repository. It defines repository-specific instructions, architecture boundaries, workflow expectations, and verification requirements. It does not replace project documentation, functional specifications, or software-design references, and it must not describe unimplemented features as current behavior.
+**Role: HOW TO WORK.** This document guides coding agents working in this Yii2-based repository. Prefer reusable engineering and framework conventions; keep project-specific requirements in the relevant project documentation. It defines repository-specific instructions, architecture boundaries, workflow expectations, and verification requirements. It does not replace project documentation, functional specifications, or software-design references, and it must not describe unimplemented features as current behavior.
 
 ## Read first
 
 Before changing code:
 
-- Read this `AGENTS.md`.
+- Read this `AGENTS.md` and any applicable nested `AGENTS.md` before working in a subdirectory. Read `tests/AGENTS.md` for test design, configuration, execution, and verification.
 - Read the relevant project documentation, especially `README.md` and related files under `docs/`.
 - Read `docs/console_project.md` before changing starter-kit, project, or RBAC migrations.
 - Read `.agents/se_principle.md` when making design, abstraction, architecture, or refactoring decisions.
@@ -19,7 +19,7 @@ Before changing code:
 
 - Work only on the `dev` branch unless explicitly instructed otherwise.
 - Verify the target branch before making changes.
-- Preserve existing behavior and starter-kit structure unless the requested task requires modification.
+- Preserve existing behavior, starter-kit scripts, bootstrap, configuration hierarchy, and framework conventions. Prefer existing extension points and narrowly scoped configuration over modifying inherited code. Change inherited scripts only when necessary to satisfy a verified requirement or fix a demonstrated defect; explain why less invasive alternatives are insufficient and add regression coverage where practical.
 - Prefer small, focused, reversible changes over broad refactors.
 - Do not modify unrelated files.
 - Preserve existing uncommitted or remote work.
@@ -113,6 +113,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 
 ## Testing and verification
 
+- Follow `tests/AGENTS.md` for testing standards and `docs/testing.md` for runnable commands.
 - Start with the smallest relevant test or command.
 - Verify that existing behavior remains intact.
 - Do not remove or weaken tests merely to make an implementation pass.
@@ -132,7 +133,8 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 ## Documentation
 
 - Keep `README.md` focused on project usage and developer onboarding.
-- Keep this `AGENTS.md` focused on repository instructions for coding agents.
+- Keep this `AGENTS.md` focused on general repository instructions for coding agents, reusable across similar Yii2 projects. Retain local architecture and safety constraints where needed.
+- Keep detailed testing instructions in `tests/AGENTS.md` and operational testing commands in `docs/testing.md`. Keep domain requirements and roadmap progress in project-specific documentation.
 - Keep software-design principles in `.agents/se_principle.md`.
 - Update documentation when behavior, configuration, commands, installation flow, or architecture changes.
 - Do not document planned or hypothetical functionality as if it already exists.

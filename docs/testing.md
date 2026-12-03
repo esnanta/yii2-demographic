@@ -35,6 +35,46 @@ composer run-script docker:tests
 `composer run-script docker:tests` leaves the acceptance web server in the foreground, so run the
 suite from a second terminal.
 
+## Local MySQL and project migrations
+
+For a host-based installation, configure `TEST_DB_DSN`, `TEST_DB_USERNAME`, and `TEST_DB_PASSWORD` in `.env` for a dedicated test database. Use the appropriate host/socket and credentials for the local MySQL server; the Docker hostname `db` normally resolves only inside the Compose network. Verify that the test database is not the development database.
+
+Create the empty test database separately if it does not exist (replace the example name with the name in `TEST_DB_DSN`):
+
+```bash
+mysql -u root -p -e 'CREATE DATABASE IF NOT EXISTS `yii2_demographic_test` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'
+```
+
+For an already initialized workspace, apply all four streams without rerunning the shared filesystem/key setup:
+
+```bash
+php tests/bin/yii migrate/up --interactive=0 && \
+php tests/bin/yii rbac-migrate/up --interactive=0 && \
+php tests/bin/yii project-migrate/up --interactive=0 && \
+php tests/bin/yii project-rbac-migrate/up --interactive=0
+```
+
+Build actors if needed and run a targeted test:
+
+```bash
+vendor/bin/codecept build
+vendor/bin/codecept run -c tests/common unit AuditBehaviorTest
+```
+
+The same migration and test commands can be run inside the `console` container with `docker compose exec -T console` when using Docker. Existing automated workflows retain their original database defaults; provision custom test database names explicitly.
+
+### Troubleshooting
+
+| Error | Check |
+| --- | --- |
+| MySQL 2002 / `getaddrinfo for db failed` | Hostname and execution environment (host versus Docker). |
+| MySQL 1049 / unknown database | Create the empty test database before migration. |
+| MySQL 1045 / access denied | Verify credentials and grants; use an interactive password prompt for CLI commands. |
+| MySQL 1146 / missing table | Verify the effective test DSN and migration histories. |
+| `User::identityClass must be set` in common unit tests | Verify `tests/config/common/unit.php` configures the user component with the canonical identity class; do not disable audit. |
+
+Follow [tests/AGENTS.md](../tests/AGENTS.md) for test design and verification standards.
+
 ## Manual
 
 1. Start the containers:
