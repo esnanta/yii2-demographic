@@ -82,6 +82,12 @@ $config = [
                 'roles' => ['resident.index'],
             ],
             [
+                'controllers' => ['family'],
+                'actions' => ['change-head'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
                 'controllers' => ['family-member'],
                 'actions' => ['transfer'],
                 'allow' => true,
