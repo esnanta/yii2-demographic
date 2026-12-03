@@ -58,7 +58,8 @@ class FamilyMember extends BaseFamilyMember
     public function transferTo(int $familyId, string $date, ?int $relationship = null): bool
     {
         $this->clearErrors();
-        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        $parsed = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $date)
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
         if (!$parsed || $parsed->format('Y-m-d') !== $date || $date > date('Y-m-d')) {
             $this->addError('end_date', Yii::t('common', 'Transfer date must be a valid date no later than today.'));
             return false;
@@ -83,6 +84,14 @@ class FamilyMember extends BaseFamilyMember
                 return false;
             }
 
+            // Reject stale identities or a concurrent change to the source membership.
+            foreach (['family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date'] as $attribute) {
+                if ((string) $row[$attribute] !== (string) $this->getOldAttribute($attribute)) {
+                    $this->addError('family_id', Yii::t('common', 'The membership has changed. Reload the record before transferring.'));
+                    $transaction->rollBack();
+                    return false;
+                }
+            }
             $source = new self();
             static::populateRecord($source, $row);
             $source->afterFind();
