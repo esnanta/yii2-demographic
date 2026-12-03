@@ -25,60 +25,71 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->field($model, 'address')->textarea(['rows' => 6]) ?>
                 <?php echo $form->field($model, 'rt')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'rw')->textInput(['maxlength' => true]) ?>
+                <?php if ($options['dependent_geography']): ?>
                 <?php echo $form->field($model, 'province_id')->widget(Select2::class, [
                     'bsVersion' => '4.x',
                     'data' => $options['province_id'],
-                    'options' => ['placeholder' => ''],
+                    'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
                     'pluginOptions' => ['allowClear' => true],
                 ]) ?>
+                <?php echo Html::hiddenInput(Html::getInputName($model, 'regency_id'), '') ?>
                 <?php echo $form->field($model, 'regency_id')->widget(DepDrop::class, [
                     'bsVersion' => '4.x',
                     'type' => DepDrop::TYPE_SELECT2,
                     'data' => $options['regency_id'],
-                    'options' => ['placeholder' => ''],
+                    'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
                     'select2Options' => ['pluginOptions' => ['allowClear' => true]],
                     'pluginOptions' => [
                         'depends' => [Html::getInputId($model, 'province_id')],
                         'url' => Url::to(['/regency/reference-options']),
                         'initialize' => false,
-                        'placeholder' => '',
+                        'placeholder' => Yii::t('backend', 'Select ...'),
                         'ajaxSettings' => [
                             'headers' => ['X-CSRF-Token' => Yii::$app->request->getCsrfToken()],
                         ],
                     ],
                 ]) ?>
+                <?php echo Html::hiddenInput(Html::getInputName($model, 'district_id'), '') ?>
                 <?php echo $form->field($model, 'district_id')->widget(DepDrop::class, [
                     'bsVersion' => '4.x',
                     'type' => DepDrop::TYPE_SELECT2,
                     'data' => $options['district_id'],
-                    'options' => ['placeholder' => ''],
+                    'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
                     'select2Options' => ['pluginOptions' => ['allowClear' => true]],
                     'pluginOptions' => [
                         'depends' => [Html::getInputId($model, 'regency_id')],
                         'url' => Url::to(['/district/reference-options']),
                         'initialize' => false,
-                        'placeholder' => '',
+                        'placeholder' => Yii::t('backend', 'Select ...'),
                         'ajaxSettings' => [
                             'headers' => ['X-CSRF-Token' => Yii::$app->request->getCsrfToken()],
                         ],
                     ],
                 ]) ?>
+                <?php echo Html::hiddenInput(Html::getInputName($model, 'village_id'), '') ?>
                 <?php echo $form->field($model, 'village_id')->widget(DepDrop::class, [
                     'bsVersion' => '4.x',
                     'type' => DepDrop::TYPE_SELECT2,
                     'data' => $options['village_id'],
-                    'options' => ['placeholder' => ''],
+                    'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
                     'select2Options' => ['pluginOptions' => ['allowClear' => true]],
                     'pluginOptions' => [
                         'depends' => [Html::getInputId($model, 'district_id')],
                         'url' => Url::to(['/village/reference-options']),
                         'initialize' => false,
-                        'placeholder' => '',
+                        'placeholder' => Yii::t('backend', 'Select ...'),
                         'ajaxSettings' => [
                             'headers' => ['X-CSRF-Token' => Yii::$app->request->getCsrfToken()],
                         ],
                     ],
                 ]) ?>
+                <?php else: ?>
+                    <p class="text-warning"><?php echo Html::encode(Yii::t('common', 'Review the geographic selections before saving. Some stored selections do not have matching parent regions.')) ?></p>
+                    <?php echo $form->field($model, 'province_id')->dropDownList($options['province_id'], ['prompt' => '']) ?>
+                    <?php echo $form->field($model, 'regency_id')->dropDownList($options['regency_id'], ['prompt' => '']) ?>
+                    <?php echo $form->field($model, 'district_id')->dropDownList($options['district_id'], ['prompt' => '']) ?>
+                    <?php echo $form->field($model, 'village_id')->dropDownList($options['village_id'], ['prompt' => '']) ?>
+                <?php endif; ?>
                 <?php echo $form->field($model, 'postal_code')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'issued_date')->input('date') ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
