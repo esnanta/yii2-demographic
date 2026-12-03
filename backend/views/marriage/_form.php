@@ -17,8 +17,8 @@ use yii\bootstrap4\ActiveForm;
             <div class="card-body">
                 <?php echo $form->errorSummary($model); ?>
 
-                <?php echo $form->field($model, 'groom_id')->dropDownList($options['groom_id'], ['prompt' => '']) ?>
-                <?php echo $form->field($model, 'bride_id')->dropDownList($options['bride_id'], ['prompt' => '']) ?>
+                <?php echo $form->field($model, 'groom_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['groom_id'], 'route' => ['/resident/reference-search']]) ?>
+                <?php echo $form->field($model, 'bride_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['bride_id'], 'route' => ['/resident/reference-search']]) ?>
                 <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'Enter the names as recorded at the event. Leave the resident reference empty for an external spouse.')) ?></p>
                 <?php echo $form->field($model, 'groom_name')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'bride_name')->textInput(['maxlength' => true]) ?>
