@@ -6,7 +6,7 @@
 
 Before changing code:
 
-- Read this `AGENTS.md` and any applicable nested `AGENTS.md` before working in a subdirectory. Read `tests/AGENTS.md` for test design, configuration, execution, and verification.
+- Read this `AGENTS.md` and any applicable nested `AGENTS.md` before working in a subdirectory. Read `tests/AGENTS.md` for agent-specific testing instructions.
 - Read the relevant project documentation, especially `README.md` and related files under `docs/`.
 - Read `docs/console_project.md` before changing starter-kit, project, or RBAC migrations.
 - Read `.agents/se_principle.md` when making design, abstraction, architecture, or refactoring decisions.
@@ -113,7 +113,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 
 ## Testing and verification
 
-- Follow `tests/AGENTS.md` for testing standards and `docs/testing.md` for runnable commands.
+- Follow `tests/AGENTS.md` for testing instructions, `.agents/testing_principles.md` for testing design decisions, and `tests/README.md` for runnable commands.
 - Start with the smallest relevant test or command.
 - Verify that existing behavior remains intact.
 - Do not remove or weaken tests merely to make an implementation pass.
@@ -134,7 +134,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 
 - Keep `README.md` focused on project usage and developer onboarding.
 - Keep this `AGENTS.md` focused on general repository instructions for coding agents, reusable across similar Yii2 projects. Retain local architecture and safety constraints where needed.
-- Keep detailed testing instructions in `tests/AGENTS.md` and operational testing commands in `docs/testing.md`. Keep domain requirements and roadmap progress in project-specific documentation.
+- Keep agent-specific testing instructions in `tests/AGENTS.md`, testing principles in `.agents/testing_principles.md`, and developer-facing testing workflows in `tests/README.md`. Keep domain requirements and roadmap progress in project-specific documentation.
 - Keep software-design principles in `.agents/se_principle.md`.
 - Update documentation when behavior, configuration, commands, installation flow, or architecture changes.
 - Do not document planned or hypothetical functionality as if it already exists.
