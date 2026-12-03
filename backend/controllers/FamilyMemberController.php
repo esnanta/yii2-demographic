@@ -25,6 +25,7 @@ class FamilyMemberController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'transfer' => ['get', 'head', 'post'],
                 ],
             ],
         ];
@@ -124,6 +125,50 @@ class FamilyMemberController extends BaseController
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
+        ]);
+    }
+
+    public function actionTransfer(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('familyMember.update', $model);
+        $this->checkAccess('familyMember.create');
+        $this->checkAccess('familyMember.view', $model);
+        $this->checkAccess('family.index');
+
+        if (!$model->canTransfer()) {
+            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Only an open ordinary membership can be transferred to another family.'));
+        }
+
+        $form = new \backend\models\FamilyMemberTransferForm(['transfer_date' => date('Y-m-d')]);
+        if (Yii::$app->request->isPost && $form->load(Yii::$app->request->post()) && $form->validate()) {
+            try {
+                if ($model->transferTo((int) $form->family_id, $form->transfer_date,
+                    $form->family_relationship === null || $form->family_relationship === '' ? null : (int) $form->family_relationship)) {
+                    Yii::$app->session->setFlash('success', Yii::t('common', 'Family membership transferred.'));
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+                foreach ($model->getFirstErrors() as $attribute => $message) {
+                    $form->addError($attribute === 'end_date' ? 'transfer_date' : 'family_id', $message);
+                }
+                if (!$form->hasErrors()) {
+                    $form->addError('family_id', Yii::t('common', 'Unable to transfer family membership.'));
+                }
+            } catch (Exception $exception) {
+                if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                    throw $exception;
+                }
+                Yii::warning('Family membership transfer lock conflict.', __METHOD__);
+                $form->addError('family_id', Yii::t('common', 'Unable to transfer family membership.'));
+            }
+        }
+
+        return $this->render('transfer', [
+            'model' => $model,
+            'formModel' => $form,
+            'options' => \common\models\Family::selectedReferenceOptions($form->family_id),
+            'sourceLabel' => $model->family?->family_register_number ?: '#' . $model->family_id,
+            'residentLabel' => $model->resident?->resident_name,
         ]);
     }
 
