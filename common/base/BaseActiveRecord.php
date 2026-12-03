@@ -35,8 +35,13 @@ abstract class BaseActiveRecord extends ActiveRecord
     /** Capture assigned attributes, including explicit nulls, without schema placeholders. */
     public function captureAttributeState(): array
     {
+        if ($this->getIsNewRecord()) {
+            return $this->getDirtyAttributes();
+        }
+
         $old = $this->getOldAttributes();
         $this->setOldAttributes(null);
+
         try {
             return $this->getDirtyAttributes();
         } finally {
