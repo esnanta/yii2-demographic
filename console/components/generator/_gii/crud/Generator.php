@@ -188,6 +188,10 @@ class Generator extends NativeGenerator
 
     public function generateActiveField($attribute)
     {
+        if (in_array($attribute, ['min_amount', 'max_amount'], true)) {
+            return "\$form->field(\$model, '$attribute')->textInput(['inputmode' => 'numeric', 'pattern' => '[0-9]*'])"
+                . ($attribute === 'max_amount' ? "->hint(\\Yii::t('common', 'Leave empty for no upper limit.'))" : '');
+        }
         $options = $this->optionsExpression($attribute);
         if ($options !== null) {
             return "\$form->field(\$model, '$attribute')->dropDownList($options, ['prompt' => ''])";
@@ -201,6 +205,9 @@ class Generator extends NativeGenerator
 
     public function generateActiveSearchField($attribute)
     {
+        if (in_array($attribute, ['min_amount', 'max_amount'], true)) {
+            return "\$form->field(\$model, '$attribute')->textInput(['inputmode' => 'numeric', 'pattern' => '[0-9]*'])";
+        }
         return $this->optionsExpression($attribute) !== null || $this->getTableSchema()->columns[$attribute]->type === Schema::TYPE_DATE
             ? $this->generateActiveField($attribute)
             : parent::generateActiveSearchField($attribute);
