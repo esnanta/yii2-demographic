@@ -16,4 +16,10 @@ class District extends BaseDistrict
         return ['families', 'villages'];
     }
 
+    public static function referenceOptions(): array
+    {
+        return static::find()->select(['title', 'id'])
+            ->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+    }
 }
