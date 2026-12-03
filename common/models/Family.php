@@ -108,4 +108,39 @@ class Family extends BaseFamily
             static fn ($row) => $row['family_register_number'] ?: '#' . $row['id']
         );
     }
+
+    /** Selected active reference only; never load the entire option list. */
+    public static function selectedReferenceOptions($id): array
+    {
+        if ((!is_int($id) && !is_string($id)) || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return [];
+        }
+        $row = static::find()->byId((int) $id)->select(['id', 'family_register_number'])->asArray()->one();
+        return $row === null ? [] : [$row['id'] => $row['family_register_number'] ?: '#' . $row['id']];
+    }
+
+    /** Bounded reference lookup; returns only identifiers and display labels. */
+    public static function searchReferences(string $term, int $page = 1): array
+    {
+        $term = trim($term);
+        if (mb_strlen($term) < 2 || mb_strlen($term) > 100 || $page < 1 || $page > 1000) {
+            return ['results' => [], 'pagination' => ['more' => false]];
+        }
+        $query = static::find()->select(['id', 'family_register_number']);
+        if (preg_match('/^#[1-9][0-9]*$/D', $term) && filter_var(substr($term, 1), FILTER_VALIDATE_INT) !== false) {
+            $query->byId((int) substr($term, 1));
+        } else {
+            $query->andWhere(['like', 'family_register_number', $term]);
+        }
+        $rows = $query->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])
+            ->offset(($page - 1) * 20)->limit(21)->asArray()->all();
+        return [
+            'results' => array_map(static fn ($row) => [
+                'id' => (string) $row['id'],
+                'text' => $row['family_register_number'] ?: '#' . $row['id'],
+            ], array_slice($rows, 0, 20)),
+            'pagination' => ['more' => $page < 1000 && count($rows) > 20],
+        ];
+    }
+
 }
