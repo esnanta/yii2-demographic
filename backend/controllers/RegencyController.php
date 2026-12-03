@@ -43,7 +43,7 @@ class RegencyController extends BaseController
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         $options = [];
-        $options['province_id'] = \common\models\Province::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['province_id'] = \common\models\Province::referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -90,7 +90,7 @@ class RegencyController extends BaseController
         }
 
         $options = [];
-        $options['province_id'] = \common\models\Province::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['province_id'] = \common\models\Province::referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -120,7 +120,7 @@ class RegencyController extends BaseController
         }
 
         $options = [];
-        $options['province_id'] = \common\models\Province::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['province_id'] = \common\models\Province::referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
