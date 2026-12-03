@@ -20,7 +20,15 @@ use yii\bootstrap4\ActiveForm;
             <div class="card-body">
                 <?php echo $form->errorSummary($model); ?>
 
-                <?php echo $form->field($model, 'head_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['head_id'], 'route' => ['/resident/reference-search']]) ?>
+                <?php if ($model->isNewRecord): ?>
+                    <?= $form->field($model, 'head_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['head_id'], 'route' => ['/resident/reference-search']]) ?>
+                <?php else: ?>
+                    <div class="form-group">
+                        <label><?= Html::encode($model->getAttributeLabel('head_id')) ?></label>
+                        <p class="form-control-plaintext"><?= Html::encode($options['head_id'][$model->head_id] ?? ($model->head_id === null ? Yii::t('common', 'Unknown') : '#' . $model->head_id)) ?></p>
+                        <small class="text-muted"><?= Html::encode(Yii::t('common', 'Use the change head action to replace the family head.')) ?></small>
+                    </div>
+                <?php endif; ?>
                 <?php echo $form->field($model, 'family_register_number')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'address')->textarea(['rows' => 6]) ?>
                 <?php echo $form->field($model, 'rt')->textInput(['maxlength' => true]) ?>
