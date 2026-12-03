@@ -72,7 +72,7 @@ class Family extends BaseFamily
         $previous = $this->head_id;
         $this->head_id = $residentId;
         try {
-            if ($this->save(true, ['head_id'])) {
+            if ($this->save(true, ['head_id', 'updated_at', 'updated_by'])) {
                 return true;
             }
             $this->head_id = $previous;
