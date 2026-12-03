@@ -17,7 +17,7 @@ final class FamilyMembershipSynchronizer
     public static function mutate(BaseActiveRecord $record, callable $write): mixed
     {
         $transaction = Family::getDb()->beginTransaction();
-        $attributes = $record->getAttributes();
+        $attributes = $record->captureAttributeState();
         $old = $record->getIsNewRecord() ? null : $record->getOldAttributes();
         try {
             $before = $old === null ? null : self::row($record::find()->withDeleted()->byId($record->getOldPrimaryKey()));
@@ -46,7 +46,7 @@ final class FamilyMembershipSynchronizer
             $result = $write();
             if ($result === false) {
                 $transaction->rollBack();
-                self::reset($record, $attributes, $old);
+                $record->restoreAttributeState($attributes, $old);
                 return false;
             }
             $after = self::row($record::find()->withDeleted()->byId($record->getOldPrimaryKey()));
@@ -58,7 +58,7 @@ final class FamilyMembershipSynchronizer
                 : self::checkMember($record, $before, $after);
             if (!$ok) {
                 $transaction->rollBack();
-                self::reset($record, $attributes, $old);
+                $record->restoreAttributeState($attributes, $old);
                 return false;
             }
             $transaction->commit();
@@ -67,17 +67,9 @@ final class FamilyMembershipSynchronizer
             if ($transaction->getIsActive()) {
                 $transaction->rollBack();
             }
-            self::reset($record, $attributes, $old);
+            $record->restoreAttributeState($attributes, $old);
             throw $exception;
         }
-    }
-
-    private static function reset(BaseActiveRecord $record, array $attributes, ?array $old): void
-    {
-        foreach ($attributes as $attribute => $value) {
-            $record->setAttribute($attribute, $value);
-        }
-        $record->setOldAttributes($old);
     }
 
     private static function ids(array $values): array

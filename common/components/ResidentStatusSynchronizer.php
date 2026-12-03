@@ -20,7 +20,7 @@ final class ResidentStatusSynchronizer
     public static function mutate(BaseActiveRecord $record, callable $write): mixed
     {
         $db = Resident::getDb();
-        $attributes = $record->getAttributes();
+        $attributes = $record->captureAttributeState();
         $oldAttributes = $record->getIsNewRecord() ? null : $record->getOldAttributes();
         $transaction = $db->beginTransaction();
         try {
@@ -41,7 +41,7 @@ final class ResidentStatusSynchronizer
             $result = $write();
             if ($result === false) {
                 $transaction->rollBack();
-                self::restoreObject($record, $attributes, $oldAttributes);
+                $record->restoreAttributeState($attributes, $oldAttributes);
                 return false;
             }
 
@@ -60,7 +60,7 @@ final class ResidentStatusSynchronizer
             if ($transaction->getIsActive()) {
                 $transaction->rollBack();
             }
-            self::restoreObject($record, $attributes, $oldAttributes);
+            $record->restoreAttributeState($attributes, $oldAttributes);
             throw $exception;
         }
     }
@@ -78,14 +78,6 @@ final class ResidentStatusSynchronizer
             }
             throw $exception;
         }
-    }
-
-    private static function restoreObject(BaseActiveRecord $record, array $attributes, ?array $oldAttributes): void
-    {
-        foreach ($record->attributes() as $attribute) {
-            $record->setAttribute($attribute, $attributes[$attribute] ?? null);
-        }
-        $record->setOldAttributes($oldAttributes);
     }
 
     private static function sourceRow(BaseActiveRecord $record): ?array

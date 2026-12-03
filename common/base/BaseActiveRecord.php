@@ -32,6 +32,31 @@ abstract class BaseActiveRecord extends ActiveRecord
         ]));
     }
 
+    /** Capture assigned attributes, including explicit nulls, without schema placeholders. */
+    public function captureAttributeState(): array
+    {
+        $old = $this->getOldAttributes();
+        $this->setOldAttributes(null);
+        try {
+            return $this->getDirtyAttributes();
+        } finally {
+            $this->setOldAttributes($old);
+        }
+    }
+
+    /** Restore a failed mutation without introducing new dirty attributes. */
+    public function restoreAttributeState(array $attributes, ?array $old): void
+    {
+        foreach ($this->attributes() as $name) {
+            if (array_key_exists($name, $attributes)) {
+                $this->setAttribute($name, $attributes[$name]);
+            } else {
+                unset($this->$name);
+            }
+        }
+        $this->setOldAttributes($old);
+    }
+
     protected function softDeleteAttributes(): array
     {
         return [

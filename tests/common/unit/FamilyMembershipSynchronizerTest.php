@@ -53,10 +53,19 @@ class FamilyMembershipSynchronizerTest extends Unit
             $death = new Deceased(['resident_id' => $b->id, 'death_date' => date('Y-m-d')]);
             $this->assertTrue($death->save());
             $this->assertSame((int) $b->id, (int) Family::find()->byId($family->id)->one()->head_id);
+            $attributes = $family->getAttributes();
+            $oldAttributes = $family->getOldAttributes();
+            $dirtyAttributes = $family->getDirtyAttributes();
             $this->assertFalse($family->softDelete());
+            $this->assertTrue($family->hasErrors('head_id'));
+            $this->assertSame($attributes, $family->getAttributes());
+            $this->assertSame($oldAttributes, $family->getOldAttributes());
+            $this->assertSame($dirtyAttributes, $family->getDirtyAttributes());
+            $this->assertSame(0, (int) Family::find()->byId($family->id)->one()->is_deleted);
 
             $family->head_id = null;
             $this->assertTrue($family->save());
+            $this->assertSame(0, (int) Family::find()->byId($family->id)->one()->is_deleted);
             $this->assertFalse(FamilyMember::find()->byFamily((int) $family->id)->current()
                 ->andWhere(['family_relationship' => FamilyRelationshipHelper::HEAD])->exists());
         } finally {

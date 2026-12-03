@@ -78,9 +78,11 @@ class ResidentStatusSynchronizerTest extends Unit
             $a = $this->resident('Rollback A');
             $marriage = new Marriage(['groom_id' => $a->id, 'groom_name' => 'Rollback A',
                 'bride_name' => 'External spouse', 'marriage_date' => '2020-01-01']);
-            $marriage->on(ActiveRecord::EVENT_AFTER_INSERT, static function () {
+            $dirty = $marriage->getDirtyAttributes();
+            $failure = static function () {
                 throw new \RuntimeException('Injected write failure');
-            });
+            };
+            $marriage->on(ActiveRecord::EVENT_AFTER_INSERT, $failure);
             try {
                 $marriage->save();
                 $this->fail('Expected the source write to fail.');
@@ -88,8 +90,12 @@ class ResidentStatusSynchronizerTest extends Unit
                 $this->assertSame('Injected write failure', $exception->getMessage());
             }
             $this->assertTrue($marriage->getIsNewRecord());
+            $this->assertSame($dirty, $marriage->getDirtyAttributes());
             $this->assertFalse(Marriage::find()->withDeleted()->byResident((int) $a->id)->exists());
             $this->assertStatus($a, null, LifeStatusHelper::ALIVE);
+            $marriage->off(ActiveRecord::EVENT_AFTER_INSERT, $failure);
+            $this->assertTrue($marriage->save());
+            $this->assertStatus($a, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
         } finally {
             $transaction->rollBack();
         }
