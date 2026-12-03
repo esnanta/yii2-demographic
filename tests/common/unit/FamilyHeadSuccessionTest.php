@@ -1,0 +1,60 @@
+<?php
+
+namespace tests\common\unit;
+
+use Codeception\Test\Unit;
+use common\helpers\FamilyRelationshipHelper;
+use common\models\Deceased;
+use common\models\Family;
+use common\models\FamilyMember;
+use common\models\Resident;
+
+class FamilyHeadSuccessionTest extends Unit
+{
+    public function testSuccessionPreservesEarlierPeriodsAndRejectsInvalidHeads(): void
+    {
+        $transaction = Family::getDb()->beginTransaction();
+        try {
+            $a = new Resident(['resident_name' => 'Former head']);
+            $b = new Resident(['resident_name' => 'Successor']);
+            $c = new Resident(['resident_name' => 'Other family head']);
+            foreach ([$a, $b, $c] as $resident) {
+                $this->assertTrue($resident->save());
+            }
+            $family = new Family(['head_id' => $a->id]);
+            $other = new Family(['head_id' => $c->id]);
+            $this->assertTrue($family->save());
+            $this->assertTrue($other->save());
+            $old = FamilyMember::find()->byFamily((int) $family->id)->current()->one();
+            // Establish a historical starting date for the test fixture.
+            $old->start_date = '2020-01-01';
+            $this->assertTrue($old->save());
+            $member = new FamilyMember([
+                'family_id' => $family->id,
+                'resident_id' => $b->id,
+                'family_relationship' => FamilyRelationshipHelper::CHILD,
+                'start_date' => '2020-01-01',
+            ]);
+            $this->assertTrue($member->save());
+            $stale = Family::find()->byId($family->id)->one();
+            $this->assertFalse($family->changeHead((int) $c->id));
+            $this->assertSame((int) $a->id, (int) Family::find()->byId($family->id)->one()->head_id);
+            $this->assertNull(FamilyMember::find()->byId($old->id)->one()->end_date);
+
+            $death = new Deceased(['resident_id' => $a->id, 'death_date' => date('Y-m-d')]);
+            $this->assertTrue($death->save());
+            $this->assertTrue($family->changeHead((int) $b->id));
+            $this->assertSame(date('Y-m-d'), FamilyMember::find()->byId($old->id)->one()->end_date);
+            $this->assertSame(date('Y-m-d'), FamilyMember::find()->byId($member->id)->one()->end_date);
+            $current = FamilyMember::find()->byFamily((int) $family->id)->current()->all();
+            $this->assertCount(1, $current);
+            $this->assertSame((int) $b->id, (int) $current[0]->resident_id);
+            $this->assertSame(FamilyRelationshipHelper::HEAD, (int) $current[0]->family_relationship);
+            $this->assertFalse($stale->changeHead(null));
+            $this->assertFalse($family->changeHead((int) $a->id));
+            $this->assertSame((int) $b->id, (int) Family::find()->byId($family->id)->one()->head_id);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+}
