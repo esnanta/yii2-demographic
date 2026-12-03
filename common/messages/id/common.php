@@ -178,4 +178,15 @@ return [
     'Family membership transferred.' => 'Keanggotaan keluarga berhasil dipindahkan.',
     'Unable to transfer family membership.' => 'Keanggotaan keluarga tidak dapat dipindahkan.',
     'The existing membership will end on the transfer date and a new membership will begin on that date.' => 'Keanggotaan lama berakhir pada tanggal perpindahan dan keanggotaan baru dimulai pada tanggal tersebut.',
+
+    'The family head has changed. Reload the record.' => 'Kepala keluarga telah berubah. Muat ulang data.',
+    'Select a different family head.' => 'Pilih kepala keluarga yang berbeda.',
+    'Use the change head action to replace the family head.' => 'Gunakan tindakan pergantian kepala keluarga untuk mengganti kepala keluarga.',
+    'New family head' => 'Kepala keluarga baru',
+    'Current family head' => 'Kepala keluarga saat ini',
+    'Change family head' => 'Ganti kepala keluarga',
+    'Family head changed.' => 'Kepala keluarga berhasil diganti.',
+    'The change takes effect today. A living former head remains a member with an unspecified relationship. Earlier memberships of deceased heads are closed; same-day changes correct the existing role.' => 'Perubahan berlaku hari ini. Mantan kepala keluarga yang masih hidup tetap menjadi anggota dengan hubungan yang belum ditentukan. Periode sebelumnya bagi kepala keluarga yang meninggal ditutup; perubahan pada hari yang sama mengoreksi peran yang ada.',
+    'Clear the selection to leave the family without a head.' => 'Kosongkan pilihan jika keluarga belum memiliki kepala keluarga.',
+    'Confirm the family head change?' => 'Konfirmasi pergantian kepala keluarga?',
 ];
