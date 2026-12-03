@@ -98,4 +98,14 @@ class Family extends BaseFamily
             return parent::restore();
         });
     }
+
+    public static function referenceOptions(): array
+    {
+        return \yii\helpers\ArrayHelper::map(
+            static::find()->select(['id', 'family_register_number'])
+                ->orderBy(['family_register_number' => SORT_ASC, 'id' => SORT_ASC])->asArray()->all(),
+            'id',
+            static fn ($row) => $row['family_register_number'] ?: '#' . $row['id']
+        );
+    }
 }
