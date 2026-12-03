@@ -147,17 +147,14 @@ final class FamilyMembershipSynchronizer
             if ($former === null) {
                 return self::fail($record, 'head_id', 'Family and resident must be active.');
             }
-            if ((int) $former['life_status'] === LifeStatusHelper::DECEASED) {
-                if ($member['start_date'] === $today) {
-                    return self::fail($record, 'head_id', 'A same-day deceased head requires manual history correction.');
-                }
+            if ((int) $former['life_status'] === LifeStatusHelper::DECEASED && $member['start_date'] !== $today) {
                 $closed = FamilyMember::updateAll([
                     'end_date' => $today,
                     'updated_at' => gmdate('Y-m-d H:i:s'),
                     'updated_by' => \common\behaviors\AuditBehavior::currentActorId(),
                 ], ['id' => $member['id']]) === 1;
             } else {
-                // Keep the living former head in the family with unknown relationship.
+                // Keep the living former head, or correct a same-day role without a zero-length period.
                 $closed = self::changeRole($member, null, $today);
             }
             if (!$closed) {
