@@ -18,7 +18,7 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
+    <?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?>
     <?php echo $form->errorSummary($model) ?>
     <?php echo $form->field($model, 'deathFrom')->label(Yii::t('common', 'Death from'))->input('date') ?>
     <?php echo $form->field($model, 'deathTo')->label(Yii::t('common', 'Death to'))->input('date') ?>
