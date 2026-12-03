@@ -110,7 +110,7 @@ class FamilyController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions($model);
+        $options = $this->referenceOptions($model, true);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -139,7 +139,7 @@ class FamilyController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions($model);
+        $options = $this->referenceOptions($model, true);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -183,14 +183,20 @@ class FamilyController extends BaseController
         return $model->saveSafely();
     }
 
-    private function referenceOptions(Family $model): array
+    private function referenceOptions(Family $model, bool $dependent = false): array
     {
         $options = [];
         $options['head_id'] = (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->head_id) : []);
         $options['province_id'] = \common\models\Province::referenceOptions();
-        $options['regency_id'] = \common\models\Regency::referenceOptions();
-        $options['district_id'] = \common\models\District::referenceOptions();
-        $options['village_id'] = \common\models\Village::referenceOptions();
+        $options['regency_id'] = $dependent
+            ? \common\models\Regency::referenceOptionsByProvince($model->province_id)
+            : \common\models\Regency::referenceOptions();
+        $options['district_id'] = $dependent
+            ? \common\models\District::referenceOptionsByRegency($model->regency_id)
+            : \common\models\District::referenceOptions();
+        $options['village_id'] = $dependent
+            ? \common\models\Village::referenceOptionsByDistrict($model->district_id)
+            : \common\models\Village::referenceOptions();
         return $options;
     }
 
