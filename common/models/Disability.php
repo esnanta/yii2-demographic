@@ -22,4 +22,10 @@ class Disability extends BaseDisability
         return $this->hasMany(Resident::class, ['id' => 'resident_id'])
             ->via('residentDisabilities');
     }
+    public static function referenceOptions(): array
+    {
+        return static::find()->select(['title', 'id'])
+            ->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+    }
 }
