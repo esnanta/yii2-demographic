@@ -19,8 +19,9 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-body">
             <p><?= Html::encode(Yii::t('common', 'Current family head')) ?>: <strong><?= Html::encode($currentHead ?? Yii::t('common', 'Unknown')) ?></strong></p>
-            <p><?= Html::encode(Yii::t('common', 'The change takes effect today. A living former head remains a member with an unspecified relationship. A deceased former head is not assigned a new membership.')) ?></p>
+            <p><?= Html::encode(Yii::t('common', 'The change takes effect today. A living former head remains a member with an unspecified relationship. Earlier memberships of deceased heads are closed; same-day changes correct the existing role.')) ?></p>
             <?= $form->errorSummary($formModel) ?>
+            <?= Html::activeHiddenInput($formModel, 'expected_head_id') ?>
             <?= $form->field($formModel, 'head_id')->label(Yii::t('common', 'New family head'))->widget(ReferenceSelect::class, [
                 'data' => $options,
                 'route' => ['/resident/reference-search'],
