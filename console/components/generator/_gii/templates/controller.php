@@ -112,7 +112,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $searchModel = new <?php echo isset($searchModelAlias) ? $searchModelAlias : $searchModelClass ?>();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        <?= $optionsCode . "\n" ?>
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -123,7 +123,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             'query' => <?php echo $modelClass ?>::find(),
         ]);
 
-        <?= $optionsCode . "\n" ?>
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'dataProvider' => $dataProvider,
@@ -169,7 +169,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             return $this->redirect(['view', <?php echo $urlParams ?>]);
         }
 
-        <?= $optionsCode . "\n" ?>
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -198,7 +198,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             return $this->redirect(['view', <?php echo $urlParams ?>]);
         }
 
-        <?= $optionsCode . "\n" ?>
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -227,6 +227,12 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function referenceOptions(): array
+    {
+        <?= $optionsCode . "\n" ?>
+        return $options;
     }
 
     /**
