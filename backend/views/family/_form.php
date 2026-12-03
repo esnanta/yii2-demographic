@@ -26,6 +26,7 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->field($model, 'rt')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'rw')->textInput(['maxlength' => true]) ?>
                 <?php if ($options['dependent_geography']): ?>
+                <p class="text-danger d-none" role="alert" data-geography-error><?php echo Html::encode(Yii::t('common', 'Unable to load regions. Select the parent region again before saving.')) ?></p>
                 <?php echo $form->field($model, 'province_id')->widget(Select2::class, [
                     'bsVersion' => '4.x',
                     'data' => $options['province_id'],
@@ -38,7 +39,7 @@ use yii\bootstrap4\ActiveForm;
                     'type' => DepDrop::TYPE_SELECT2,
                     'data' => $options['regency_id'],
                     'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
-                    'select2Options' => ['pluginOptions' => ['allowClear' => true]],
+                    'select2Options' => ['bsVersion' => '4.x', 'pluginOptions' => ['allowClear' => true]],
                     'pluginOptions' => [
                         'depends' => [Html::getInputId($model, 'province_id')],
                         'url' => Url::to(['/regency/reference-options']),
@@ -55,7 +56,7 @@ use yii\bootstrap4\ActiveForm;
                     'type' => DepDrop::TYPE_SELECT2,
                     'data' => $options['district_id'],
                     'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
-                    'select2Options' => ['pluginOptions' => ['allowClear' => true]],
+                    'select2Options' => ['bsVersion' => '4.x', 'pluginOptions' => ['allowClear' => true]],
                     'pluginOptions' => [
                         'depends' => [Html::getInputId($model, 'regency_id')],
                         'url' => Url::to(['/district/reference-options']),
@@ -72,7 +73,7 @@ use yii\bootstrap4\ActiveForm;
                     'type' => DepDrop::TYPE_SELECT2,
                     'data' => $options['village_id'],
                     'options' => ['placeholder' => Yii::t('backend', 'Select ...')],
-                    'select2Options' => ['pluginOptions' => ['allowClear' => true]],
+                    'select2Options' => ['bsVersion' => '4.x', 'pluginOptions' => ['allowClear' => true]],
                     'pluginOptions' => [
                         'depends' => [Html::getInputId($model, 'district_id')],
                         'url' => Url::to(['/village/reference-options']),
@@ -100,4 +101,46 @@ use yii\bootstrap4\ActiveForm;
             </div>
         </div>
     <?php ActiveForm::end(); ?>
+    <?php if ($options['dependent_geography']) {
+        // Guard against submitting cleared/loading children while an AJAX request is in flight.
+        $formSelector = \yii\helpers\Json::htmlEncode('#' . $form->id);
+        $fieldSelector = \yii\helpers\Json::htmlEncode(implode(', ', array_map(
+            static fn ($attribute) => '#' . Html::getInputId($model, $attribute),
+            ['regency_id', 'district_id', 'village_id']
+        )));
+        $this->registerJs(<<<JS
+(function () {
+    var form = $({$formSelector});
+    var fields = form.find({$fieldSelector});
+    function refreshState() {
+        var pending = false, failed = false;
+        fields.each(function () {
+            pending = pending || !!$(this).data('geoPending');
+            failed = failed || !!$(this).data('geoFailed');
+        });
+        form.find(':submit').prop('disabled', pending || failed);
+        form.find('[data-geography-error]').toggleClass('d-none', !failed);
+        return !pending && !failed;
+    }
+    fields.on('depdrop:beforeChange', function (event, parentId, value, initial, xhr) {
+        var field = $(this), previous = field.data('geoPending');
+        field.data('geoPending', xhr).removeData('geoFailed');
+        if (previous && previous !== xhr) {
+            previous.abort();
+        }
+        refreshState();
+    }).on('depdrop:error', function (event, parentId, value, initial, xhr) {
+        if ($(this).data('geoPending') === xhr) {
+            $(this).data('geoFailed', true);
+        }
+    }).on('depdrop:afterChange', function (event, parentId, value, initial, xhr) {
+        if ($(this).data('geoPending') === xhr) {
+            $(this).removeData('geoPending');
+        }
+        refreshState();
+    });
+    form.on('beforeSubmit', function () { return refreshState(); });
+})();
+JS);
+    } ?>
 </div>
