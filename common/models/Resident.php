@@ -135,4 +135,35 @@ class Resident extends BaseResident
             ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
             ->indexBy('id')->column();
     }
+
+    /** Selected active reference only; never load the entire option list. */
+    public static function selectedReferenceOptions($id): array
+    {
+        if ((!is_int($id) && !is_string($id)) || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return [];
+        }
+        $row = static::find()->byId((int) $id)->select(['id', 'resident_name'])->asArray()->one();
+        return $row === null ? [] : [$row['id'] => $row['resident_name']];
+    }
+
+    /** Bounded reference lookup; returns only identifiers and display labels. */
+    public static function searchReferences(string $term, int $page = 1): array
+    {
+        $term = trim($term);
+        if (mb_strlen($term) < 2 || mb_strlen($term) > 100 || $page < 1 || $page > 1000) {
+            return ['results' => [], 'pagination' => ['more' => false]];
+        }
+        $query = static::find()->select(['id', 'resident_name']);
+        $query->andWhere(['like', 'resident_name', $term]);
+        $rows = $query->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
+            ->offset(($page - 1) * 20)->limit(21)->asArray()->all();
+        return [
+            'results' => array_map(static fn ($row) => [
+                'id' => (string) $row['id'],
+                'text' => $row['resident_name'],
+            ], array_slice($rows, 0, 20)),
+            'pagination' => ['more' => $page < 1000 && count($rows) > 20],
+        ];
+    }
+
 }
