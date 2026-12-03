@@ -16,4 +16,10 @@ class Village extends BaseVillage
         return ['families'];
     }
 
+    public static function referenceOptions(): array
+    {
+        return static::find()->select(['title', 'id'])
+            ->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+    }
 }
