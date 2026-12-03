@@ -241,7 +241,9 @@ class Generator extends NativeGenerator
         $conditions = [];
         foreach ($this->getColumnNames() as $attribute) {
             $column = $this->getTableSchema()->columns[$attribute];
-            $exact = $column->phpType !== 'string' || $column->type === Schema::TYPE_DATE;
+            $exact = $column->phpType !== 'string' || $column->type === Schema::TYPE_DATE
+                || isset(self::REFERENCES[$attribute]) || isset(self::HELPERS[$attribute])
+                || in_array($attribute, ['min_amount', 'max_amount'], true);
             $conditions[] = $exact
                 ? "\$query->andFilterWhere(['$attribute' => \$this->$attribute]);"
                 : "\$query->andFilterWhere(['like', '$attribute', \$this->$attribute]);";
