@@ -46,7 +46,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
     'attribute' => 'resident_id',
     'value' => static fn ($model) => $model->resident?->resident_name,
-    'filter' => $options['resident_id'],
+    'filter' => \backend\widgets\ReferenceSelect::widget(['model' => $searchModel, 'attribute' => 'resident_id', 'data' => $options['resident_id'], 'route' => ['/resident/reference-search']]),
     'options' => ['style' => 'width: 12%'],
     'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
 ],
