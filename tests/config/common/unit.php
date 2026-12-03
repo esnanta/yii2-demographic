@@ -7,6 +7,14 @@ return yii\helpers\ArrayHelper::merge(
     require(dirname(__DIR__) . '/base.php'),
     [
         'id' => 'app-common',
-        'basePath' => YII_APP_BASE_PATH
+        'basePath' => YII_APP_BASE_PATH,
+        'components' => [
+            'user' => [
+                'class' => yii\web\User::class,
+                'identityClass' => common\models\User::class,
+                'enableSession' => false,
+                'enableAutoLogin' => false,
+            ],
+        ],
     ]
 );
