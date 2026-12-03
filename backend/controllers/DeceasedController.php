@@ -194,10 +194,7 @@ class DeceasedController extends BaseController
 
     private function referenceOptions(): array
     {
-        return ['resident_id' => \common\models\Resident::find()
-            ->select(['resident_name', 'id'])
-            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
-            ->indexBy('id')->column()];
+        return ['resident_id' => \common\models\Resident::referenceOptions()];
     }
 
     /**
