@@ -123,6 +123,7 @@ return [
     'AB-' => 'AB-',
     'O+' => 'O+',
     'O-' => 'O-',
+    'Leave empty for no upper limit.' => 'Kosongkan jika tidak ada batas maksimum.',
     'Proposal recorded' => 'Lamaran tercatat',
     'Engagement recorded' => 'Pertunangan tercatat',
     'Legal marriage recorded' => 'Pernikahan resmi tercatat',
