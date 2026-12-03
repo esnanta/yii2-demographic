@@ -15,6 +15,9 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="resident-disability-view">
     <div class="card">
         <div class="card-header">
+            <?php if (Yii::$app->user->can('residentDisability.index')): ?>
+                <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
+            <?php endif; ?>
             <?php if (Yii::$app->user->can('residentDisability.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
             <?php endif; ?>            <?php if (Yii::$app->user->can('residentDisability.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
@@ -24,7 +27,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) ?>
             <?php endif; ?>        </div>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
