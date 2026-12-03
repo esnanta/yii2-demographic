@@ -82,6 +82,12 @@ $config = [
                 'roles' => ['resident.index'],
             ],
             [
+                'controllers' => ['family-member'],
+                'actions' => ['transfer'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
                 'controllers' => ['regency', 'district', 'village'],
                 'actions' => ['reference-options'],
                 'allow' => true,
