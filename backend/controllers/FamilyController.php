@@ -156,10 +156,18 @@ class FamilyController extends BaseController
         $this->checkAccess('familyMember.update');
         $this->checkAccess('resident.index');
 
-        $form = new \yii\base\DynamicModel(['head_id' => $model->head_id]);
+        $form = new \yii\base\DynamicModel(['head_id' => $model->head_id, 'expected_head_id' => (int) $model->head_id]);
+        $form->addRule('expected_head_id', 'required');
+        $form->addRule('expected_head_id', 'integer', ['min' => 0]);
         $form->addRule('head_id', 'integer', ['min' => 1]);
         $form->addRule('head_id', 'default', ['value' => null]);
+        if (Yii::$app->request->isPost) {
+            $form->expected_head_id = null;
+        }
         if (Yii::$app->request->isPost && $form->load(Yii::$app->request->post()) && $form->validate()) {
+            if ((int) $form->expected_head_id !== (int) $model->head_id) {
+                throw new \yii\web\ConflictHttpException(Yii::t('common', 'The family head has changed. Reload the record.'));
+            }
             try {
                 if ($model->changeHead($form->head_id === null ? null : (int) $form->head_id)) {
                     Yii::$app->session->setFlash('success', Yii::t('common', 'Family head changed.'));
