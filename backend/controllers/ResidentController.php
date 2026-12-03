@@ -146,11 +146,11 @@ class ResidentController extends BaseController
     private function referenceOptions(): array
     {
         $options = [];
-        $options['religion_id'] = \common\models\Religion::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['education_id'] = \common\models\Education::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['occupation_id'] = \common\models\Occupation::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['income_id'] = \common\models\Income::find()->select(['title', 'id'])->orderBy(['min_amount' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
-        $options['nationality_id'] = \common\models\Nationality::find()->select(['title', 'id'])->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->indexBy('id')->column();
+        $options['religion_id'] = \common\models\Religion::referenceOptions();
+        $options['education_id'] = \common\models\Education::referenceOptions();
+        $options['occupation_id'] = \common\models\Occupation::referenceOptions();
+        $options['income_id'] = \common\models\Income::referenceOptions();
+        $options['nationality_id'] = \common\models\Nationality::referenceOptions();
         return $options;
     }
 
