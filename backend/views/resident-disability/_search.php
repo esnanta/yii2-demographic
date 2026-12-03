@@ -18,13 +18,16 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?>
-    <?php echo $form->field($model, 'disability_id')->dropDownList($options['disability_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'notes') ?>
+    <?php echo $form->errorSummary($model) ?>
+    <div class="row">
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'disability_id')->dropDownList($options['disability_id'], ['prompt' => '']) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'notes') ?></div>
+    </div>
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>
-        <?php echo Html::resetButton(Yii::t('backend', 'Reset'), ['class' => 'btn btn-secondary']) ?>
+        <?php echo Html::a(Yii::t('backend', 'Reset'), ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>
