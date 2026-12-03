@@ -15,6 +15,12 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="family-member-view">
     <div class="card">
         <div class="card-header">
+            <?php if ($model->canTransfer()
+                && Yii::$app->user->can('familyMember.update', ['model' => $model])
+                && Yii::$app->user->can('familyMember.create')
+                && Yii::$app->user->can('family.index')): ?>
+                <?= Html::a(Yii::t('common', 'Transfer membership'), ['transfer', 'id' => $model->id], ['class' => 'btn btn-warning']) ?>
+            <?php endif; ?>
             <?php if (Yii::$app->user->can('familyMember.index')): ?>
                 <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
             <?php endif; ?>
