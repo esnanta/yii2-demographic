@@ -42,7 +42,7 @@ class FamilyMemberController extends BaseController
         $searchModel = new FamilyMemberSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -91,7 +91,7 @@ class FamilyMemberController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -120,7 +120,7 @@ class FamilyMemberController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -147,11 +147,11 @@ class FamilyMemberController extends BaseController
         return $this->redirect(['index']);
     }
 
-    private function referenceOptions(): array
+    private function referenceOptions(FamilyMember $model): array
     {
         $options = [];
-        $options['family_id'] = \common\models\Family::referenceOptions();
-        $options['resident_id'] = \common\models\Resident::referenceOptions();
+        $options['family_id'] = (Yii::$app->user->can('family.index') ? \common\models\Family::selectedReferenceOptions($model->family_id) : []);
+        $options['resident_id'] = (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->resident_id) : []);
         return $options;
     }
 
