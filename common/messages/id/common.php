@@ -123,6 +123,8 @@ return [
     'AB-' => 'AB-',
     'O+' => 'O+',
     'O-' => 'O-',
+    'Review the geographic selections before saving. Some stored selections do not have matching parent regions.' => 'Periksa kembali pilihan wilayah sebelum menyimpan. Sebagian pilihan tidak memiliki wilayah induk yang sesuai.',
+    'Unable to load regions. Select the parent region again before saving.' => 'Wilayah tidak dapat dimuat. Pilih kembali wilayah induk sebelum menyimpan.',
     'Leave empty for no upper limit.' => 'Kosongkan jika tidak ada batas maksimum.',
     'Proposal recorded' => 'Lamaran tercatat',
     'Engagement recorded' => 'Pertunangan tercatat',
