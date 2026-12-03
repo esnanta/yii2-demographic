@@ -118,6 +118,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 - Verify that existing behavior remains intact.
 - Do not remove or weaken tests merely to make an implementation pass.
 - Use the existing Codeception suites and Yii console commands.
+- Run Codeception functional tests with explicit PHP CLI output buffering: `php -d output_buffering=65536 vendor/bin/codecept run -c tests/backend functional` (use the corresponding application suite as needed). PHP CLI defaults to disabled output buffering regardless of `php.ini`; the explicit option avoids session header errors. Do not change global PHP configuration, add shell aliases, or modify application/vendor session behavior solely for this purpose.
 - For console or database-related changes, verify command bootstrap first with commands such as:
 
   ```bash
