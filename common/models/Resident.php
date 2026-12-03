@@ -128,4 +128,11 @@ class Resident extends BaseResident
         return $this->hasMany(Disability::class, ['id' => 'disability_id'])
             ->via('residentDisabilities');
     }
+
+    public static function referenceOptions(): array
+    {
+        return static::find()->select(['resident_name', 'id'])
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
+            ->indexBy('id')->column();
+    }
 }
