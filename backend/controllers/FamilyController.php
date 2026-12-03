@@ -58,7 +58,7 @@ class FamilyController extends BaseController
         $searchModel = new FamilySearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -110,7 +110,7 @@ class FamilyController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -139,7 +139,7 @@ class FamilyController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -183,10 +183,10 @@ class FamilyController extends BaseController
         return $model->saveSafely();
     }
 
-    private function referenceOptions(): array
+    private function referenceOptions(Family $model): array
     {
         $options = [];
-        $options['head_id'] = \common\models\Resident::referenceOptions();
+        $options['head_id'] = (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->head_id) : []);
         $options['province_id'] = \common\models\Province::referenceOptions();
         $options['regency_id'] = \common\models\Regency::referenceOptions();
         $options['district_id'] = \common\models\District::referenceOptions();
