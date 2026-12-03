@@ -42,7 +42,7 @@ class MarriageController extends BaseController
         $searchModel = new MarriageSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -88,7 +88,7 @@ class MarriageController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -117,7 +117,7 @@ class MarriageController extends BaseController
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = $this->referenceOptions();
+        $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -165,11 +165,12 @@ class MarriageController extends BaseController
         }
     }
 
-    private function referenceOptions(): array
+    private function referenceOptions(Marriage $model): array
     {
-        $residents = \common\models\Resident::referenceOptions();
-
-        return ['groom_id' => $residents, 'bride_id' => $residents];
+        return [
+            'groom_id' => Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->groom_id) : [],
+            'bride_id' => Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->bride_id) : [],
+        ];
     }
 
     /**
