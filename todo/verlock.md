@@ -1,6 +1,6 @@
 # TODO — Project Native Optimistic Locking (verlock)
 
-Status: owner-approved architecture revision, 2026-12-04. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
+Status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract committed; runtime and remaining integration pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
 
 ## 0. Scope and safety
 
@@ -48,9 +48,17 @@ Owner supplied successful lint for all ten project schema/seed PHP files and rep
 - [ ] Define native optimisticLock() contract in common/base/BaseActiveRecord.php and integrate native yii\\behaviors\\OptimisticLockBehavior using framework configuration/extension points. No duplicate behavior, validator or lock service. Verify web/non-web and internal operations; reject missing/malformed expected versions rather than relying on default zero fallback.
 - [ ] Validate expected versions strictly (including zero, missing, null, arrays, negative, overflow); prevent arbitrary version assignment on create and generic mass assignment. Preserve submitted version separately when needed, never refresh it implicitly.
 - [ ] Ensure atomic version predicate and increment on successful state changes; define no-op behavior and stale no-op rejection explicitly. Map stale exceptions to existing domain error/HTTP conflict conventions without automatic stale retry.
-- [ ] Adapt soft delete/restore conditional updates to compare and increment version atomically; preserve audit, deletion lifecycle, rollback state and current guards.
+- [ ] Adapt soft delete/restore conditional updates to compare and increment version atomically; preserve audit, deletion lifecycle, rollback state and current guards. Source implemented in 9f9c0d84; runtime pending.
 - [ ] Audit all project write paths: instance save/update/insert, save(false), partial writes, updateAll/updateAttributes/counters, seed/import and explicit SQL. Identify legitimate bypasses and ensure runtime writes advance version consistently. Do not add a global generic abstraction without need.
 - [ ] Test shared contract using existing concrete project models: insert default, successive updates, independently loaded stale instances, stale delete/restore, rollback/retry, malformed version, partial loads, no-op and non-web calls.
+
+### VL.2 initial implementation (2026-12-04)
+
+- Source commits 9f9c0d84 and 45385bf1: shared native optimisticLock() returns verlock, native OptimisticLockBehavior configured with the instance version (no implicit HTTP fallback), initialization in the existing Yii insertInternal lifecycle including restricted inserts, native NumberValidator guard for invalid or missing model version, verlock excluded from safeAttributes, version predicate and increment on existing conditional soft delete/restore. No duplicate behavior or validator. Native Yii update performs the actual version predicate/increment and raises StaleObjectException.
+- Deceased::restoreValidated preserves the new verlock while restoring persisted attributes; necessary compatibility adjustment to avoid a stale object immediately after restore.
+- BaseActiveRecordTest adds two Religion-based tests for initial version, restricted insert, mass-assignment protection, native behavior attachment, successive updates, stale update, stale delete and restore (including same deletion state), missing/invalid model version, no-op and rollback/retry. Existing marriage and family success snapshots now assert exactly one version increment before comparing remaining attributes; rejection snapshots remain intact.
+- Source diff reviewed; local PHP lint and runtime verification pending. The native instance contract is enabled for all demographic models, but not yet complete end-to-end protection. Existing forms still do not transport expected versions; stale no-op HTTP checks, maximum-version update policy, conflict handling, locked-state rebase checks and direct synchronizer/bulk version writes remain pending. Do not use the default request fallback to zero. Preserve native framework behavior and existing domain contracts in later stages.
+- Existing controller/view/search/query and generator files unchanged. AuditBehavior unchanged. No migrations or dependency changes in this stage. Owner must verify actual verlock schema before running this revision.
 
 ## 3. Console generator (template-first)
 
