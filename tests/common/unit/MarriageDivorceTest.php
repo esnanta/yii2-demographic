@@ -36,7 +36,8 @@ class MarriageDivorceTest extends Unit
             $this->assertSame('2021-01-01', $marriage->getOldAttribute('divorce_date'));
             $this->assertSame([], $marriage->getDirtyAttributes());
             $after = Marriage::findOne($marriage->id)->getAttributes();
-            foreach (['divorce_date', 'updated_at', 'updated_by'] as $attribute) {
+            $this->assertSame((int) $before['verlock'] + 1, (int) $after['verlock']);
+            foreach (['divorce_date', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
                 unset($before[$attribute], $after[$attribute]);
             }
             $this->assertSame($before, $after);

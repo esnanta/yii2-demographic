@@ -82,7 +82,7 @@ class Deceased extends BaseDeceased
         }
         // Discard unsaved edits after restoration of the persisted record.
         $this->setAttributes($record->getAttributes(), false);
-        foreach (['is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by'] as $attribute) {
+        foreach (['is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
             $this->setAttribute($attribute, $this->getOldAttribute($attribute));
         }
         $this->setOldAttributes($this->getAttributes());

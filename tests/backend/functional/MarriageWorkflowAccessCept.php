@@ -180,7 +180,8 @@ try {
     $after = $snapshot();
     Assert::assertSame('2021-01-01', $after[0][$marriage->id]['divorce_date']);
     Assert::assertSame((int) $identity->id, (int) $after[0][$marriage->id]['updated_by']);
-    foreach (['divorce_date', 'updated_at', 'updated_by'] as $attribute) {
+    Assert::assertSame((int) $original[0][$marriage->id]['verlock'] + 1, (int) $after[0][$marriage->id]['verlock']);
+    foreach (['divorce_date', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
         unset($original[0][$marriage->id][$attribute], $after[0][$marriage->id][$attribute]);
     }
     Assert::assertSame($original[0], $after[0]);

@@ -4,7 +4,10 @@ namespace common\base;
 
 use common\behaviors\AuditBehavior;
 use common\behaviors\UuidBehavior;
+use yii\behaviors\OptimisticLockBehavior;
 use yii\db\ActiveRecord;
+use yii\db\StaleObjectException;
+use yii\validators\NumberValidator;
 
 /**
  * Shared persistence contract for demographic tables.
@@ -16,7 +19,36 @@ abstract class BaseActiveRecord extends ActiveRecord
         return array_merge(parent::behaviors(), [
             'uuid' => UuidBehavior::class,
             'audit' => AuditBehavior::class,
+            'optimisticLock' => [
+                'class' => OptimisticLockBehavior::class,
+                // Internal writes must use the model version, not unrelated request data.
+                'value' => fn () => $this->verlock,
+            ],
         ]);
+    }
+
+    public function optimisticLock(): string
+    {
+        return 'verlock';
+    }
+
+    protected function insertInternal($attributes = null)
+    {
+        // Initialize the instance as well as the database, including restricted inserts.
+        $this->verlock = 0;
+        if ($attributes !== null) {
+            $attributes = array_values(array_unique(array_merge($attributes, ['verlock'])));
+        }
+        return parent::insertInternal($attributes);
+    }
+
+    public function beforeSave($insert)
+    {
+        if (!$insert && (!(is_int($this->verlock) || is_string($this->verlock))
+            || !(new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483647]))->validate($this->verlock))) {
+            throw new StaleObjectException('The object has no valid lock version.');
+        }
+        return parent::beforeSave($insert);
     }
 
     public static function find(): BaseQuery
@@ -28,7 +60,7 @@ abstract class BaseActiveRecord extends ActiveRecord
     {
         return array_values(array_diff(parent::safeAttributes(), [
             'id', 'uuid', 'created_at', 'created_by', 'updated_at', 'updated_by',
-            'is_deleted', 'deleted_at', 'deleted_by',
+            'is_deleted', 'deleted_at', 'deleted_by', 'verlock',
         ]));
     }
 
@@ -100,8 +132,17 @@ abstract class BaseActiveRecord extends ActiveRecord
         $attributes['updated_at'] = gmdate('Y-m-d H:i:s');
         $attributes['updated_by'] = AuditBehavior::currentActorId();
 
-        // Conditional update avoids overwriting a concurrent delete or restore.
-        $condition = array_merge($this->getOldPrimaryKey(true), ['is_deleted' => $restore ? 1 : 0]);
+        // Soft deletion bypasses native instance update; keep its state and version predicates atomic.
+        $version = $this->verlock;
+        if (!(is_int($version) || is_string($version))
+            || !(new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483646]))->validate($version)) {
+            return false;
+        }
+        $attributes['verlock'] = (int) $version + 1;
+        $condition = array_merge($this->getOldPrimaryKey(true), [
+            'is_deleted' => $restore ? 1 : 0,
+            'verlock' => $version,
+        ]);
         if (static::updateAll($attributes, $condition) !== 1) {
             return false;
         }

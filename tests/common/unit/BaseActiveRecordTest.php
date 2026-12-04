@@ -5,11 +5,71 @@ namespace tests\common\unit;
 use Codeception\Test\Unit;
 use common\models\Family;
 use common\models\Resident;
+use common\models\Religion;
 use RuntimeException;
 use yii\db\ActiveRecord;
+use yii\db\StaleObjectException;
 
 class BaseActiveRecordTest extends Unit
 {
+    public function testNativeOptimisticLocking(): void
+    {
+        $transaction = Religion::getDb()->beginTransaction();
+        try {
+            $record = new Religion(['title' => 'Optimistic locking test']);
+            $record->load(['Religion' => ['verlock' => 99, 'title' => 'Optimistic locking test']]);
+            $this->assertNull($record->verlock);
+            $this->assertSame('verlock', $record->optimisticLock());
+            $this->assertInstanceOf(\yii\behaviors\OptimisticLockBehavior::class, $record->getBehavior('optimisticLock'));
+            $this->assertTrue($record->save(false));
+            $this->assertSame(0, $record->verlock);
+            $this->assertSame(0, $record->getOldAttribute('verlock'));
+            $stale = Religion::findOne($record->id);
+            $this->assertNotNull($stale);
+
+            $record->description = 'First update';
+            $this->assertSame(1, $record->update(false, ['description']));
+            $this->assertSame(1, $record->verlock);
+            $this->assertSame(1, (int) Religion::findOne($record->id)->verlock);
+            $before = Religion::findOne($record->id)->getAttributes();
+            $stale->description = 'Stale correction';
+            try {
+                $stale->save(false);
+                $this->fail('Expected a stale object exception.');
+            } catch (StaleObjectException $exception) {
+                $this->assertSame($before, Religion::findOne($record->id)->getAttributes());
+            }
+            $this->assertFalse($stale->softDelete());
+            $this->assertSame($before, Religion::findOne($record->id)->getAttributes());
+
+            $partial = Religion::find()->select(['id', 'title'])->byId($record->id)->one();
+            $partial->title = 'Partial correction';
+            try {
+                $partial->save(false);
+                $this->fail('Expected a missing lock version to be rejected.');
+            } catch (StaleObjectException $exception) {
+                $this->assertSame($before, Religion::findOne($record->id)->getAttributes());
+            }
+
+            $this->assertTrue($record->refresh());
+            $this->assertTrue($record->save());
+            $this->assertSame(1, (int) $record->verlock);
+            $record->description = 'Second update';
+            $this->assertTrue($record->save());
+            $this->assertSame(2, (int) $record->verlock);
+            $this->assertTrue($record->softDelete());
+            $this->assertSame(3, (int) $record->verlock);
+            $deleted = Religion::find()->deleted()->byId($record->id)->one();
+            $this->assertNotNull($deleted);
+            $this->assertTrue($record->restore());
+            $this->assertSame(4, (int) $record->verlock);
+            $this->assertFalse($deleted->restore());
+            $this->assertSame(4, (int) Religion::findOne($record->id)->verlock);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testNewRecordAttributeState(): void
     {
         $record = new Resident([

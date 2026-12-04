@@ -159,7 +159,8 @@ try {
         Assert::assertSame($notes, $membership->notes);
         Assert::assertSame((int) $identity->id, (int) $membership->updated_by);
         $after = $membership->getAttributes();
-        foreach (['notes', 'updated_at', 'updated_by'] as $attribute) {
+        Assert::assertSame((int) $before['verlock'] + 1, (int) $after['verlock']);
+        foreach (['notes', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
             unset($before[$attribute], $after[$attribute]);
         }
         Assert::assertSame($before, $after);
@@ -179,7 +180,8 @@ try {
     foreach ($before[0] as $index => $row) {
         $updated = $after[0][$index];
         if ((int) $row['id'] === (int) $source->id) {
-            foreach (['notes', 'updated_at', 'updated_by'] as $attribute) {
+            Assert::assertSame((int) $row['verlock'] + 1, (int) $updated['verlock']);
+            foreach (['notes', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
                 unset($row[$attribute], $updated[$attribute]);
             }
         }
