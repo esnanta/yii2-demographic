@@ -61,7 +61,10 @@ class DeceasedSearch extends Deceased
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['death_date' => SORT_DESC, 'id' => SORT_DESC]],
+            'sort' => [
+                'attributes' => ['id', 'resident_id', 'death_date', 'burial_date', 'burial_place', 'notes'],
+                'defaultOrder' => ['death_date' => SORT_DESC, 'id' => SORT_DESC],
+            ],
         ]);
 
         $this->load($params);
