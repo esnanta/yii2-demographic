@@ -243,10 +243,10 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 
 ## 6. Marriage stale form protection and concurrency
 
-- [ ] Complete Stage 17.7.4.4.2 using native verlock for ordinary update and dedicated divorce; retain history and eligibility checks, death chronology and synchronization.
-- [ ] Functional GET(A)/GET(B)/POST(B)/POST(A) tests for update and divorce, missing/malformed version, stale no-op, deleted/changed records, fresh retry and unchanged DB snapshots after rejection.
+- [x] Complete Stage 17.7.4.4.2 using native verlock for ordinary update and dedicated divorce; retain history and eligibility checks, death chronology and synchronization.
+- [x] Functional GET(A)/GET(B)/POST(B)/POST(A) tests for update and divorce, missing/malformed version, stale no-op, deleted/changed records, fresh retry and unchanged DB snapshots after rejection.
 - [x] Verify Stage 17.7.4.4.1 access/CSRF regressions with expected-version inputs; retain guest redirect and authenticated denial assertions.
-- [ ] Complete Stage 17.7.4.4.3 independent-connection contention, lock timeout, rollback and retry tests, including version restoration and status consistency.
+- [x] Complete Stage 17.7.4.4.3 independent-connection contention, lock timeout, rollback and retry tests, including version restoration and status consistency.
 
 ### VL.5.7 verified, base model review, and VL.6 implementation
 
@@ -256,7 +256,19 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - dbb1169 adds MarriageConcurrencyTest using the existing FamilyConcurrencyTest pattern: dedicated test database and InnoDB checks, separate connection IDs, committed synthetic fixtures, one-second lock timeout, blocked update and divorce source/party locks, object current/old attribute preservation, two-connection persisted snapshots, stale competing update/divorce rejection, successful retry and status/version checks. Cleanup restricted to fixture IDs and session timeout restored. Existing injected post-write failure/rollback coverage in MarriageDivorceTest retained.
 - No production logic changed. Runtime lint and targeted tests pending. Independent connection test uses deterministic held-lock contention, not parallel HTTP requests or an induced deadlock; browser JS and physical schema/seed audit remain outstanding. Existing Stage 17.7.4.4.1 RBAC and CSRF tests passed during VL.5.6. Mark VL.6 complete only after runtime evidence.
 
+### VL.6 runtime verification
+
+- Owner verified both lint checks, MarriageConcurrencyTest 1/72, MarriageDivorceTest 4/197, MarriageOptimisticLockCept 1/95, MarriageWorkflowAccessCept 1/128 and MarriageWorkflowCsrfCept 1/28 (8 tests / 520 assertions). VL.6 complete for the specified functional and deterministic independent-connection scenarios.
+
 ## 7. Verification and closeout
+
+### VL.7 owner verification evidence
+
+- Owner reported clean dev working tree before and after regression, successful git diff --check and local HEAD matching origin/dev at 79865e8.
+- Full common unit 37/2330, backend functional 15/1415, frontend functional 3/21 all passed (55 tests / 3766 assertions). VL.5.8 and VL.7 full regression complete.
+- Seed audit screenshot shows 57/57 rows in initial state (verlock 0, created_by 1, is_deleted 0): religion 7, education 10, occupation 14, nationality 2, income 7, disability 13, province/regency/district/village 1 each. Screenshot does not identify database target; do not infer both databases were audited.
+- Physical column metadata on both targets, separate rollback/reapply evidence, browser verification and isolated generator missing-file/confirmation checks remain outstanding. No new application logic required by these results.
+
 
 - [ ] Run PHP lint, targeted common unit/functional tests, full common unit, backend and frontend functional suites, relevant acceptance tests. Use explicit PHP CLI output_buffering=65536 for functional suites.
 - [ ] Verify all affected existing tests and fixtures without weakening assertions; add coverage for version behavior. Record owner-run commands, counts and actual outcomes, including limitations.
