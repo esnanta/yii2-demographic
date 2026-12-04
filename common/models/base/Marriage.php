@@ -32,6 +32,7 @@ use yii\db\ActiveQuery;
  * @property int $is_deleted
  * @property string|null $deleted_at
  * @property int|null $deleted_by
+ * @property int $verlock
  * @property string $uuid
  * @property \common\models\Resident|null $bride
  * @property \common\models\User|null $createdBy
@@ -84,6 +85,7 @@ class Marriage extends BaseActiveRecord
             'is_deleted' => Yii::t('common', 'Is Deleted'),
             'deleted_at' => Yii::t('common', 'Deleted At'),
             'deleted_by' => Yii::t('common', 'Deleted By'),
+            'verlock' => Yii::t('common', 'Verlock'),
             'uuid' => Yii::t('common', 'Uuid'),
         ];
     }
