@@ -20,6 +20,7 @@ class m261201_100510_create_resident_disability_table extends Migration
             'disability_id' => $this->integer()->notNull(),
             'notes' => $this->text()->null(),
         ], $this->auditColumns(), [
+            'verlock' => $this->integer()->notNull()->defaultValue(0),
             'uuid' => $this->char(36)->notNull(),
         ]));
 

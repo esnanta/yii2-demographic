@@ -44,6 +44,7 @@ class m261201_100200_create_resident_table extends Migration
             'is_deleted' => $this->boolean()->notNull()->defaultValue(false),
             'deleted_at' => $this->dateTime()->null(),
             'deleted_by' => $this->integer()->null(),
+            'verlock' => $this->integer()->notNull()->defaultValue(0),
             'uuid' => $this->char(36)->notNull(),
         ]);
 

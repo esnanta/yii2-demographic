@@ -29,6 +29,7 @@ class m261201_100400_create_family_member_table extends Migration
             'is_deleted' => $this->boolean()->notNull()->defaultValue(false),
             'deleted_at' => $this->dateTime()->null(),
             'deleted_by' => $this->integer()->null(),
+            'verlock' => $this->integer()->notNull()->defaultValue(0),
             'uuid' => $this->char(36)->notNull(),
         ]);
 

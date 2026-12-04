@@ -30,6 +30,7 @@ class m261201_100520_create_marriage_table extends Migration
             'divorce_date' => $this->date()->null()->defaultValue(null),
             'notes' => $this->text()->null(),
         ], $this->auditColumns(), [
+            'verlock' => $this->integer()->notNull()->defaultValue(0),
             'uuid' => $this->char(36)->notNull(),
         ]));
 

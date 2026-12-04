@@ -27,6 +27,7 @@ class m261201_100100_create_geographic_reference_tables extends Migration
             }
 
             $this->createTable($table, array_merge($columns, $this->auditColumns(), [
+                'verlock' => $this->integer()->notNull()->defaultValue(0),
                 'uuid' => $this->char(36)->notNull(),
             ]));
 

@@ -21,6 +21,7 @@ class m261201_100530_create_deceased_table extends Migration
             'burial_place' => $this->string(200)->null(),
             'notes' => $this->text()->null(),
         ], $this->auditColumns(), [
+            'verlock' => $this->integer()->notNull()->defaultValue(0),
             'uuid' => $this->char(36)->notNull(),
         ]));
 
