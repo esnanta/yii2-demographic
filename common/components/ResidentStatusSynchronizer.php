@@ -17,6 +17,7 @@ use yii\db\ActiveQuery;
  */
 final class ResidentStatusSynchronizer
 {
+    /** The write callback receives the locked persisted source row (null for inserts). */
     public static function mutate(BaseActiveRecord $record, callable $write): mixed
     {
         $db = Resident::getDb();
@@ -38,7 +39,7 @@ final class ResidentStatusSynchronizer
             }
             self::lockResidents($affected);
 
-            $result = $write();
+            $result = $write($before);
             if ($result === false) {
                 $transaction->rollBack();
                 $record->restoreAttributeState($attributes, $oldAttributes);
@@ -136,8 +137,12 @@ final class ResidentStatusSynchronizer
         return self::normalize($affected);
     }
 
-    private static function deathDate(int $id): ?string
+    /** @internal Current death date from a locking read; requires an active transaction. */
+    public static function deathDate(int $id): ?string
     {
+        if (!Resident::getDb()->getTransaction()?->getIsActive()) {
+            throw new \LogicException('A locking death date read requires an active transaction.');
+        }
         $row = self::rows(Deceased::find()->byResident($id))[0] ?? null;
         return $row['death_date'] ?? null;
     }

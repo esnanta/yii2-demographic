@@ -72,6 +72,80 @@ class Marriage extends BaseMarriage
         }
     }
 
+    /** Advisory eligibility; the requested date and locked source are checked by divorce(). */
+    public function canDivorce(): bool
+    {
+        return !$this->getIsNewRecord() && !(bool) $this->is_deleted
+            && $this->marriage_date !== null && $this->marriage_date <= date('Y-m-d')
+            && $this->divorce_date === null;
+    }
+
+    /** Record a divorce without rewriting the marriage or saving unrelated changes. */
+    public function divorce(string $divorceDate): bool
+    {
+        $this->clearErrors();
+        $parsed = preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $divorceDate)
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $divorceDate) : false;
+        if (!$parsed || $parsed->format('Y-m-d') !== $divorceDate || $divorceDate > date('Y-m-d')) {
+            $this->addError('divorce_date', Yii::t('common', 'Divorce date must be a valid date no later than today.'));
+            return false;
+        }
+        if (!$this->canDivorce()) {
+            $this->addError('divorce_date', Yii::t('common', 'Only a confirmed marriage without a recorded divorce can be divorced.'));
+            return false;
+        }
+        if ($this->getDirtyAttributes() !== []) {
+            $this->addError('divorce_date', Yii::t('common', 'Reload the marriage record before recording a divorce.'));
+            return false;
+        }
+
+        $result = ResidentStatusSynchronizer::mutate($this, function (?array $before) use ($divorceDate): bool {
+            if ($before === null || (bool) $before['is_deleted'] || $before['marriage_date'] === null
+                || $before['marriage_date'] > date('Y-m-d') || $before['divorce_date'] !== null) {
+                $this->addError('divorce_date', Yii::t('common', 'The marriage has changed. Reload the record before recording a divorce.'));
+                return false;
+            }
+
+            // Compare business attributes, not audit timestamps or driver-specific integer types.
+            foreach (['groom_id', 'bride_id', 'groom_name', 'bride_name', 'proposal_date', 'proposal_place',
+                'engagement_date', 'engagement_place', 'marriage_date', 'reception_date', 'reception_place',
+                'divorce_date', 'notes'] as $attribute) {
+                $old = $this->getOldAttribute($attribute);
+                $persisted = $before[$attribute];
+                if (($old === null) !== ($persisted === null) || (string) $old !== (string) $persisted) {
+                    $this->addError('divorce_date', Yii::t('common', 'The marriage has changed. Reload the record before recording a divorce.'));
+                    return false;
+                }
+            }
+
+            // Read current death records under the same locks used for status synchronization.
+            // Same-day divorce/death remains ambiguous under the existing date-only status policy.
+            foreach (['groom_id', 'bride_id'] as $attribute) {
+                if ($before[$attribute] !== null) {
+                    $death = ResidentStatusSynchronizer::deathDate((int) $before[$attribute]);
+                    if ($death !== null && $death < $divorceDate) {
+                        $this->addError('divorce_date', Yii::t('common', 'Divorce date cannot follow the recorded death of a marriage party.'));
+                        return false;
+                    }
+                }
+            }
+
+            $this->restoreAttributeState($before, $before);
+            $this->divorce_date = $divorceDate;
+            if (!$this->validate()) {
+                return false;
+            }
+
+            // The surrounding synchronizer owns the transaction and will update resident statuses.
+            return parent::update(false, ['divorce_date', 'updated_at', 'updated_by']) === 1;
+        });
+
+        if (!$result && !$this->hasErrors()) {
+            $this->addError('divorce_date', Yii::t('common', 'The marriage has changed. Reload the record before recording a divorce.'));
+        }
+        return $result;
+    }
+
     public function insert($runValidation = true, $attributes = null)
     {
         return ResidentStatusSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
