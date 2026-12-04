@@ -121,6 +121,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Replace resident status direct update with native instance update populated from the locked row, retaining the restricted status/audit field list, no-op guard, and transaction. Test native version increment, audit, no-op refresh and stale ordinary resident write.
 - Partial Resident::refreshDerivedStatuses currently refreshes status/audit only; deliberately do not silently adopt a newer version on a partially refreshed instance. Review safe refresh semantics and callers in subsequent tranche. Family direct writes, locked source rebasing, overflow and rollback after derived writes remain pending. Local tests pending.
 
+### VL.4.2a regression correction and VL.4.2b soft-delete evaluation
+
+- Owner reported ResidentStatusSynchronizerTest 3/126 passed, but common unit 32/1572 had two stale exceptions (MarriageTest, ResidentIntegrityTest) and one stale soft-delete assertion failure (DeceasedTest). Backend/frontend were not reached.
+- Correction 10a2a5f9 preserves existing assertions and tests stale rejection plus unchanged persisted state before explicit refresh/new operations. ResidentIntegrityTest refreshes before domain guard checks so reference and birth-date protection are tested independently of version conflicts. DeceasedTest verifies the two version increments even when life status returns to its initial value. No application source change. Runtime verification pending.
+- Owner requested evaluation of BaseActiveRecord::changeDeletedState separately. Retain existing conditional updateAll implementation: native updateInternal does not directly include the additional is_deleted predicate and would introduce update lifecycle events into the soft-delete/restore contract. Existing explicit audit/version handling is already centralized in persistence layer; no refactor justified solely for uniformity. Revisit only if a demonstrated need and equivalent atomicity/event/object-state guarantees are established. Shared persistence regression remains pending.
+- Do not proceed to FamilyMembershipSynchronizer until corrected common and backend/frontend regression suites pass.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
