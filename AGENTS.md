@@ -28,7 +28,11 @@ Before changing code:
 - Stage and commit only files related to the current logical change.
 - Use clear, descriptive commit messages in English.
 - Do not amend, squash, rewrite, or force-push existing commits without explicit authorization.
-- Push only to the `dev` branch and only when explicitly requested.
+- Before changing files or creating commits, inspect the relevant implementation and present a proposed change to the owner: scope, affected files, rationale, risks, and verification plan. Wait for the owner's approval before implementation.
+- Approval of the proposed change authorizes implementation, review, commit, and push to `dev` within the approved scope. Do not ask for separate push approval for the same change. An explicit instruction to make a specific change also authorizes that change.
+- If the required scope materially changes, explain the new proposal and obtain approval before implementing it.
+- Push only approved changes to `dev`, using a non-force fast-forward update. If verification is blocked by the environment, disclose the limitation and provide the owner with the required verification commands.
+- After pushing, verify the remote branch HEAD and provide a local synchronization command before the grouped test commands. Do not assume the owner's checkout is already synchronized.
 
 ## Core architecture
 
