@@ -83,6 +83,16 @@ php -d output_buffering=65536 vendor/bin/codecept run
 
 Alternatively, the maintained `make test-local` target builds actors, runs `app/setup` and the project migration streams, and runs Codeception. It assumes the test database already exists.
 
+## Family concurrency verification
+
+Run the database-backed concurrency test in the existing common unit suite:
+
+```bash
+vendor/bin/codecept run -c tests/common unit FamilyConcurrencyTest --debug
+```
+
+Use a dedicated MySQL test database with InnoDB demographic tables and a database name different from `DB_DSN`. The common unit suite has automatic transactions disabled; this test commits synthetic fixtures so two independent database sessions can see them, uses a one-second session-level lock wait timeout, and physically removes only its fixture IDs in `finally`. Do not run against development or production data. Avoid parallel runs against the same test database. An interrupted process may require inspecting and removing only its synthetic fixtures. The test checks controlled lock contention, rollback, retry and stale operations; it does not force an actual deadlock.
+
 ## Docker execution
 
 The maintained workflow is:
