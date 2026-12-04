@@ -31,6 +31,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'data' => [
                     'confirm' => Yii::t('backend', 'Are you sure you want to delete this item?'),
                     'method' => 'post',
+                    'params' => ['verlock' => $model->verlock],
                 ],
             ]) ?>
             <?php endif; ?>        </div>

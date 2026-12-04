@@ -61,7 +61,10 @@ class FamilySearch extends Family
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['family_register_number' => SORT_ASC, 'id' => SORT_ASC]],
+            'sort' => [
+                'attributes' => ['id', 'head_id', 'family_register_number', 'address', 'rt', 'rw', 'province_id', 'regency_id', 'district_id', 'village_id', 'postal_code', 'issued_date', 'notes'],
+                'defaultOrder' => ['family_register_number' => SORT_ASC, 'id' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params);

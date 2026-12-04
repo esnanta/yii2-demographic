@@ -29,6 +29,7 @@ $this->params['breadcrumbs'][] = $this->title;
             </dl>
             <p><?= Html::encode(Yii::t('common', 'The existing membership will end on the transfer date and a new membership will begin on that date.')) ?></p>
             <?= $form->errorSummary($formModel) ?>
+            <?= Html::hiddenInput($formModel->formName() . '[verlock]', $model->verlock) ?>
             <?= $form->field($formModel, 'family_id')->widget(ReferenceSelect::class, [
                 'data' => $options,
                 'route' => ['/family/reference-search'],
