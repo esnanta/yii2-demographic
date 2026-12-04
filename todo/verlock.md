@@ -170,6 +170,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - VL.4.5 review found existing Family::changeHead and FamilyMembershipSynchronizer already implement native versioned writes, expected-version checks, historical preservation, locking and atomic rollback. No application changes justified. Commit 472e22e extends existing FamilyHeadSuccessionTest with exact header version increment in current/old/persisted state and unchanged header/membership snapshots after rejected succession.
 - Lint and targeted family succession/concurrency plus full regression pending. Continue reviewing VL.4.6 onward against existing coverage; do not duplicate implemented logic or add speculative infrastructure. HTTP expected-version transport remains VL.5.
 
+### VL.4.5 verified and VL.4.6 family member transfer review
+
+- Owner verified lint, FamilyHeadSuccessionTest 1/42, FamilyConcurrencyTest 1/73, common unit 36/1780, backend functional 9/837 and frontend functional 3/21 (48 tests / 2638 assertions). VL.4.5 complete.
+- Reviewed FamilyMember::transferTo, closeForTransfer and existing concurrency/ABA coverage. Existing locking read, expected-version comparison before hydration, native source update and successor insert, history protections and transaction boundaries already satisfy the model-layer transfer requirements. No application logic change justified.
+- Commit ea7e8af adds eight assertions to existing FamilyMemberTransferTest: unchanged current/old/persisted source state after failed transfer to deleted family, exact source version increment in current/old/persisted state, successor initial version zero, and unchanged membership snapshot after repeated rejected transfer. Existing tests preserved.
+- Lint, targeted transfer and concurrency tests, full regression pending. HTTP form version transport remains VL.5. Next review VL.4.7 marriage update/divorce against existing coverage; avoid redundant implementation.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
