@@ -186,7 +186,7 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 
 - [x] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
 - [x] Adapt remaining nine master modules individually; preserve current custom controllers, views, search models, query classes and pagination/filtering.
-- [ ] Adapt Resident, Family, FamilyMember, ResidentDisability, Marriage and Deceased modules individually; preserve AJAX selectors, DepDrop, derived read-only fields, specialized forms, history restrictions, translations and authorization.
+- [x] Adapt Resident, Family, FamilyMember, ResidentDisability, Marriage and Deceased modules individually; preserve AJAX selectors, DepDrop, derived read-only fields, specialized forms, history restrictions, translations and authorization.
 - [ ] Review dedicated update/delete/restore, family transfer/change-head and marriage divorce GET/POST workflows for expected version transport and final locked-state checks; identify which source/related records require expected versions. Do not silently replace a stale version with a fresh one.
 - [ ] Preserve current form errors and submitted input safely on conflicts; require deliberate reload/review before retry. Verify malformed payloads cannot bypass checks or trigger rendering errors.
 - [ ] Review API/frontend and console mutation paths where applicable; do not change unrelated starter-kit CRUD.
@@ -232,6 +232,14 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - b16860a adapts Marriage controller, search, ordinary form, grid/detail delete and dedicated divorce form in place. Reuses shared expected-version validation after authorization, preserves history protection, eligibility, native locking and synchronizer behavior. On failed ordinary save or divorce, a persisted version comparison handles the existing boolean stale-result contract; no domain changes. Missing/malformed version returns 400, stale returns 409, valid business errors retain existing form rendering.
 - dba4fcd adapts the four existing marriage functional tests to submit expected versions, including the hidden field assertion and date-validation cases, without removing history, RBAC, CSRF or guest redirect coverage.
 - Targeted lint and existing marriage functional/unit tests pending. Dedicated two-form stale update/divorce coverage, malformed version cases and independent-connection contention remain VL.6, not yet verified. Final generator alignment and broad MVC regression remain VL.5.7–5.8.
+
+### VL.5.6 verified and VL.5.7 final generator alignment
+
+- Owner verified ten lint checks, MarriageTest 1/29, MarriageDivorceTest 4/197, MarriageHistoryProtectionTest 1/168, MarriageDivorceCept 1/53, MarriageHistoryProtectionCept 1/85, MarriageWorkflowAccessCept 1/128 and MarriageWorkflowCsrfCept 1/28 (10 targeted tests / 688 assertions). All sixteen modules have passed their individual MVC verification gates.
+- Reviewed console project model and CRUD generators, shared BaseController contract, configured grid/form/detail/search templates and console preservation policy. Existing native lock metadata, internal field exclusion, hidden version, versioned POST delete and inherited HTTP validation already meet the generic CRUD contract. No changes justified to model generator, form/grid/detail/search templates or console overwrite policy.
+- 156a428 aligns generated update failure handling with Marriage's boolean stale-result contract: compare persisted version after unsuccessful save/load and return HTTP 409 on mismatch; unchanged version retains ordinary validation errors. Existing success/no-op checks and native exception handling retained. Extend ConsoleGeneratorTest to hash existing controllers and all existing PHP views (including dedicated workflows) before previews and verify preservation plus generated version transport/exclusion and both persisted-version checks.
+- Generic CRUD is scaffolding, not a replacement for application-owned history restrictions, dedicated divorce/transfer/change-head actions, create-or-restore logic, reference selectors or custom search filters. Do not regenerate existing MVC.
+- Lint, targeted ConsoleGeneratorTest and read-only model/search/CRUD dry runs pending. Broad regression belongs to VL.5.8; independent marriage contention and stale form checks remain VL.6. Previously generated base-model commit and physical schema/seed audit still lack explicit confirmation.
 
 ## 6. Marriage stale form protection and concurrency
 
