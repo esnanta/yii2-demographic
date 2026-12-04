@@ -176,6 +176,19 @@ class FamilyMember extends BaseFamilyMember
         });
     }
 
+    /** @internal Persist a locked head membership change without recursively reconciling the header. */
+    public function updateForHeadSynchronization(): bool
+    {
+        if ($this->getIsNewRecord() || !static::getDb()->getTransaction()?->getIsActive()) {
+            throw new \LogicException('Head synchronization requires a persisted record and an active transaction.');
+        }
+        $dirty = $this->getDirtyAttributes();
+        if ($dirty === [] || array_diff(array_keys($dirty), ['family_relationship', 'end_date']) !== []) {
+            return false;
+        }
+        return parent::update(false, array_merge(array_keys($dirty), ['updated_at', 'updated_by'])) === 1;
+    }
+
     /** @internal Used only by the transactional header synchronizer. */
     public function insertForHeadSynchronization(): bool
     {

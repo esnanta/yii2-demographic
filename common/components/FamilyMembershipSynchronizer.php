@@ -141,11 +141,7 @@ final class FamilyMembershipSynchronizer
                 return self::fail($record, 'head_id', 'Family and resident must be active.');
             }
             if ((int) $former['life_status'] === LifeStatusHelper::DECEASED && $member['start_date'] !== $today) {
-                $closed = FamilyMember::updateAll([
-                    'end_date' => $today,
-                    'updated_at' => gmdate('Y-m-d H:i:s'),
-                    'updated_by' => \common\behaviors\AuditBehavior::currentActorId(),
-                ], ['id' => $member['id']]) === 1;
+                $closed = self::updateMembership($member, ['end_date' => $today]);
             } else {
                 // Keep the living former head, or correct a same-day role without a zero-length period.
                 $closed = self::changeRole($member, null, $today);
@@ -184,17 +180,27 @@ final class FamilyMembershipSynchronizer
     /** Internal writes are part of the header operation, not separate member mutations. */
     private static function changeRole(array $row, ?int $role, string $today): bool
     {
-        $audit = ['updated_at' => gmdate('Y-m-d H:i:s'), 'updated_by' => \common\behaviors\AuditBehavior::currentActorId()];
         if ($row['start_date'] === $today) {
             if (($row['family_relationship'] === null ? null : (int) $row['family_relationship']) === $role) {
                 return true;
             }
-            return FamilyMember::updateAll(['family_relationship' => $role] + $audit, ['id' => $row['id']]) === 1;
+            return self::updateMembership($row, ['family_relationship' => $role]);
         }
-        if (FamilyMember::updateAll(['end_date' => $today] + $audit, ['id' => $row['id']]) !== 1) {
+        if (!self::updateMembership($row, ['end_date' => $today])) {
             return false;
         }
         return self::insertMembership((int) $row['family_id'], (int) $row['resident_id'], $role, $today, $row['notes']);
+    }
+
+    /** Hydrate the already locked row; native instance persistence handles audit and version. */
+    private static function updateMembership(array $row, array $changes): bool
+    {
+        $member = new FamilyMember();
+        FamilyMember::populateRecord($member, $row);
+        foreach ($changes as $attribute => $value) {
+            $member->setAttribute($attribute, $value);
+        }
+        return $member->updateForHeadSynchronization();
     }
 
     private static function insertMembership(int $family, int $resident, ?int $role, string $start, ?string $notes = null): bool
