@@ -94,6 +94,12 @@ $config = [
                 'roles' => ['user'],
             ],
             [
+                'controllers' => ['marriage'],
+                'actions' => ['divorce'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
                 'controllers' => ['regency', 'district', 'village'],
                 'actions' => ['reference-options'],
                 'allow' => true,

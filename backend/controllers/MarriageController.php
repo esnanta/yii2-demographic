@@ -5,6 +5,7 @@ namespace backend\controllers;
 use Yii;
 use common\models\Marriage;
 use backend\models\search\MarriageSearch;
+use backend\models\MarriageDivorceForm;
 use common\base\BaseController;
 use yii\db\Exception;
 use yii\web\ForbiddenHttpException;
@@ -25,6 +26,7 @@ class MarriageController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'divorce' => ['get', 'head', 'post'],
                 ],
             ],
         ];
@@ -121,6 +123,50 @@ class MarriageController extends BaseController
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
+        ]);
+    }
+
+    /** Record a divorce through the dedicated domain operation. */
+    public function actionDivorce(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('marriage.update', $model);
+        $this->checkAccess('marriage.view', $model);
+
+        if (!$model->canDivorce()) {
+            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Only a confirmed marriage without a recorded divorce can be divorced.'));
+        }
+
+        $form = new MarriageDivorceForm(['divorce_date' => date('Y-m-d')]);
+        if (Yii::$app->request->isPost) {
+            // Do not accept the GET default when the POST omits the date.
+            $form->divorce_date = null;
+            $form->load(Yii::$app->request->post());
+            if ($form->validate()) {
+                try {
+                    if ($model->divorce($form->divorce_date)) {
+                        Yii::$app->session->setFlash('success', Yii::t('common', 'Divorce successfully recorded.'));
+                        return $this->redirect(['view', 'id' => $model->id]);
+                    }
+                    foreach ($model->getFirstErrors() as $message) {
+                        $form->addError('divorce_date', $message);
+                    }
+                    if (!$form->hasErrors()) {
+                        $form->addError('divorce_date', Yii::t('common', 'Unable to record the divorce. Reload and try again.'));
+                    }
+                } catch (Exception $exception) {
+                    if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                        throw $exception;
+                    }
+                    Yii::warning('Marriage divorce lock conflict.', __METHOD__);
+                    $form->addError('divorce_date', Yii::t('common', 'The record is being changed by another operation. Reload and try again.'));
+                }
+            }
+        }
+
+        return $this->render('divorce', [
+            'model' => $model,
+            'formModel' => $form,
         ]);
     }
 

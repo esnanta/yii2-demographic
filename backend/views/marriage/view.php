@@ -19,7 +19,13 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
             <?php endif; ?>
             <?php if (Yii::$app->user->can('marriage.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-            <?php endif; ?>            <?php if (Yii::$app->user->can('marriage.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
+            <?php endif; ?>
+            <?php if ($model->canDivorce()
+                && Yii::$app->user->can('marriage.update', ['model' => $model])
+                && Yii::$app->user->can('marriage.view', ['model' => $model])): ?>
+                <?= Html::a(Yii::t('common', 'Record divorce'), ['divorce', 'id' => $model->id], ['class' => 'btn btn-warning']) ?>
+            <?php endif; ?>
+            <?php if (Yii::$app->user->can('marriage.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
                     'confirm' => Yii::t('backend', 'Are you sure you want to delete this item?'),
