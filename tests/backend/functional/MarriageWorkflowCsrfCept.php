@@ -50,7 +50,7 @@ try {
     ];
     $before = $snapshot();
     $url = Url::to(['/marriage/divorce', 'id' => $marriage->id]);
-    $payload = ['MarriageDivorceForm' => ['divorce_date' => '2021-01-01']];
+    $payload = ['MarriageDivorceForm' => ['divorce_date' => '2021-01-01', 'verlock' => $marriage->verlock]];
 
     $I->amOnPage($url);
     $I->seeResponseCodeIs(200);

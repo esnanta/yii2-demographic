@@ -57,7 +57,7 @@ try {
     $url = Url::to(['/marriage/divorce', 'id' => $marriage->id]);
     $viewUrl = Url::to(['/marriage/view', 'id' => $marriage->id]);
     $label = Yii::t('common', 'Record divorce');
-    $post = ['MarriageDivorceForm' => ['divorce_date' => '2021-01-01']];
+    $post = ['MarriageDivorceForm' => ['divorce_date' => '2021-01-01', 'verlock' => $marriage->verlock]];
 
     $I->comment('Guests cannot open or submit the divorce workflow.');
     $I->amOnPage($url);

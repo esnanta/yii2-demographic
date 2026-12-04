@@ -68,7 +68,7 @@ try {
     );
     $fields = array_values(array_filter($fields, static fn (string $name): bool =>
         $name !== Yii::$app->request->csrfParam));
-    Assert::assertSame([$dateName], $fields);
+    Assert::assertSame(['MarriageDivorceForm[verlock]', $dateName], $fields);
     Assert::assertSame($before, $snapshot());
 
     $I->comment('Reject missing, malformed and invalid dates without changing persisted state.');
@@ -78,6 +78,7 @@ try {
         ['MarriageDivorceForm' => ['divorce_date' => ['nested' => ['invalid']]]],
         ['MarriageDivorceForm' => ['divorce_date' => []]],
         ['MarriageDivorceForm' => ['divorce_date' => '2000-01-01']]] as $payload) {
+        $payload['MarriageDivorceForm'] = ($payload['MarriageDivorceForm'] ?? []) + ['verlock' => $marriage->verlock];
         $I->sendAjaxPostRequest($divorceUrl, $payload);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($before, $snapshot());
@@ -113,7 +114,7 @@ try {
     $committed = $snapshot();
     $I->amOnPage($divorceUrl);
     $I->seeResponseCodeIs(409);
-    $I->sendAjaxPostRequest($divorceUrl, ['MarriageDivorceForm' => ['divorce_date' => $today]]);
+    $I->sendAjaxPostRequest($divorceUrl, ['MarriageDivorceForm' => ['divorce_date' => $today, 'verlock' => $marriage->verlock]]);
     $I->seeResponseCodeIs(409);
     Assert::assertSame($committed, $snapshot());
 } finally {
