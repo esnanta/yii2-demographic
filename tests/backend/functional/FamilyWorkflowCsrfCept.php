@@ -74,6 +74,7 @@ try {
             '.family-member-transfer form',
             ['FamilyMemberTransferForm' => [
                 'family_id' => $destination->id,
+                'verlock' => $movingMember->verlock,
                 'transfer_date' => $today,
                 'family_relationship' => FamilyRelationshipHelper::OTHER,
             ]],
@@ -84,6 +85,7 @@ try {
             ['DynamicModel' => [
                 'head_id' => $successor->id,
                 'expected_head_id' => $head->id,
+                'verlock' => $source->verlock,
             ]],
         ],
     ];
