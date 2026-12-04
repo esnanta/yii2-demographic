@@ -4,11 +4,89 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\models\Marriage;
+use common\models\Deceased;
 use common\models\Resident;
 use yii\db\StaleObjectException;
 
 class MarriageTest extends Unit
 {
+    public function testDeathChronologyOnInsertConfirmationAndRestore(): void
+    {
+        $transaction = Marriage::getDb()->beginTransaction();
+        try {
+            $groom = new Resident(['resident_name' => 'Chronology groom']);
+            $bride = new Resident(['resident_name' => 'Chronology bride']);
+            $this->assertTrue($groom->save());
+            $this->assertTrue($bride->save());
+            $pair = [
+                'groom_id' => $groom->id, 'bride_id' => $bride->id,
+                'groom_name' => 'Chronology groom', 'bride_name' => 'Chronology bride',
+            ];
+            $historical = new Marriage($pair + ['marriage_date' => '2023-01-01']);
+            $this->assertTrue($historical->save());
+            $this->assertTrue($historical->softDelete());
+            $death = new Deceased(['resident_id' => $bride->id, 'death_date' => '2022-01-01']);
+            $this->assertTrue($death->save());
+            $snapshot = static fn (): array => [
+                Resident::findOne($groom->id)->getAttributes(),
+                Resident::findOne($bride->id)->getAttributes(),
+                Deceased::find()->withDeleted()->byId($death->id)->asArray()->one(),
+                Marriage::find()->withDeleted()->byResident((int) $bride->id)->orderBy('id')->asArray()->all(),
+            ];
+            foreach ([
+                ['marriage_date' => '2023-01-01'],
+                ['divorce_date' => '2023-01-01'],
+            ] as $dates) {
+                $before = $snapshot();
+                $invalid = new Marriage($pair + $dates);
+                foreach ([true, false] as $validate) {
+                    $this->assertFalse($invalid->save($validate));
+                    $this->assertTrue($invalid->hasErrors(array_key_first($dates)));
+                    $this->assertTrue($invalid->getIsNewRecord());
+                    $this->assertSame($before, $snapshot());
+                }
+            }
+
+            $proposal = new Marriage($pair + ['proposal_date' => '2020-01-01']);
+            $this->assertTrue($proposal->save());
+            $this->assertTrue($proposal->refresh());
+            $before = $snapshot();
+            $proposal->marriage_date = '2023-01-01';
+            foreach ([true, false] as $validate) {
+                $this->assertFalse($proposal->save($validate));
+                $this->assertTrue($proposal->hasErrors('marriage_date'));
+                $this->assertSame($before, $snapshot());
+            }
+            $proposal->marriage_date = '2022-01-01';
+            $this->assertTrue($proposal->save(), json_encode($proposal->getErrors()));
+            $this->assertSame('2022-01-01', Marriage::findOne($proposal->id)->marriage_date);
+
+            $before = $snapshot();
+            $historical->marriage_date = '2021-01-01';
+            $this->assertFalse($historical->restore());
+            $this->assertTrue($historical->hasErrors('marriage_date'));
+            $this->assertSame($before, $snapshot());
+
+            $external = new Marriage([
+                'groom_id' => $bride->id, 'groom_name' => 'Chronology bride',
+                'bride_name' => 'External spouse', 'marriage_date' => '2023-01-01',
+            ]);
+            $this->assertFalse($external->save());
+            $this->assertTrue($external->hasErrors('marriage_date'));
+            $external->marriage_date = '2020-01-01';
+            $external->divorce_date = '2022-01-01';
+            $this->assertTrue($external->save(), json_encode($external->getErrors()));
+
+            // A deleted death is not evidence of a current recorded death.
+            $this->assertTrue($death->softDelete());
+            $this->assertTrue($historical->refresh());
+            $this->assertTrue($historical->restore(), json_encode($historical->getErrors()));
+            $this->assertSame('2023-01-01', Marriage::findOne($historical->id)->marriage_date);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testMarriageValidationAndHistory(): void
     {
         $transaction = Marriage::getDb()->beginTransaction();

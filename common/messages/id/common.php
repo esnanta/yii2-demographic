@@ -167,6 +167,7 @@ return [
     'Reload the marriage record before recording a divorce.' => 'Muat ulang data perkawinan sebelum mencatat perceraian.',
     'The marriage has changed. Reload the record before recording a divorce.' => 'Data perkawinan telah berubah. Muat ulang data sebelum mencatat perceraian.',
     'Divorce date cannot follow the recorded death of a marriage party.' => 'Tanggal perceraian tidak boleh setelah tanggal kematian salah satu pasangan.',
+    'Legal marriage date cannot follow the recorded death of a marriage party.' => 'Tanggal pernikahan sah tidak boleh setelah tanggal kematian salah satu pasangan.',
     'Record divorce' => 'Catat perceraian',
     'Recording a divorce preserves the marriage history and updates resident marital status.' => 'Pencatatan perceraian mempertahankan riwayat perkawinan dan memperbarui status perkawinan penduduk.',
     'Confirm recording this divorce?' => 'Konfirmasi pencatatan perceraian ini?',
