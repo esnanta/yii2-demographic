@@ -60,6 +60,12 @@ Owner supplied successful lint for all ten project schema/seed PHP files and rep
 - Source diff reviewed; local PHP lint and runtime verification pending. The native instance contract is enabled for all demographic models, but not yet complete end-to-end protection. Existing forms still do not transport expected versions; stale no-op HTTP checks, maximum-version update policy, conflict handling, locked-state rebase checks and direct synchronizer/bulk version writes remain pending. Do not use the default request fallback to zero. Preserve native framework behavior and existing domain contracts in later stages.
 - Existing controller/view/search/query and generator files unchanged. AuditBehavior unchanged. No migrations or dependency changes in this stage. Owner must verify actual verlock schema before running this revision.
 
+### VL.2 owner runtime verification and regression correction
+
+- Owner reported successful PHP lint for all nine changed PHP files. Initial runtime failed at native OptimisticLockBehavior attachment because the test schema did not expose verlock. Test project rollback succeeded (10 migrations); reapply created all eight schema migrations but seed failed on the administrator foreign key (user ID 1 missing). After the recommended test database recovery, model tests ran successfully; exact final rebuild transcript and physical schema/seed verification remain pending.
+- Owner-reported rerun: BaseActiveRecordTest 5 tests / 132 assertions passed; common unit 30 / 1000 passed (including FamilyConcurrencyTest); backend functional 9 / 826 with one failure in MarriageDivorceCept, solely the reported snapshot mismatch verlock 0 -> 1 after successful divorce. Frontend functional was not reached because commands were chained with &&.
+- Commit 4981e6a corrects the missed successful-divorce snapshot assertion: require exactly one version increment before comparing all other previously protected attributes. Rejection snapshots unchanged. No application changes. Targeted functional test and full regression rerun pending; do not close VL.2 or start VL.3 until verified. HTTP expected-version and synchronizer integration remain pending as previously documented.
+
 ## 3. Console generator (template-first)
 
 - [ ] Inspect console/components/generator/config and _gii model/CRUD generators and templates. Keep starter-kit web Gii and legacy Mootensai untouched.
