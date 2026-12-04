@@ -41,6 +41,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'data' => [
                     'confirm' => <?php echo $generator->generateString('Are you sure you want to delete this item?') ?>,
                     'method' => 'post',
+                    'params' => ['verlock' => $model->verlock],
                 ],
             ]) ?>
             <?= '<?php endif; ?>' ?>

@@ -122,6 +122,21 @@ $this->params['breadcrumbs'][] = $this->title;
 
                     [
                         'class' => \common\widgets\ActionColumn::class,
+                        'buttons' => [
+                            'delete' => static fn ($url, $model) => Html::a(
+                                FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]),
+                                $url,
+                                [
+                                    'class' => ['btn', 'btn-danger', 'btn-xs'],
+                                    'title' => Yii::t('yii', 'Delete'),
+                                    'aria-label' => Yii::t('yii', 'Delete'),
+                                    'data-pjax' => '0',
+                                    'data-method' => 'post',
+                                    'data-confirm' => Yii::t('yii', 'Are you sure you want to delete this item?'),
+                                    'data-params' => ['verlock' => $model->verlock],
+                                ]
+                            ),
+                        ],
                         'visibleButtons' => [
 <?php foreach (['view', 'update', 'delete'] as $action): ?>
                             '<?= $action ?>' => static fn ($model) => Yii::$app->user->can('<?= $permission . '.' . $action ?>', ['model' => $model]),

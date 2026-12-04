@@ -76,6 +76,10 @@ use yii\data\ActiveDataProvider;
 <?php endif; ?>
 use <?php echo $baseControllerClass ?>;
 use yii\db\Exception;
+use yii\db\StaleObjectException;
+use yii\validators\NumberValidator;
+use yii\web\BadRequestHttpException;
+use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -190,12 +194,21 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.update', $model);
 
-        if (
-            Yii::$app->request->isPost &&
-            $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
-        ) {
-            return $this->redirect(['view', <?php echo $urlParams ?>]);
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post($model->formName());
+            $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            try {
+                if ($model->loadSafely(Yii::$app->request->post()) && $model->saveSafely()) {
+                    // Native Yii may skip SQL for clean instances. Check the persisted version in that case.
+                    if ((int) $model->verlock === $version &&
+                        (string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
+                        throw new StaleObjectException();
+                    }
+                    return $this->redirect(['view', <?php echo $urlParams ?>]);
+                }
+            } catch (StaleObjectException $e) {
+                throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+            }
         }
 
         <?= $optionsCode . "\n" ?>
@@ -217,7 +230,13 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
     {
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.delete', $model);
-        if (!$model->deleteSafely()) {
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $deleted = $model->deleteSafely();
+        } catch (StaleObjectException $e) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$deleted) {
             $errors = $model->getFirstErrors();
             throw new \yii\web\ConflictHttpException(
                 $errors === []
@@ -229,6 +248,19 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         return $this->redirect(['index']);
     }
 
+
+    /** Validate the submitted version before loading editable attributes or mutating state. */
+    private function requireExpectedVersion(<?php echo $modelClass ?> $model, $value): int
+    {
+        $validator = new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483647]);
+        if (!(is_int($value) || is_string($value)) || !$validator->validate($value)) {
+            throw new BadRequestHttpException(Yii::t('common', 'Invalid record version. Reload the page.'));
+        }
+        if ((int) $value !== (int) $model->verlock) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        return (int) $value;
+    }
 
     /**
      * Finds the <?php echo $modelClass ?> model based on its primary key value.
