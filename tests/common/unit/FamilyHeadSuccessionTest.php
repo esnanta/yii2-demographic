@@ -50,6 +50,18 @@ class FamilyHeadSuccessionTest extends Unit
             $this->assertSame((int) $a->id, (int) Family::find()->byId($family->id)->one()->head_id);
             $this->assertNull(FamilyMember::find()->byId($old->id)->one()->end_date);
 
+            // A header annotation must invalidate earlier head-change requests too.
+            $staleHeader = Family::findOne($family->id);
+            $family->notes = 'Concurrent family annotation';
+            $this->assertTrue($family->save());
+            $before = FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all();
+            $familyBefore = Family::findOne($family->id)->getAttributes();
+            $this->assertFalse($staleHeader->changeHead((int) $b->id));
+            $this->assertTrue($staleHeader->hasErrors('head_id'));
+            $this->assertSame((int) $a->id, (int) $staleHeader->head_id);
+            $this->assertSame($familyBefore, Family::findOne($family->id)->getAttributes());
+            $this->assertSame($before, FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all());
+
             $death = new Deceased(['resident_id' => $a->id, 'death_date' => date('Y-m-d')]);
             $this->assertTrue($death->save());
             $this->assertTrue($family->changeHead((int) $b->id));

@@ -90,6 +90,23 @@ class FamilyMemberTransferTest extends Unit
             $this->assertNull(FamilyMember::find()->byId($member->id)->one()->end_date);
             $this->assertSame(1, (int) FamilyMember::find()->byResident((int) $resident->id)->count());
 
+            $stale = FamilyMember::findOne($member->id);
+            $member->notes = 'Concurrent annotation';
+            $this->assertTrue($member->save());
+            $member->notes = 'Original membership';
+            $this->assertTrue($member->save());
+            $this->assertSame((int) $stale->verlock + 2, (int) $member->verlock);
+            $snapshot = static fn (): array => FamilyMember::find()->withDeleted()
+                ->byResident((int) $resident->id)->orderBy('id')->asArray()->all();
+            $before = $snapshot();
+            $state = $stale->captureAttributeState();
+            $oldState = $stale->getOldAttributes();
+            $this->assertFalse($stale->transferTo((int) $destination->id, $date));
+            $this->assertTrue($stale->hasErrors('family_id'));
+            $this->assertSame($state, $stale->captureAttributeState());
+            $this->assertSame($oldState, $stale->getOldAttributes());
+            $this->assertSame($before, $snapshot());
+
             $this->assertTrue($member->transferTo((int) $destination->id, $date, FamilyRelationshipHelper::OTHER));
             $this->assertSame($date, $member->end_date);
             $old = FamilyMember::find()->byId($member->id)->one();

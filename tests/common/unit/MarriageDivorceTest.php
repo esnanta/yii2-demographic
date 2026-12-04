@@ -118,6 +118,48 @@ class MarriageDivorceTest extends Unit
         }
     }
 
+    public function testLockedVersionRejectsBusinessStateABA(): void
+    {
+        $transaction = Marriage::getDb()->beginTransaction();
+        try {
+            $groom = $this->resident('Version groom');
+            $bride = $this->resident('Version bride');
+            $marriage = $this->marriage($groom, $bride, ['notes' => 'Original']);
+            $stale = Marriage::findOne($marriage->id);
+            $marriage->notes = 'Changed';
+            $this->assertTrue($marriage->save());
+            $marriage->notes = 'Original';
+            $this->assertTrue($marriage->save());
+            $this->assertSame((int) $stale->verlock + 2, (int) $marriage->verlock);
+            $snapshot = static fn (): array => [
+                Marriage::findOne($marriage->id)->getAttributes(),
+                Resident::findOne($groom->id)->getAttributes(),
+                Resident::findOne($bride->id)->getAttributes(),
+            ];
+            $before = $snapshot();
+            $this->assertRejected($stale, '2021-01-01');
+            $this->assertFalse($stale->save(false));
+            $this->assertTrue($stale->hasErrors('marriage_date'));
+            $this->assertSame($before, $snapshot());
+            $stale->notes = 'Stale correction';
+            $state = $stale->captureAttributeState();
+            $old = $stale->getOldAttributes();
+            $this->assertFalse($stale->save(false));
+            $this->assertSame($state, $stale->captureAttributeState());
+            $this->assertSame($old, $stale->getOldAttributes());
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($stale->refresh());
+            $stale->verlock = null;
+            $this->assertFalse($stale->save(false));
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($stale->refresh());
+            $this->assertTrue($stale->divorce('2021-01-01'));
+            $this->assertSame((int) $before[0]['verlock'] + 1, (int) $stale->verlock);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testDeathChronologyAndAtomicRollback(): void
     {
         $transaction = Marriage::getDb()->beginTransaction();
