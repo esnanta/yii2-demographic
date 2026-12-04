@@ -107,6 +107,23 @@ try {
     $identity = User::findOne(['username' => 'user']);
     $I->amLoggedInAs($identity);
 
+    // Functional requests reuse the User component. Reset its cached access
+    // decisions after changing RBAC, and verify every required permission.
+    $assertPermissions = static function (array $permissions, ?string $missing = null) use ($identity): void {
+        Assert::assertSame((int) $identity->id, (int) Yii::$app->user->id);
+        Yii::$app->user->setIdentity($identity);
+        foreach ($permissions as $permissionName) {
+            Assert::assertSame(
+                $permissionName !== $missing,
+                Yii::$app->user->can($permissionName, [], false),
+                'Unexpected effective permission: ' . $permissionName
+            );
+        }
+    };
+
+    $requiredPermissions = array_values(array_unique(array_merge($workflows[0][3], $workflows[1][3])));
+    $assertPermissions($requiredPermissions);
+
     foreach ($workflows as [$url, $post, $form, $permissions]) {
         foreach ($permissions as $name) {
             $I->comment('Reject GET and POST when the user lacks ' . $name);
@@ -118,9 +135,11 @@ try {
             Assert::assertTrue($auth->removeChild($role, $permission));
             $auth->invalidateCache();
             try {
+                $assertPermissions($requiredPermissions, $name);
                 $I->amOnPage($url);
                 $I->seeResponseCodeIs(403);
                 Assert::assertSame($original, $snapshot());
+                $assertPermissions($requiredPermissions, $name);
                 $I->sendAjaxPostRequest($url, $post);
                 $I->seeResponseCodeIs(403);
                 Assert::assertSame($original, $snapshot());
@@ -128,7 +147,12 @@ try {
                 $auth = Yii::$app->authManager;
                 Assert::assertTrue($auth->addChild($role, $permission));
                 $auth->invalidateCache();
+                $assertPermissions($requiredPermissions);
             }
+            $I->amOnPage($url);
+            $I->seeResponseCodeIs(200);
+            $I->seeElement($form);
+            Assert::assertSame($original, $snapshot());
         }
         foreach (['PUT', 'DELETE'] as $method) {
             $I->sendAjaxRequest($method, $url, $post);
