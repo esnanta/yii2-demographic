@@ -141,6 +141,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Extended FamilyMembershipSynchronizerTest and FamilyHeadSuccessionTest to cover same-day role changes, historical period closure (including deceased former head), new version zero, stale annotation rejection, no-op preservation, audit and failed succession snapshot rollback. Runtime lint, targeted family tests (including independent-connection concurrency) and full regression pending. Internal extension point relies on the caller holding the existing row locks; it is not an HTTP entry point.
 - Locked source version checks before rebasing, transfer and further head succession checks, overflow and additional rollback coverage remain pending in subsequent VL.4 substages. No change to BaseActiveRecord::changeDeletedState, schema, generated files or existing MVC.
 
+### VL.4.3 verified and VL.4.4 locked source version checking
+
+- Owner verified four lint checks, family synchronizer 1/37, succession 1/28, transfer 2/58, independent-connection concurrency 1/73, common 32/1669, backend 9/837 and frontend 3/21 (44 tests / 2527 assertions). VL.4.3 complete.
+- e55a11b adds shared BaseActiveRecord::matchesLockVersion and reuses validation in beforeSave; changeDeletedState remains untouched. Comparison is non-mutating, validates both versions, and accepts equivalent integer/string values.
+- 9374175 checks source version under existing row locks before callbacks or transfer hydration. Keeps existing deletion/head guards and native final CAS. Default stale result is false; ordinary Family, FamilyMember and Deceased updates retain StaleObjectException, Marriage update adds marriage_date error, divorce uses existing fallback, changeHead handles stale exceptions as head_id errors, transfer uses family_id error. No automatic refresh or retry.
+- d8eda03 adds ABA, stale no-op, missing version, snapshot/object-state and valid fresh operation assertions for marriage and transfer, plus stale header annotation coverage. Existing tests retained. Runtime lint and regression pending. Ordinary non-synchronized no-op and overflow handling, further workflow and rollback coverage remain for subsequent stages. Generated base model commit and physical schema/seed audit remain unverified.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
