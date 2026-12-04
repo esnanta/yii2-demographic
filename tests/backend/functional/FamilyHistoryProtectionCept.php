@@ -91,7 +91,10 @@ try {
         $I->sendAjaxPostRequest($url, ['FamilyMember' => $data]);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($original, $snapshot(), 'Rejected membership update changed persisted data.');
-        $I->seeElement('.family-member-form .alert.alert-danger li');
+        $I->see(
+            Yii::t('common', 'Membership history cannot be changed through ordinary updates.'),
+            '.family-member-form'
+        );
     };
 
     $I->comment('Reject each forged identity, relationship and period change on an open membership.');
@@ -124,7 +127,10 @@ try {
         ]]);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($original, $snapshot());
-        $I->seeElement('.family-form .alert.alert-danger li');
+        $I->see(
+            Yii::t('common', 'Use the change head action to replace the family head.'),
+            '.family-form'
+        );
     }
 
     $I->comment('Notes remain editable, but internal fields cannot be mass assigned.');
