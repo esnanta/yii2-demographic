@@ -114,9 +114,21 @@ class MarriageController extends BaseController
         if (
             Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->saveMarriage($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        // Keep the validation messages, but render protected fields from the loaded history.
+        foreach (array_diff($model->safeAttributes(), $model->editableHistoryAttributes()) as $attribute) {
+            $model->setAttribute($attribute, $model->getOldAttribute($attribute));
+        }
+        // ActiveField and reference selectors must not render malformed array values.
+        foreach ($model->editableHistoryAttributes() as $attribute) {
+            $value = $model->getAttribute($attribute);
+            if ($value !== null && !is_string($value) && !is_int($value)) {
+                $model->setAttribute($attribute, $model->getOldAttribute($attribute));
+            }
         }
 
         $options = $this->referenceOptions($model);

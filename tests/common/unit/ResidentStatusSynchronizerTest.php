@@ -27,16 +27,18 @@ class ResidentStatusSynchronizerTest extends Unit
             ]);
             $this->assertTrue($marriage->save());
             $this->assertStatus($a, null, LifeStatusHelper::ALIVE);
-            $marriage->marriage_date = '2020-02-01';
-            $this->assertTrue($marriage->save());
-            $this->assertStatus($a, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
-            $this->assertStatus($b, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
-
+            $this->assertStatus($b, null, LifeStatusHelper::ALIVE);
             $marriage->bride_id = $c->id;
             $marriage->bride_name = 'C';
             $this->assertTrue($marriage->save());
             $this->assertStatus($b, null, LifeStatusHelper::ALIVE);
+            $this->assertStatus($c, null, LifeStatusHelper::ALIVE);
+
+            $marriage->marriage_date = '2020-02-01';
+            $this->assertTrue($marriage->save());
+            $this->assertStatus($a, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
             $this->assertStatus($c, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
+            $this->assertStatus($b, null, LifeStatusHelper::ALIVE);
 
             $death = new Deceased(['resident_id' => $c->id, 'death_date' => '2022-01-01']);
             $this->assertTrue($death->save());
@@ -54,8 +56,7 @@ class ResidentStatusSynchronizerTest extends Unit
             $this->assertStatus($c, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
             $this->assertStatus($b, null, LifeStatusHelper::DECEASED);
 
-            $marriage->divorce_date = '2021-01-01';
-            $this->assertTrue($marriage->save());
+            $this->assertTrue($marriage->divorce('2021-01-01'));
             $this->assertStatus($a, MaritalStatusHelper::DIVORCED, LifeStatusHelper::ALIVE);
             $this->assertTrue($marriage->softDelete());
             $this->assertStatus($a, null, LifeStatusHelper::ALIVE);

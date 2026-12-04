@@ -15,6 +15,30 @@ class Marriage extends BaseMarriage
         'proposal_date', 'engagement_date', 'marriage_date', 'reception_date', 'divorce_date',
     ];
 
+    private const BUSINESS_ATTRIBUTES = [
+        'groom_id', 'bride_id', 'groom_name', 'bride_name',
+        'proposal_date', 'proposal_place', 'engagement_date', 'engagement_place',
+        'marriage_date', 'reception_date', 'reception_place', 'divorce_date', 'notes',
+    ];
+
+    /** Presentation hint based on the loaded state; writes use the locked persisted row. */
+    public function editableHistoryAttributes(): array
+    {
+        return $this->getIsNewRecord() ? self::BUSINESS_ATTRIBUTES
+            : self::editableForState($this->getOldAttributes());
+    }
+
+    private static function editableForState(array $row): array
+    {
+        if ($row['divorce_date'] !== null) {
+            return ['notes'];
+        }
+        if ($row['marriage_date'] !== null) {
+            return ['reception_date', 'reception_place', 'notes'];
+        }
+        return array_values(array_diff(self::BUSINESS_ATTRIBUTES, ['divorce_date']));
+    }
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [
@@ -153,7 +177,62 @@ class Marriage extends BaseMarriage
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+        return ResidentStatusSynchronizer::mutate($this, function (?array $before) use ($runValidation, $attributeNames) {
+            $this->clearErrors();
+            if ($before === null || (bool) $before['is_deleted']) {
+                $this->addError('marriage_date', Yii::t('common', 'Unable to save the marriage record. Reload and try again.'));
+                return false;
+            }
+
+            // Reject stale business state before applying the current history policy.
+            // Require a complete loaded record; partial records cannot establish this contract.
+            $old = $this->getOldAttributes();
+            foreach (self::BUSINESS_ATTRIBUTES as $attribute) {
+                if (!array_key_exists($attribute, $old)
+                    || !self::sameHistoryValue($attribute, $old[$attribute], $before[$attribute])) {
+                    $this->addError('marriage_date', Yii::t('common', 'The marriage record has changed. Reload and try again.'));
+                    return false;
+                }
+            }
+
+            $editable = self::editableForState($before);
+            foreach (array_diff(self::BUSINESS_ATTRIBUTES, $editable) as $attribute) {
+                if (!self::sameHistoryValue($attribute, $this->getAttribute($attribute), $before[$attribute])) {
+                    $this->addError($attribute, Yii::t('common', 'Marriage history cannot be changed through ordinary updates.'));
+                }
+            }
+            if ($this->hasErrors()) {
+                return false;
+            }
+
+            // Write only permitted business attributes and audit fields, even with save(false).
+            // Rebase onto the locked row so excluded attributes cannot influence validation.
+            $requested = $this->getAttributes($editable);
+            $write = $attributeNames === null ? $editable : array_values(array_intersect($editable, $attributeNames));
+            $this->restoreAttributeState($before, $before);
+            foreach ($write as $attribute) {
+                $this->setAttribute($attribute, $requested[$attribute]);
+            }
+            if ($runValidation && !$this->validate()) {
+                return false;
+            }
+            return parent::update(false, array_merge($write, ['updated_at', 'updated_by']));
+        });
+    }
+
+    private static function sameHistoryValue(string $attribute, mixed $value, mixed $persisted): bool
+    {
+        if ($value === $persisted) {
+            return true;
+        }
+        // HTML forms submit IDs as strings and nullable values as empty strings.
+        if ($persisted === null && $value === '' && !in_array($attribute, ['groom_name', 'bride_name'], true)) {
+            return true;
+        }
+        return in_array($attribute, ['groom_id', 'bride_id'], true)
+            && (is_int($value) || is_string($value))
+            && (is_int($persisted) || is_string($persisted))
+            && (string) $value === (string) $persisted;
     }
 
     public function softDelete(): bool
