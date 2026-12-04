@@ -134,7 +134,7 @@ class GeneratorController extends Controller
             $generator = $this->models();
             $tables = $generator->listTables($group, $selection);
             $classes = array_map([$generator, 'modelClass'], $tables);
-            $root = Yii::getAlias('@common/models');
+            $root = str_replace('\\', '/', Yii::getAlias('@common/models'));
             $groups = [
                 'Base models' => [],
                 'Extended models' => [],
@@ -142,7 +142,7 @@ class GeneratorController extends Controller
             ];
             foreach ($tables as $table) {
                 foreach ($generator->previewTable($table) as $file) {
-                    $directory = dirname($file->path);
+                    $directory = str_replace('\\', '/', dirname($file->path));
                     $category = match ($directory) {
                         $root . '/base' => 'Base models',
                         $root => 'Extended models',
@@ -246,13 +246,13 @@ class GeneratorController extends Controller
      */
     private function writePreview(array $files, bool $overwrite = false, string $confirmation = 'Continue with generation?'): int
     {
-        $searchPath = Yii::getAlias('@backend/models/search');
+        $searchPath = str_replace('\\', '/', Yii::getAlias('@backend/models/search'));
         $changes = [];
         $counts = ['created' => 0, 'overwritten' => 0, 'skipped' => 0, 'unchanged' => 0];
         foreach ($files as $file) {
             $path = $file->path;
             $exists = file_exists($path) || is_link($path);
-            $canOverwrite = $overwrite && dirname($path) !== $searchPath;
+            $canOverwrite = $overwrite && str_replace('\\', '/', dirname($path)) !== $searchPath;
             if ($exists && (is_link($path) || !is_file($path))) {
                 $status = 'skipped';
             } elseif ($exists && file_get_contents($path) === $file->content) {
@@ -269,7 +269,13 @@ class GeneratorController extends Controller
         foreach ($counts as $status => $count) {
             $this->stdout(sprintf("%s: %d\n", ucfirst($status), $count));
         }
-        if ($this->dryRun || !$changes || !$this->confirm($confirmation, false)) {
+        if ($this->dryRun || !$changes) {
+            return ExitCode::OK;
+        }
+        if (!$this->interactive) {
+            throw new RuntimeException('Generation requires interactive confirmation. Use --dryRun=1 to preview without writing.');
+        }
+        if (!$this->confirm($confirmation, false)) {
             return ExitCode::OK;
         }
 

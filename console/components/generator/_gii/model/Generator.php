@@ -145,6 +145,9 @@ class Generator extends NativeGenerator
             $className = $this->generateClassName($tableName);
             $queryClassName = $this->generateQueryClassName($className);
             $schema = $db->getTableSchema($tableName);
+            if (!isset($schema->columns['verlock'])) {
+                throw new \RuntimeException('Missing verlock column on ' . $tableName . '. Apply the project schema first.');
+            }
             $params = [
                 'tableName' => $tableName,
                 'className' => $className,
