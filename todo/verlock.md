@@ -93,6 +93,14 @@ Owner reported all six PHP lint checks passed but ConsoleGeneratorTest failed be
 
 Owner approved a generator-only correction: temporarily use native yii\db\ActiveRecord during parent::generateRelations(), restore the configured demographic base class in finally, retain existing template inheritance and verlock schema guard. No vendor, application model or migration changes. Extend preview test to compare existing relation declarations and generated inheritance for all 16 tables. Local lint, relation equivalence, focused test and dry runs remain pending; no base regeneration authorized yet.
 
+### VL.3.6 generated CRUD expected-version contract
+
+Owner verified correction 17222d4: two lint checks pass, ConsoleGeneratorTest 1/353 passes, model-all previews 16 base overwrites and preserves 16 each extended/query/search files; search-all/group preserve 16/10/6; CRUD master 60 skipped / 20 unchanged and transaction 36 skipped / 12 unchanged, no creates or overwrites. No actual regeneration yet. Missing-file creation and interactive refusal tests remain pending.
+
+- [x] Source f351b9c: generated update forms carry nested hidden verlock; generated grid/detail delete links submit top-level verlock through Yii data-params. After RBAC check, generated controller validates submitted scalar integer via native NumberValidator, rejects missing/malformed with 400 and mismatched version with 409, catches native stale exception and checks persisted version when a successful no-op leaves version unchanged.
+- [ ] Verify generated source syntax and expected-version transport with ConsoleGeneratorTest and dry runs; run common/backend/frontend regression. Template checks are not live HTTP tests. Actual generated controller behavior, domain snapshot rebasing and synchronizer version advancement still require VL.4/VL.5 integration and tests. Existing application files unchanged.
+- [ ] Owner reviews and regenerates base models only after verification. Do not overwrite existing MVC.
+
 ## 4. Existing model and query adaptation
 
 - [ ] Review and adapt ten master extended models and queries; preserve validation, relation names and existing scopes.

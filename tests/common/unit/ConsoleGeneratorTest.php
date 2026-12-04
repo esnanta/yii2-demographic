@@ -57,10 +57,36 @@ class ConsoleGeneratorTest extends Unit
             $matching = array_values(array_filter($full, static fn ($file) => $file->path === $searchPath));
             $this->assertCount(1, $matching);
             $this->assertSame($matching[0]->content, $search[0]->content);
+            $rendered = [];
+            foreach ($full as $file) {
+                $rendered[basename($file->path)] = $file->content;
+                $this->assertSame('', (string) $this->syntaxError($file->content), $file->path);
+            }
+            $controller = $rendered[$name . 'Controller.php'];
+            $this->assertStringContainsString('requireExpectedVersion($model,', $controller);
+            $this->assertStringContainsString('catch (StaleObjectException', $controller);
+            $this->assertStringContainsString('BadRequestHttpException', $controller);
+            $this->assertStringContainsString("select('verlock')->scalar()", $controller);
+            $this->assertStringContainsString("Html::activeHiddenInput(\$model, 'verlock')", $rendered['_form.php']);
+            $this->assertStringContainsString('if (!$model->isNewRecord)', $rendered['_form.php']);
+            $this->assertStringContainsString("'data-params' => ['verlock' => \$model->verlock]", $rendered['index.php']);
+            $this->assertStringContainsString("'params' => ['verlock' => \$model->verlock]", $rendered['view.php']);
+            $this->assertStringNotContainsString('verlock', $rendered['_search.php']);
 
             foreach ($before as $path => $hash) {
                 $this->assertSame($hash, hash_file('sha256', $path));
             }
+        }
+    }
+
+    /** Parse generated PHP without executing it or writing application files. */
+    private function syntaxError(string $content): ?string
+    {
+        try {
+            token_get_all($content, TOKEN_PARSE);
+            return null;
+        } catch (\ParseError $e) {
+            return $e->getMessage();
         }
     }
 }
