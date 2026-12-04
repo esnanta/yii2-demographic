@@ -130,6 +130,55 @@ class BaseActiveRecordTest extends Unit
         $this->assertSame(0, $record->getOldAttribute('verlock'));
     }
 
+    public function testLockVersionBoundaryForDeletedState(): void
+    {
+        foreach ([0, '0', 2147483646, '2147483647', 2147483647] as $valid) {
+            $this->assertTrue(Religion::isValidLockVersion($valid));
+        }
+        foreach ([null, -1, true, [], '1.5', 'invalid', '2147483648'] as $invalid) {
+            $this->assertFalse(Religion::isValidLockVersion($invalid));
+        }
+
+        $transaction = Religion::getDb()->beginTransaction();
+        try {
+            $record = new Religion(['title' => 'Version boundary test']);
+            $this->assertTrue($record->save());
+            // Seed boundary versions directly in the isolated test fixture.
+            $this->assertSame(1, Religion::updateAll(['verlock' => 2147483647], ['id' => $record->id]));
+            $this->assertTrue($record->refresh());
+            $before = $record->getAttributes();
+            $old = $record->getOldAttributes();
+            $this->assertTrue($record->matchesLockVersion('2147483647'));
+            $this->assertFalse($record->softDelete());
+            $this->assertSame($before, $record->getAttributes());
+            $this->assertSame($old, $record->getOldAttributes());
+            $this->assertSame($before, Religion::findOne($record->id)->getAttributes());
+
+            $this->assertSame(1, Religion::updateAll(['verlock' => 2147483646], ['id' => $record->id]));
+            $this->assertTrue($record->refresh());
+            $this->assertTrue($record->softDelete());
+            $this->assertSame(2147483647, (int) $record->verlock);
+            $this->assertSame(2147483647, (int) $record->getOldAttribute('verlock'));
+            $deleted = Religion::find()->deleted()->byId($record->id)->one();
+            $this->assertNotNull($deleted);
+            $this->assertSame(2147483647, (int) $deleted->verlock);
+            $before = $deleted->getAttributes();
+            $old = $deleted->getOldAttributes();
+            $this->assertFalse($deleted->restore());
+            $this->assertSame($before, $deleted->getAttributes());
+            $this->assertSame($old, $deleted->getOldAttributes());
+            $this->assertSame($before, Religion::find()->deleted()->byId($record->id)->one()->getAttributes());
+
+            $this->assertSame(1, Religion::updateAll(['verlock' => 2147483646], ['id' => $record->id]));
+            $deleted = Religion::find()->deleted()->byId($record->id)->one();
+            $this->assertTrue($deleted->restore());
+            $this->assertSame(2147483647, (int) $deleted->verlock);
+            $this->assertSame(2147483647, (int) Religion::findOne($record->id)->verlock);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testNewRecordAttributeState(): void
     {
         $record = new Resident([

@@ -14,6 +14,8 @@ use yii\validators\NumberValidator;
  */
 abstract class BaseActiveRecord extends ActiveRecord
 {
+    private const MAX_LOCK_VERSION = 2147483647;
+
     public function behaviors(): array
     {
         return array_merge(parent::behaviors(), [
@@ -42,10 +44,11 @@ abstract class BaseActiveRecord extends ActiveRecord
         return parent::insertInternal($attributes);
     }
 
-    private static function validLockVersion(mixed $version): bool
+    /** Validate the version stored in the signed integer lock column. */
+    public static function isValidLockVersion(mixed $version): bool
     {
         return (is_int($version) || is_string($version))
-            && (new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483647]))->validate($version);
+            && (new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => self::MAX_LOCK_VERSION]))->validate($version);
     }
 
     /** Compare the instance's expected version before any locked-state rebase. */
@@ -53,14 +56,14 @@ abstract class BaseActiveRecord extends ActiveRecord
     {
         $expected = $this->getAttribute($this->optimisticLock());
         return !$this->getIsNewRecord()
-            && self::validLockVersion($expected)
-            && self::validLockVersion($persistedVersion)
+            && self::isValidLockVersion($expected)
+            && self::isValidLockVersion($persistedVersion)
             && (int) $expected === (int) $persistedVersion;
     }
 
     public function beforeSave($insert)
     {
-        if (!$insert && !self::validLockVersion($this->verlock)) {
+        if (!$insert && !self::isValidLockVersion($this->verlock)) {
             throw new StaleObjectException('The object has no valid lock version.');
         }
         return parent::beforeSave($insert);
@@ -149,8 +152,7 @@ abstract class BaseActiveRecord extends ActiveRecord
 
         // Soft deletion bypasses native instance update; keep its state and version predicates atomic.
         $version = $this->verlock;
-        if (!(is_int($version) || is_string($version))
-            || !(new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483646]))->validate($version)) {
+        if (!self::isValidLockVersion($version) || (int) $version >= self::MAX_LOCK_VERSION) {
             return false;
         }
         $attributes['verlock'] = (int) $version + 1;
