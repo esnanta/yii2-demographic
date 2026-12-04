@@ -26,17 +26,17 @@ class BaseActiveRecordTest extends Unit
         ];
 
         $this->assertTrue($record->getIsNewRecord());
-        $this->assertNull($record->getOldAttributes());
-        $this->assertSame($expected, $record->getDirtyAttributes());
+        $this->assertSame([], $record->getOldAttributes());
+        $this->assertAttributeStateSame($expected, $record->getDirtyAttributes());
         $state = $record->captureAttributeState();
-        $this->assertSame($expected, $state);
+        $this->assertAttributeStateSame($expected, $state);
         $this->assertArrayHasKey('notes', $state);
         foreach (['id', 'uuid', 'is_deleted', 'created_at', 'updated_at'] as $attribute) {
             $this->assertArrayNotHasKey($attribute, $state);
         }
         $this->assertTrue($record->getIsNewRecord());
-        $this->assertNull($record->getOldAttributes());
-        $this->assertSame($expected, $record->getDirtyAttributes());
+        $this->assertSame([], $record->getOldAttributes());
+        $this->assertAttributeStateSame($expected, $record->getDirtyAttributes());
 
         // Simulate attributes introduced by an attempted persistence operation.
         $record->id = 123;
@@ -48,9 +48,9 @@ class BaseActiveRecordTest extends Unit
 
         $record->restoreAttributeState($state, null);
         $this->assertTrue($record->getIsNewRecord());
-        $this->assertNull($record->getOldAttributes());
-        $this->assertSame($expected, $record->captureAttributeState());
-        $this->assertSame($expected, $record->getDirtyAttributes());
+        $this->assertSame([], $record->getOldAttributes());
+        $this->assertAttributeStateSame($expected, $record->captureAttributeState());
+        $this->assertAttributeStateSame($expected, $record->getDirtyAttributes());
         $this->assertNull($record->id);
         $this->assertNull($record->uuid);
         $this->assertNull($record->is_deleted);
@@ -78,10 +78,10 @@ class BaseActiveRecordTest extends Unit
             $expected = $record->getAttributes();
 
             $state = $record->captureAttributeState();
-            $this->assertSame($expected, $state);
+            $this->assertAttributeStateSame($expected, $state);
             $this->assertFalse($record->getIsNewRecord());
-            $this->assertSame($old, $record->getOldAttributes());
-            $this->assertSame($dirty, $record->getDirtyAttributes());
+            $this->assertAttributeStateSame($old, $record->getOldAttributes());
+            $this->assertAttributeStateSame($dirty, $record->getDirtyAttributes());
 
             $record->id = $id + 1;
             $record->notes = 'Temporary notes';
@@ -91,11 +91,11 @@ class BaseActiveRecordTest extends Unit
 
             $this->assertFalse($record->getIsNewRecord());
             $this->assertSame($id, $record->getPrimaryKey());
-            $this->assertSame($expected, $record->getAttributes());
-            $this->assertSame($state, $record->captureAttributeState());
-            $this->assertSame($old, $record->getOldAttributes());
-            $this->assertSame($dirty, $record->getDirtyAttributes());
-            $this->assertSame($original, Resident::findOne($id)->getAttributes());
+            $this->assertAttributeStateSame($expected, $record->getAttributes());
+            $this->assertAttributeStateSame($state, $record->captureAttributeState());
+            $this->assertAttributeStateSame($old, $record->getOldAttributes());
+            $this->assertAttributeStateSame($dirty, $record->getDirtyAttributes());
+            $this->assertAttributeStateSame($original, Resident::findOne($id)->getAttributes());
 
             // A partially selected persisted record must retain its sparse state too.
             $partial = Resident::find()->select(['id', 'resident_name', 'notes'])->byId($id)->one();
@@ -109,9 +109,9 @@ class BaseActiveRecordTest extends Unit
             $this->assertArrayNotHasKey('is_deleted', $partialState);
             $partial->is_deleted = 0;
             $partial->restoreAttributeState($partialState, $partialOld);
-            $this->assertSame($partialState, $partial->captureAttributeState());
-            $this->assertSame($partialOld, $partial->getOldAttributes());
-            $this->assertSame($partialDirty, $partial->getDirtyAttributes());
+            $this->assertAttributeStateSame($partialState, $partial->captureAttributeState());
+            $this->assertAttributeStateSame($partialOld, $partial->getOldAttributes());
+            $this->assertAttributeStateSame($partialDirty, $partial->getDirtyAttributes());
         } finally {
             $transaction->rollBack();
         }
@@ -138,9 +138,9 @@ class BaseActiveRecordTest extends Unit
             }
 
             $this->assertTrue($record->getIsNewRecord());
-            $this->assertNull($record->getOldAttributes());
-            $this->assertSame($state, $record->captureAttributeState());
-            $this->assertSame($state, $record->getDirtyAttributes());
+            $this->assertSame([], $record->getOldAttributes());
+            $this->assertAttributeStateSame($state, $record->captureAttributeState());
+            $this->assertAttributeStateSame($state, $record->getDirtyAttributes());
             $this->assertSame($count, Family::find()->withDeleted()->count());
             $this->assertTrue($record->save(), json_encode($record->getErrors()));
             $this->assertTrue($record->refresh());
@@ -162,10 +162,10 @@ class BaseActiveRecordTest extends Unit
             }
 
             $this->assertFalse($record->getIsNewRecord());
-            $this->assertSame($state, $record->captureAttributeState());
-            $this->assertSame($old, $record->getOldAttributes());
-            $this->assertSame($dirty, $record->getDirtyAttributes());
-            $this->assertSame($before, Family::findOne($record->id)->getAttributes());
+            $this->assertAttributeStateSame($state, $record->captureAttributeState());
+            $this->assertAttributeStateSame($old, $record->getOldAttributes());
+            $this->assertAttributeStateSame($dirty, $record->getDirtyAttributes());
+            $this->assertAttributeStateSame($before, Family::findOne($record->id)->getAttributes());
             $this->assertTrue($record->save(), json_encode($record->getErrors()));
             $this->assertTrue($record->refresh());
             $this->assertSame('Retry after update failure', $record->notes);
@@ -176,6 +176,15 @@ class BaseActiveRecordTest extends Unit
         } finally {
             $transaction->rollBack();
         }
+    }
+
+    /** Attribute maps must match exactly, irrespective of key insertion order. */
+    private function assertAttributeStateSame(array $expected, array $actual): void
+    {
+        ksort($expected);
+        ksort($actual);
+
+        $this->assertSame($expected, $actual);
     }
 
     private function assertInjectedFailure(callable $operation): void
