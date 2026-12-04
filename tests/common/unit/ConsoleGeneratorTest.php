@@ -65,7 +65,8 @@ class ConsoleGeneratorTest extends Unit
             $controller = $rendered[$name . 'Controller.php'];
             $this->assertStringContainsString('requireExpectedVersion($model,', $controller);
             $this->assertStringContainsString('catch (StaleObjectException', $controller);
-            $this->assertStringContainsString('BadRequestHttpException', $controller);
+            $this->assertStringNotContainsString('function requireExpectedVersion(', $controller);
+            $this->assertStringNotContainsString('NumberValidator', $controller);
             $this->assertStringContainsString("select('verlock')->scalar()", $controller);
             $this->assertStringContainsString("Html::activeHiddenInput(\$model, 'verlock')", $rendered['_form.php']);
             $this->assertStringContainsString('if (!$model->isNewRecord)', $rendered['_form.php']);

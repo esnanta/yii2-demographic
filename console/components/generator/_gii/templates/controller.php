@@ -77,8 +77,6 @@ use yii\data\ActiveDataProvider;
 use <?php echo $baseControllerClass ?>;
 use yii\db\Exception;
 use yii\db\StaleObjectException;
-use yii\validators\NumberValidator;
-use yii\web\BadRequestHttpException;
 use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -248,19 +246,6 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         return $this->redirect(['index']);
     }
 
-
-    /** Validate the submitted version before loading editable attributes or mutating state. */
-    private function requireExpectedVersion(<?php echo $modelClass ?> $model, $value): int
-    {
-        $validator = new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483647]);
-        if (!(is_int($value) || is_string($value)) || !$validator->validate($value)) {
-            throw new BadRequestHttpException(Yii::t('common', 'Invalid record version. Reload the page.'));
-        }
-        if ((int) $value !== (int) $model->verlock) {
-            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
-        }
-        return (int) $value;
-    }
 
     /**
      * Finds the <?php echo $modelClass ?> model based on its primary key value.
