@@ -92,7 +92,7 @@ class m261201_100600_seed_demographic_reference_data extends Migration
         $createdAt = gmdate('Y-m-d H:i:s');
         foreach ($this->seedRecords() as $name => $records) {
             $table = '{{%' . $name . '}}';
-            $columns = ['title', 'description', 'created_at', 'created_by', 'is_deleted', 'uuid'];
+            $columns = ['title', 'description', 'created_at', 'created_by', 'is_deleted', 'verlock', 'uuid'];
             if ($name === 'income') {
                 $columns = array_merge($columns, ['min_amount', 'max_amount']);
             }
@@ -111,7 +111,7 @@ class m261201_100600_seed_demographic_reference_data extends Migration
                     ++$skipped;
                     continue;
                 }
-                $row = [$title, null, $createdAt, null, false, $uuid];
+                $row = [$title, null, $createdAt, 1, false, 0, $uuid];
                 if ($name === 'income') {
                     $row[] = $record['min_amount'];
                     $row[] = $record['max_amount'];
