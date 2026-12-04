@@ -184,8 +184,8 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
-- [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
-- [ ] Adapt remaining nine master modules individually; preserve current custom controllers, views, search models, query classes and pagination/filtering.
+- [x] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
+- [x] Adapt remaining nine master modules individually; preserve current custom controllers, views, search models, query classes and pagination/filtering.
 - [ ] Adapt Resident, Family, FamilyMember, ResidentDisability, Marriage and Deceased modules individually; preserve AJAX selectors, DepDrop, derived read-only fields, specialized forms, history restrictions, translations and authorization.
 - [ ] Review dedicated update/delete/restore, family transfer/change-head and marriage divorce GET/POST workflows for expected version transport and final locked-state checks; identify which source/related records require expected versions. Do not silently replace a stale version with a fresh one.
 - [ ] Preserve current form errors and submitted input safely on conflicts; require deliberate reload/review before retry. Verify malformed payloads cannot bypass checks or trigger rendering errors.
@@ -219,6 +219,19 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - 4366efb updates existing history/access/CSRF functional payloads with expected versions so they continue testing their original guards rather than failing the new version precondition.
 - e2daef1 adds FamilyOptimisticLockCept for both ordinary and dedicated forms, missing/malformed workflow versions, annotation-induced stale workflow/update/delete rejection, unchanged snapshots, detail delete parameters, fresh succession/transfer and successor version zero, search exclusion. Existing model-layer tests cover native writes, successful soft deletion where applicable, history and transaction consistency. Grid rendering and fresh ordinary deletion not separately exercised by this new test; browser JavaScript and HTTP race remain unverified.
 - Runtime lint and targeted FamilyOptimisticLockCept, FamilyHistoryProtectionCept, FamilyWorkflowAccessCept, FamilyWorkflowCsrfCept, FamilyHeadSuccessionTest, FamilyMemberTransferTest and FamilyConcurrencyTest pending. Full regression deferred until broader/final gate.
+
+### VL.5.4 verified and VL.5.5 ResidentDisability / Deceased
+
+- Owner verified 16 lint checks, FamilyHeadSuccessionTest 1/42, FamilyMemberTransferTest 2/74, FamilyConcurrencyTest 1/73, FamilyOptimisticLockCept 1/74, FamilyHistoryProtectionCept 1/92, FamilyWorkflowAccessCept 1/384 and FamilyWorkflowCsrfCept 1/48 (8 targeted tests / 787 assertions). VL.5.4 complete.
+- fc7c905 adapts ResidentDisability and Deceased controllers, search, form, grid and detail in place. Existing create-or-restore operation reads the current deleted record and uses atomic versioned restore, retains original attributes and requires update permission; no dedicated restore endpoint or create-form version added.
+- e435ec6 adds DisabilityDeathOptimisticLockCept for CRUD, restoration, ABA rejection and related resident status/version consistency.
+- Owner verified 11 lint checks, ResidentDisabilityTest 1/27, DeceasedTest 2/40, ResidentStatusSynchronizerTest 4/136, DisabilityDeathOptimisticLockCept 1/84 and ResidentOptimisticLockCept 1/45 (9 targeted tests / 332 assertions). VL.5.5 complete.
+
+### VL.5.6 Marriage MVC adaptation
+
+- b16860a adapts Marriage controller, search, ordinary form, grid/detail delete and dedicated divorce form in place. Reuses shared expected-version validation after authorization, preserves history protection, eligibility, native locking and synchronizer behavior. On failed ordinary save or divorce, a persisted version comparison handles the existing boolean stale-result contract; no domain changes. Missing/malformed version returns 400, stale returns 409, valid business errors retain existing form rendering.
+- dba4fcd adapts the four existing marriage functional tests to submit expected versions, including the hidden field assertion and date-validation cases, without removing history, RBAC, CSRF or guest redirect coverage.
+- Targeted lint and existing marriage functional/unit tests pending. Dedicated two-form stale update/divorce coverage, malformed version cases and independent-connection contention remain VL.6, not yet verified. Final generator alignment and broad MVC regression remain VL.5.7–5.8.
 
 ## 6. Marriage stale form protection and concurrency
 
