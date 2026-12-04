@@ -7,6 +7,8 @@ use common\models\Resident;
 use backend\models\search\ResidentSearch;
 use common\base\BaseController;
 use yii\db\Exception;
+use yii\db\StaleObjectException;
+use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -125,12 +127,21 @@ class ResidentController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('resident.update', $model);
 
-        if (
-            Yii::$app->request->isPost &&
-            $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
-        ) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post($model->formName());
+            $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            try {
+                if ($model->loadSafely(Yii::$app->request->post()) && $model->saveSafely()) {
+                    // Native Yii may skip SQL for a clean instance; check its persisted version.
+                    if ((int) $model->verlock === $version
+                        && (string) Resident::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
+                        throw new StaleObjectException();
+                    }
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+            } catch (StaleObjectException $exception) {
+                throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+            }
         }
 
         $options = $this->referenceOptions();
@@ -152,7 +163,13 @@ class ResidentController extends BaseController
     {
         $model = $this->findModel($id);
         $this->checkAccess('resident.delete', $model);
-        if (!$model->deleteSafely()) {
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $deleted = $model->deleteSafely();
+        } catch (StaleObjectException $exception) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$deleted) {
             throw new \yii\web\ConflictHttpException($model->getFirstError('resident_name') ?? Yii::t('common', 'Unable to delete the record.'));
         }
 

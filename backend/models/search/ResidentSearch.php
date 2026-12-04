@@ -72,7 +72,15 @@ class ResidentSearch extends Resident
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['resident_name' => SORT_ASC, 'id' => SORT_ASC]],
+            'sort' => [
+                'attributes' => [
+                    'id', 'identity_number', 'resident_name', 'sex_code', 'birth_place', 'birth_date',
+                    'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id',
+                    'marital_status', 'life_status', 'nationality_id', 'passport_number',
+                    'stay_permit_number', 'father_name', 'mother_name', 'notes',
+                ],
+                'defaultOrder' => ['resident_name' => SORT_ASC, 'id' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params);
