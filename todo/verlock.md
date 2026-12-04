@@ -198,6 +198,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - 004d425 adds ReligionOptimisticLockCept for two loaded forms, stale/no-op/missing/malformed update, CSRF, fresh update/no-op, grid/detail delete payload, search exclusion and stale/malformed/fresh delete with database snapshots. Existing DemographicAccessCept covers RBAC/method restrictions. Runtime lint and targeted functional/generator checks pending; browser JavaScript interaction and independent-connection race at the no-op check not yet exercised.
 - Owner requested targeted tests for narrow changes and full regression only at final stage or for broad/shared changes. Root AGENTS updated. Proceed with remaining master modules after pilot verification.
 
+### VL.5.1 verified and VL.5.2 remaining master modules
+
+- Owner verified all nine lint checks, ConsoleGeneratorTest 1/641, ReligionOptimisticLockCept 1/63 and DemographicAccessCept 1/14. Religion pilot complete; no full suite run at this narrow gate.
+- 506aa33 (Education, Occupation, Nationality), 5db0ed0 (Income, Disability, Province), 8594d0e (Regency, District, Village) adapt existing controller, search, form, grid and detail files in place (45 PHP files). Reuse the Religion contract and shared BaseController helper. Preserve existing geographic options/actions, reference protection, RBAC and business validation; no change to shared persistence or ActionColumn. Explicit sort attributes retain business columns and existing default order.
+- a64b58d adds one loop-based MasterOptimisticLockCept covering all nine modules, including hidden update version, missing/stale update, successful version increment, search exclusion, grid/detail delete version, stale/fresh delete and snapshots. Income fixture temporarily hides existing active ranges with fixture-only writes and restores their deletion flags in finally; child geographic fixtures processed before parents. Existing Religion test covers malformed payload, CSRF and fresh no-op contract. Runtime checks pending.
+- Because nine modules are changed together, run lint of the 46 modified PHP files, targeted MasterOptimisticLockCept and relevant reference/geographic tests, then broad common/backend/frontend regression. Browser JavaScript interaction remains separate. Proceed to Resident after verification.
+
 ## 6. Marriage stale form protection and concurrency
 
 - [ ] Complete Stage 17.7.4.4.2 using native verlock for ordinary update and dedicated divorce; retain history and eligibility checks, death chronology and synchronization.
