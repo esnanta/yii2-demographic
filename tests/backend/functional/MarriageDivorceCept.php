@@ -75,12 +75,19 @@ try {
     foreach ([[], ['MarriageDivorceForm' => ['divorce_date' => '']],
         ['MarriageDivorceForm' => ['divorce_date' => '2024-02-30']],
         ['MarriageDivorceForm' => ['divorce_date' => ['invalid']]],
+        ['MarriageDivorceForm' => ['divorce_date' => ['nested' => ['invalid']]]],
+        ['MarriageDivorceForm' => ['divorce_date' => []]],
         ['MarriageDivorceForm' => ['divorce_date' => '2000-01-01']]] as $payload) {
         $I->sendAjaxPostRequest($divorceUrl, $payload);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($before, $snapshot());
         $page = new Crawler($I->grabPageSource());
         Assert::assertGreaterThan(0, $page->filter('.marriage-divorce .alert.alert-danger li')->count());
+        if (is_array($payload['MarriageDivorceForm']['divorce_date'] ?? null)) {
+            $dateInput = $page->filter($formSelector . ' input[name="' . $dateName . '"]');
+            Assert::assertCount(1, $dateInput);
+            Assert::assertSame('', $dateInput->attr('value') ?? '');
+        }
     }
 
     $I->comment('Submit the dedicated form and verify the redirect and persisted status.');
