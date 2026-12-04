@@ -204,6 +204,10 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
                     }
                     return $this->redirect(['view', <?php echo $urlParams ?>]);
                 }
+                // A domain save may report a stale locked source by returning false.
+                if ((string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
+                    throw new StaleObjectException();
+                }
             } catch (StaleObjectException $e) {
                 throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
             }

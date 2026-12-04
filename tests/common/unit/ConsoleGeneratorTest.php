@@ -26,6 +26,11 @@ class ConsoleGeneratorTest extends Unit
                 Yii::getAlias('@common/models/query/' . $name . 'Query.php'),
                 $searchPath,
             ];
+            $viewPath = Yii::getAlias('@backend/views/' . \yii\helpers\Inflector::camel2id($name));
+            $protected[] = Yii::getAlias('@backend/controllers/' . $name . 'Controller.php');
+            foreach (glob($viewPath . '/*.php') as $path) {
+                $protected[] = $path;
+            }
             $before = [];
             foreach (array_merge([$basePath], $protected) as $path) {
                 $this->assertFileExists($path);
@@ -63,6 +68,16 @@ class ConsoleGeneratorTest extends Unit
                 $this->assertSame('', (string) $this->syntaxError($file->content), $file->path);
             }
             $controller = $rendered[$name . 'Controller.php'];
+            // Full CRUD previews must preserve all existing application-owned files.
+            foreach ($full as $file) {
+                $this->assertArrayHasKey($file->path, $before);
+            }
+            $this->assertSame(2, substr_count($controller, 'requireExpectedVersion($model,'));
+            $this->assertSame(2, substr_count($controller, "select('verlock')->scalar()"));
+            $this->assertStringNotContainsString("->field(\$model, 'verlock')", $rendered['_form.php']);
+            $this->assertSame(1, substr_count($rendered['_form.php'], 'verlock'));
+            $this->assertSame(2, substr_count($rendered['index.php'], 'verlock'));
+            $this->assertSame(2, substr_count($rendered['view.php'], 'verlock'));
             $this->assertStringContainsString('requireExpectedVersion($model,', $controller);
             $this->assertStringContainsString('catch (StaleObjectException', $controller);
             $this->assertStringNotContainsString('function requireExpectedVersion(', $controller);
