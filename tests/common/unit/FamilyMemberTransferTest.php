@@ -86,7 +86,13 @@ class FamilyMemberTransferTest extends Unit
             $this->assertFalse($member->transferTo((int) $destination->id, '2020-01-01'));
             $this->assertFalse($member->transferTo((int) $destination->id, '2020-02-30'));
             $this->assertFalse($member->transferTo((int) $destination->id, $date, FamilyRelationshipHelper::HEAD));
+            $before = $member->getAttributes();
+            $oldState = $member->getOldAttributes();
+            $persisted = FamilyMember::findOne($member->id)->getAttributes();
             $this->assertFalse($member->transferTo((int) $deleted->id, $date));
+            $this->assertSame($before, $member->getAttributes());
+            $this->assertSame($oldState, $member->getOldAttributes());
+            $this->assertSame($persisted, FamilyMember::findOne($member->id)->getAttributes());
             $this->assertNull(FamilyMember::find()->byId($member->id)->one()->end_date);
             $this->assertSame(1, (int) FamilyMember::find()->byResident((int) $resident->id)->count());
 
@@ -107,21 +113,28 @@ class FamilyMemberTransferTest extends Unit
             $this->assertSame($oldState, $stale->getOldAttributes());
             $this->assertSame($before, $snapshot());
 
+            $version = (int) $member->verlock;
             $this->assertTrue($member->transferTo((int) $destination->id, $date, FamilyRelationshipHelper::OTHER));
+            $this->assertSame($version + 1, (int) $member->verlock);
+            $this->assertSame($version + 1, (int) $member->getOldAttribute('verlock'));
             $this->assertSame($date, $member->end_date);
             $old = FamilyMember::find()->byId($member->id)->one();
             $this->assertSame((int) $source->id, (int) $old->family_id);
             $this->assertSame('2020-01-01', $old->start_date);
             $this->assertSame($date, $old->end_date);
             $this->assertSame('Original membership', $old->notes);
+            $this->assertSame($version + 1, (int) $old->verlock);
             $current = FamilyMember::find()->byResident((int) $resident->id)->current($date)->all();
             $this->assertCount(1, $current);
             $this->assertSame((int) $destination->id, (int) $current[0]->family_id);
             $this->assertSame($date, $current[0]->start_date);
             $this->assertNull($current[0]->end_date);
             $this->assertSame(FamilyRelationshipHelper::OTHER, (int) $current[0]->family_relationship);
+            $this->assertSame(0, (int) $current[0]->verlock);
+            $after = $snapshot();
             $this->assertFalse($member->transferTo((int) $destination->id, $date));
             $this->assertSame(2, (int) FamilyMember::find()->byResident((int) $resident->id)->count());
+            $this->assertSame($after, $snapshot());
         } finally {
             $transaction->rollBack();
         }
