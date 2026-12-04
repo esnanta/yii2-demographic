@@ -128,6 +128,12 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Owner requested evaluation of BaseActiveRecord::changeDeletedState separately. Retain existing conditional updateAll implementation: native updateInternal does not directly include the additional is_deleted predicate and would introduce update lifecycle events into the soft-delete/restore contract. Existing explicit audit/version handling is already centralized in persistence layer; no refactor justified solely for uniformity. Revisit only if a demonstrated need and equivalent atomicity/event/object-state guarantees are established. Shared persistence regression remains pending.
 - Do not proceed to FamilyMembershipSynchronizer until corrected common and backend/frontend regression suites pass.
 
+### VL.4.2d backend regression correction
+
+- Owner verified all three lint checks and targeted MarriageTest 1/29, ResidentIntegrityTest 1/14, DeceasedTest 2/40, BaseActiveRecordTest 5/132 and ResidentStatusSynchronizerTest 3/126. Full common unit suite passed 32/1654. Backend functional suite reached 9 tests / 829 assertions with two failures in successful divorce resident snapshots (expected version 1, actual 2); frontend was not reached.
+- Commit 5588f99 explicitly asserts exactly one version increment per affected resident in MarriageWorkflowAccessCept and MarriageWorkflowCsrfCept before excluding verlock from successful-operation snapshot comparisons. All rejected-request and unrelated-record assertions remain intact. No application source changes.
+- Local lint, targeted backend functional tests and full common/backend/frontend regression remain pending. Proceed to VL.4.3 only after verification.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
