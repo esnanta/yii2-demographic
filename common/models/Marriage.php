@@ -217,6 +217,10 @@ class Marriage extends BaseMarriage
                 return false;
             }
             return parent::update(false, array_merge($write, ['updated_at', 'updated_by']));
+        }, function (): bool {
+            $this->clearErrors();
+            $this->addError('marriage_date', Yii::t('common', 'The marriage record has changed. Reload and try again.'));
+            return false;
         });
     }
 

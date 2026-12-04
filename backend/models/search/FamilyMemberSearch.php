@@ -61,7 +61,10 @@ class FamilyMemberSearch extends FamilyMember
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['family_id' => SORT_ASC, 'start_date' => SORT_DESC, 'id' => SORT_ASC]],
+            'sort' => [
+                'attributes' => ['id', 'family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date', 'notes'],
+                'defaultOrder' => ['family_id' => SORT_ASC, 'start_date' => SORT_DESC, 'id' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params);

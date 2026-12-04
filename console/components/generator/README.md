@@ -8,7 +8,7 @@ A console development tool built on native Yii2 Gii. It generates schema-based A
 - Configure the project environment and database connection.
 - Apply the project database migrations: `php console/yii project-migrate/up`.
 - Ensure the target application directories are writable.
-- Run commands from the repository root. Generate models before generating CRUD.
+- Run commands from the repository root. Generate models before generating CRUD; model commands also create missing backend search models after their dependencies are available.
 
 See [project console documentation](../../../docs/console_project.md) for migration streams.
 
@@ -86,6 +86,17 @@ php console/yii generator/model-group transaction
 php console/yii generator/model-all --dryRun=1
 ```
 
+### Search models only
+
+```bash
+php console/yii generator/search --modelClass=Religion --dryRun=1
+php console/yii generator/search-all --dryRun=1
+php console/yii generator/search-group master --dryRun=1
+php console/yii generator/search-group transaction --tables=resident,marriage --dryRun=1
+```
+
+Remove `--dryRun=1` to create missing files after confirmation. Search-only generation reuses the CRUD generator and `search.php` template; it does not generate controllers or views. Existing search classes are preserved. The base, extended and query classes must exist before search scaffolding can be rendered. During a clean model-generation dry run, missing dependencies are reported as blocked; normal generation can create them before rendering search. If dependencies remain missing, normal execution reports an error.
+
 ### CRUD
 
 ```bash
@@ -113,7 +124,7 @@ php console/yii generator/crud-master
 php console/yii generator/crud-transaction
 ```
 
-All generation actions support `--dryRun=1`. A dry run renders code and reports intended changes without writing files. Normal execution requests confirmation; the default answer is no. Nonzero exit status indicates an error. No permissions script runs automatically. Existing files can be reported as skipped; protected model/query files are excluded from the generated file list entirely.
+All generation actions support `--dryRun=1`. A dry run renders code and reports intended changes without writing files. Normal execution requests confirmation separately for base, extended, query and search model groups when there are files to write; the default answer is no. Declining one group does not approve another. Noninteractive writes (`--interactive=0`) are rejected; noninteractive dry runs are allowed. Nonzero exit status indicates an error. No permissions script runs automatically. Existing files can be reported as skipped; protected model/query files are excluded from the generated file list entirely.
 
 ## Generated files and regeneration
 
@@ -124,6 +135,7 @@ For a model named `Example` (illustrative), the model generator creates:
 | common/models/base/Example.php | Schema properties, labels, rules, relations and typed find() | Regenerate after preview |
 | common/models/Example.php | Custom domain logic | Create only |
 | common/models/query/ExampleQuery.php | Custom query scopes | Create only |
+| backend/models/search/ExampleSearch.php | Backend filtering and sorting | Create only |
 
 The CRUD generator creates:
 
@@ -131,9 +143,9 @@ The CRUD generator creates:
 - `backend/models/search/ExampleSearch.php`
 - `backend/views/example/{_form,_search,create,index,update,view}.php`
 
-Existing CRUD files are preserved by default. All CRUD generation actions accept `--overwrite=1` to explicitly replace changed existing CRUD files after confirmation. Identical files are reported as unchanged and are not rewritten. Without overwrite, changed existing CRUD files are reported as skipped. Preview with `--dryRun=1` and review or commit local customizations before overwriting; manual changes in selected CRUD files will be replaced. The overwrite option does not apply to model commands or change protection of extended models and query classes. Do not edit generated base models by hand; update the generator or schema instead.
+Existing CRUD files are preserved by default. All CRUD generation actions accept `--overwrite=1` to explicitly replace changed existing controllers and views after confirmation, but existing search models remain protected even with this flag. Identical files are reported as unchanged and are not rewritten. Without overwrite, changed existing CRUD files are reported as skipped. Preview with `--dryRun=1` and review or commit local customizations before overwriting; manual changes in selected CRUD files will be replaced. The overwrite option does not apply to model commands or change protection of extended models and query classes. Do not edit generated base models by hand; update the generator or schema instead.
 
-A clean generation produces three model/query files per table and eight CRUD files per model. Actual counts depend on existing files.
+A clean model generation produces four files per table (base, extended, query and search); a subsequent CRUD generation produces the controller and six standard views if missing, with search preserved. CRUD preview still renders all eight candidate files. Actual counts depend on existing files and approved groups.
 
 ## Model conventions
 
@@ -142,7 +154,7 @@ A clean generation produces three model/query files per table and eight CRUD fil
 - Table names use Yii prefix placeholders.
 - Native Gii schema rules and foreign-key relations are reused; relations target canonical models.
 - UUID and audit behaviors are inherited, not generated repeatedly.
-- Internal audit, UUID and soft-delete fields are excluded from user input rules.
+- Internal audit, UUID, soft-delete and verlock fields are excluded from user input rules. The schema must already contain verlock; its PHPDoc metadata and label are generated, and optimistic locking is inherited from BaseActiveRecord.
 - Unique validation includes soft-deleted records to match database uniqueness constraints.
 - Custom business validation belongs in extended models, not generated base models.
 
@@ -154,7 +166,7 @@ A clean generation produces three model/query files per table and eight CRUD fil
 - Models in the configured master group show creation and update audit timestamps and usernames only in the detail view. Audit columns remain excluded from the grid, forms and search filters. Other groups retain the default display columns.
 - Reference options are prepared in controllers, not queried in views.
 - Foreign keys display reference labels; configured coded attributes use shared helpers.
-- Search models filter domain fields, eager-load configured relations and exclude deleted records by default through BaseQuery.
+- Search models filter domain fields, eager-load configured relations and exclude deleted records by default through BaseQuery. Generated sort attributes explicitly include primary keys and domain fields, not verlock or other internal columns.
 - Action buttons follow RBAC permissions. Server-side authorization is still mandatory.
 
 RBAC permissions must be created separately using the project RBAC migration stream. Generating CRUD does not grant access or register navigation.
@@ -178,6 +190,6 @@ The demographic console templates are the source of shared MVC conventions. Chan
 5. Preview CRUD before creating missing files.
 6. Review PHP syntax, permissions, form validation, reference queries, and INSERT/UPDATE/delete behavior before using generated CRUD.
 
-Current limitations: reference dropdowns load all active choices; large reference datasets may require paginated or asynchronous lookups, and dependent dropdowns require additional implementation. Server-side domain validation, related-record access policies, sensitive grid fields, restore UI and RBAC migrations remain separate tasks. A successful preview does not prove generated PHP or database operations work at runtime.
+Current limitations: reference dropdowns load all active choices; large reference datasets may require paginated or asynchronous lookups, and dependent dropdowns require additional implementation. Server-side domain validation, related-record access policies, sensitive grid fields, restore UI and RBAC migrations remain separate tasks. A successful preview does not prove generated PHP or database operations work at runtime. VL.3 first tranche adds generator ownership and internal-field protections; Generated CRUD templates now carry hidden update versions and POST delete versions, validate expected versions and map stale conflicts to HTTP 409 (malformed/missing versions to 400). Runtime template and domain integration verification remains pending; existing MVC is not changed. Do not regenerate existing controllers/views for the verlock revision.
 
 The backend development Gii model registration points to the same model generator; the starter-kit CRUD generator remains separate. Console generation is the preferred project workflow.

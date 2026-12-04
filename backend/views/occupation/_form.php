@@ -16,6 +16,9 @@ use yii\bootstrap4\ActiveForm;
         <div class="card">
             <div class="card-body">
                 <?php echo $form->errorSummary($model); ?>
+                <?php if (!$model->isNewRecord): ?>
+                    <?php echo Html::activeHiddenInput($model, 'verlock'); ?>
+                <?php endif; ?>
 
                 <?php echo $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'description')->textarea(['rows' => 6]) ?>

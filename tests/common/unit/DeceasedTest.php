@@ -47,6 +47,12 @@ class DeceasedTest extends Unit
 
             $deleted = $duplicate->findDeletedRecord();
             $this->assertNotNull($deleted);
+            // Life status returned to its initial value, but the version advanced twice.
+            $before = Resident::findOne($resident->id)->getAttributes();
+            $this->assertSame((int) $resident->verlock + 2, (int) $before['verlock']);
+            $this->assertFalse($resident->softDelete());
+            $this->assertSame($before, Resident::findOne($resident->id)->getAttributes());
+            $this->assertTrue($resident->refresh());
             $this->assertTrue($resident->softDelete());
             $this->assertFalse($deleted->restore());
             $this->assertTrue($resident->restore());

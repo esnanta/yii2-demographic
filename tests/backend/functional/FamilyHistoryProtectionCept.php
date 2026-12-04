@@ -98,7 +98,8 @@ try {
         Assert::assertContains(Yii::t('common', $message), $errors);
     };
 
-    $rejectMember = static function (string $url, array $data) use ($I, $snapshot, $original, $assertResponseError): void {
+    $rejectMember = static function (string $url, array $data) use ($I, $snapshot, $original, $assertResponseError, $historyUrl, $historical, $current): void {
+        $data['verlock'] = $url === $historyUrl ? $historical->verlock : $current->verlock;
         $I->sendAjaxPostRequest($url, ['FamilyMember' => $data]);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($original, $snapshot(), 'Rejected membership update changed persisted data.');
@@ -133,6 +134,7 @@ try {
     $I->dontSeeElement('.family-form [name="Family[head_id]"]');
     foreach ([$replacement->id, ''] as $headId) {
         $I->sendAjaxPostRequest($familyUrl, ['Family' => [
+            'verlock' => $source->verlock,
             'head_id' => $headId,
             'notes' => 'Forged family notes',
         ]]);
@@ -150,6 +152,7 @@ try {
         $before = $membership->getAttributes();
         $notes = 'Updated notes for membership ' . $membership->id;
         $I->sendAjaxPostRequest($url, ['FamilyMember' => [
+            'verlock' => $membership->verlock,
             'notes' => $notes,
             'is_deleted' => 1,
             'created_by' => 999999,
@@ -159,7 +162,8 @@ try {
         Assert::assertSame($notes, $membership->notes);
         Assert::assertSame((int) $identity->id, (int) $membership->updated_by);
         $after = $membership->getAttributes();
-        foreach (['notes', 'updated_at', 'updated_by'] as $attribute) {
+        Assert::assertSame((int) $before['verlock'] + 1, (int) $after['verlock']);
+        foreach (['notes', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
             unset($before[$attribute], $after[$attribute]);
         }
         Assert::assertSame($before, $after);
@@ -167,7 +171,7 @@ try {
 
     $I->comment('Ordinary family notes remain editable without changing head or membership history.');
     $before = $snapshot();
-    $I->sendAjaxPostRequest($familyUrl, ['Family' => ['notes' => 'Updated family notes']]);
+    $I->sendAjaxPostRequest($familyUrl, ['Family' => ['verlock' => $source->verlock, 'notes' => 'Updated family notes']]);
     Assert::assertTrue($source->refresh());
     Assert::assertSame('Updated family notes', $source->notes);
     Assert::assertSame((int) $head->id, (int) $source->head_id);
@@ -179,7 +183,8 @@ try {
     foreach ($before[0] as $index => $row) {
         $updated = $after[0][$index];
         if ((int) $row['id'] === (int) $source->id) {
-            foreach (['notes', 'updated_at', 'updated_by'] as $attribute) {
+            Assert::assertSame((int) $row['verlock'] + 1, (int) $updated['verlock']);
+            foreach (['notes', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
                 unset($row[$attribute], $updated[$attribute]);
             }
         }

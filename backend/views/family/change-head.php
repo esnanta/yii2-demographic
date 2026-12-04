@@ -21,6 +21,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <p><?= Html::encode(Yii::t('common', 'Current family head')) ?>: <strong><?= Html::encode($currentHead ?? Yii::t('common', 'Unknown')) ?></strong></p>
             <p><?= Html::encode(Yii::t('common', 'The change takes effect today. A living former head remains a member with an unspecified relationship. Earlier memberships of deceased heads are closed; same-day changes correct the existing role.')) ?></p>
             <?= $form->errorSummary($formModel) ?>
+            <?= Html::hiddenInput($formModel->formName() . '[verlock]', $model->verlock) ?>
             <?= Html::activeHiddenInput($formModel, 'expected_head_id') ?>
             <?= $form->field($formModel, 'head_id')->label(Yii::t('common', 'New family head'))->widget(ReferenceSelect::class, [
                 'data' => $options,

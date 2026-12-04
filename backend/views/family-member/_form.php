@@ -16,6 +16,9 @@ use yii\bootstrap4\ActiveForm;
         <div class="card">
             <div class="card-body">
                 <?php echo $form->errorSummary($model); ?>
+                <?php if (!$model->isNewRecord): ?>
+                    <?php echo Html::activeHiddenInput($model, 'verlock'); ?>
+                <?php endif; ?>
 
                 <?php if ($model->isNewRecord): ?>
                     <?php echo $form->field($model, 'family_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['family_id'], 'route' => ['/family/reference-search']]) ?>

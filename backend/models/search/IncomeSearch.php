@@ -47,7 +47,10 @@ class IncomeSearch extends Income
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['min_amount' => SORT_ASC, 'id' => SORT_ASC]],
+            'sort' => [
+                'attributes' => ['id', 'title', 'description', 'min_amount', 'max_amount'],
+                'defaultOrder' => ['min_amount' => SORT_ASC, 'id' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params);

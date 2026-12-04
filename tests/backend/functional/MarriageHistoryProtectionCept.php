@@ -41,7 +41,7 @@ try {
     ];
     $reject = static function (array $data) use ($I, $url, $snapshot): void {
         $before = $snapshot();
-        $I->sendAjaxPostRequest($url, ['Marriage' => $data]);
+        $I->sendAjaxPostRequest($url, ['Marriage' => $data + ['verlock' => $before[0]['verlock']]]);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($before, $snapshot());
         $page = new Crawler($I->grabPageSource());
@@ -56,6 +56,7 @@ try {
     $reject(['divorce_date' => '2021-01-01']);
 
     $I->sendAjaxPostRequest($url, ['Marriage' => [
+        'verlock' => $marriage->verlock,
         'bride_id' => $replacement->id, 'bride_name' => 'Recorded replacement',
         'marriage_date' => '2020-03-01',
     ]]);
@@ -79,7 +80,7 @@ try {
         $reject([$attribute => $value, 'notes' => 'Mixed forged notes']);
     }
     $reject(['groom_id' => ['invalid']]);
-    $I->sendAjaxPostRequest($url, ['Marriage' => ['reception_date' => '2020-04-01', 'reception_place' => 'Venue']]);
+    $I->sendAjaxPostRequest($url, ['Marriage' => ['verlock' => $marriage->verlock, 'reception_date' => '2020-04-01', 'reception_place' => 'Venue']]);
     $I->seeResponseCodeIs(302);
     Assert::assertTrue($marriage->refresh());
     Assert::assertSame('2020-04-01', $marriage->reception_date);
@@ -96,13 +97,14 @@ try {
     $reject(['reception_date' => '2020-04-02']);
 
     $before = $snapshot();
-    $I->sendAjaxPostRequest($url, ['Marriage' => ['notes' => 'Legitimate annotation',
+    $I->sendAjaxPostRequest($url, ['Marriage' => ['verlock' => $marriage->verlock, 'notes' => 'Legitimate annotation',
         'is_deleted' => 1, 'created_by' => 999999, 'updated_by' => 999999]]);
     $I->seeResponseCodeIs(302);
     $after = $snapshot();
     Assert::assertSame('Legitimate annotation', $after[0]['notes']);
     Assert::assertSame((int) $identity->id, (int) $after[0]['updated_by']);
-    foreach (['notes', 'updated_at', 'updated_by'] as $attribute) {
+    Assert::assertSame((int) $before[0]['verlock'] + 1, (int) $after[0]['verlock']);
+    foreach (['notes', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
         unset($before[0][$attribute], $after[0][$attribute]);
     }
     Assert::assertSame($before, $after);

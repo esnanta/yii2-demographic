@@ -12,7 +12,7 @@ class Generator extends NativeGenerator
 {
     public const INTERNAL = [
         'id', 'uuid', 'created_at', 'created_by', 'updated_at', 'updated_by',
-        'is_deleted', 'deleted_at', 'deleted_by',
+        'is_deleted', 'deleted_at', 'deleted_by', 'verlock',
     ];
 
     public bool $showAuditFields = false;

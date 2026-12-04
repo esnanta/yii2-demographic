@@ -102,6 +102,79 @@ class ResidentStatusSynchronizerTest extends Unit
         }
     }
 
+    public function testStaleDeathUpdatePreservesOuterTransaction(): void
+    {
+        $transaction = Resident::getDb()->beginTransaction();
+        try {
+            $resident = $this->resident('Nested transaction death record');
+            $death = new Deceased(['resident_id' => $resident->id, 'death_date' => '2022-01-01']);
+            $this->assertTrue($death->save());
+            $stale = Deceased::findOne($death->id);
+            $this->assertNotNull($stale);
+            $death->notes = 'Concurrent annotation';
+            $this->assertTrue($death->save());
+            $before = Deceased::findOne($death->id)->getAttributes();
+            $residentBefore = Resident::findOne($resident->id)->getAttributes();
+            $stale->notes = 'Stale annotation';
+            $state = $stale->captureAttributeState();
+            $old = $stale->getOldAttributes();
+            $level = $transaction->getLevel();
+            try {
+                $stale->save(false);
+                $this->fail('Expected a stale death update to fail.');
+            } catch (\yii\db\StaleObjectException $exception) {
+                $this->assertTrue($transaction->getIsActive());
+                $this->assertSame($level, $transaction->getLevel());
+            }
+            $this->assertSame($state, $stale->captureAttributeState());
+            $this->assertSame($old, $stale->getOldAttributes());
+            $this->assertSame($before, Deceased::findOne($death->id)->getAttributes());
+            $this->assertSame($residentBefore, Resident::findOne($resident->id)->getAttributes());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
+    public function testDerivedStatusUsesNativeVersionAndAudit(): void
+    {
+        $transaction = Resident::getDb()->beginTransaction();
+        try {
+            $a = $this->resident('Version A');
+            $b = $this->resident('Version B');
+            $stale = Resident::findOne($a->id);
+            $this->assertSame(0, (int) $stale->verlock);
+            $marriage = new Marriage([
+                'groom_id' => $a->id, 'bride_id' => $b->id,
+                'groom_name' => 'Version A', 'bride_name' => 'Version B',
+                'marriage_date' => '2020-01-01',
+            ]);
+            $this->assertTrue($marriage->save());
+            foreach ([$a, $b] as $resident) {
+                $current = Resident::findOne($resident->id);
+                $this->assertSame(1, (int) $current->verlock);
+                $this->assertNotNull($current->updated_at);
+                $this->assertSame(\common\behaviors\AuditBehavior::currentActorId(),
+                    $current->updated_by === null ? null : (int) $current->updated_by);
+                $before = $current->getAttributes();
+                $this->assertTrue(\common\components\ResidentStatusSynchronizer::refresh((int) $resident->id));
+                $this->assertSame($before, Resident::findOne($resident->id)->getAttributes());
+            }
+            $stale->resident_name = 'Stale edit';
+            try {
+                $stale->save(false);
+                $this->fail('Expected a stale resident update to fail.');
+            } catch (\yii\db\StaleObjectException $e) {
+                $this->assertSame('Version A', Resident::findOne($a->id)->resident_name);
+            }
+            $this->assertTrue($marriage->divorce('2021-01-01'));
+            foreach ([$a, $b] as $resident) {
+                $this->assertSame(2, (int) Resident::findOne($resident->id)->verlock);
+            }
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     private function resident(string $name): Resident
     {
         $resident = new Resident(['resident_name' => $name]);

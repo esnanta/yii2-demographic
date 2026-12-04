@@ -7,6 +7,8 @@ use common\models\Family;
 use backend\models\search\FamilySearch;
 use common\base\BaseController;
 use yii\db\Exception;
+use yii\db\StaleObjectException;
+use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -132,12 +134,20 @@ class FamilyController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('family.update', $model);
 
-        if (
-            Yii::$app->request->isPost &&
-            $model->loadSafely(Yii::$app->request->post()) &&
-            $this->saveFamily($model)
-        ) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post($model->formName());
+            $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            try {
+                if ($model->loadSafely(Yii::$app->request->post()) && $this->saveFamily($model)) {
+                    if ((int) $model->verlock === $version
+                        && (string) Family::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
+                        throw new StaleObjectException();
+                    }
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+            } catch (StaleObjectException $exception) {
+                throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+            }
         }
 
         $options = $this->referenceOptions($model, true);
@@ -156,6 +166,11 @@ class FamilyController extends BaseController
         $this->checkAccess('familyMember.update');
         $this->checkAccess('resident.index');
 
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post('DynamicModel');
+            $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+        }
+
         $form = new \yii\base\DynamicModel(['head_id' => $model->head_id, 'expected_head_id' => (int) $model->head_id]);
         $form->addRule('expected_head_id', 'required');
         $form->addRule('expected_head_id', 'integer', ['min' => 0]);
@@ -173,7 +188,13 @@ class FamilyController extends BaseController
                     Yii::$app->session->setFlash('success', Yii::t('common', 'Family head changed.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
+                // Domain workflows return false on stale locked sources; preserve HTTP conflict semantics.
+                if ((string) Family::find()->byId($id)->select('verlock')->scalar() !== (string) $model->verlock) {
+                    throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+                }
                 $form->addError('head_id', $model->getFirstError('head_id') ?? Yii::t('common', 'Unable to change the head membership.'));
+            } catch (StaleObjectException $exception) {
+                throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
             } catch (Exception $exception) {
                 if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
                     throw $exception;
@@ -202,7 +223,13 @@ class FamilyController extends BaseController
     {
         $model = $this->findModel($id);
         $this->checkAccess('family.delete', $model);
-        if (!$model->deleteSafely()) {
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $deleted = $model->deleteSafely();
+        } catch (StaleObjectException $exception) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$deleted) {
             $errors = $model->getFirstErrors();
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }

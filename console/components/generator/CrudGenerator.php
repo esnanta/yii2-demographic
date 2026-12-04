@@ -7,6 +7,7 @@ use InvalidArgumentException;
 use RuntimeException;
 use Yii;
 use yii\base\InvalidConfigException;
+use yii\gii\CodeFile;
 use yii\gii\Generator;
 use yii\helpers\Inflector;
 use yii\helpers\StringHelper;
@@ -20,7 +21,7 @@ readonly class CrudGenerator
     /**
      * @throws InvalidConfigException
      */
-    public function previewCrud(string $modelClass): array
+    public function previewCrud(string $modelClass, bool $searchOnly = false): array
     {
         $modelClass = ltrim($modelClass, '\\');
         if (!str_contains($modelClass, '\\')) {
@@ -46,6 +47,10 @@ readonly class CrudGenerator
         $generator = Yii::createObject($config);
         if (!$generator->validate()) {
             throw new RuntimeException(implode('; ', $generator->getFirstErrors()));
+        }
+        if ($searchOnly) {
+            $path = Yii::getAlias('@' . str_replace('\\', '/', $generator->searchModelClass) . '.php');
+            return [new CodeFile($path, $generator->render('search.php'))];
         }
         return $generator->generate();
     }

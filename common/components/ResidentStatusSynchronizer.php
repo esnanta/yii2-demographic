@@ -2,7 +2,6 @@
 
 namespace common\components;
 
-use common\behaviors\AuditBehavior;
 use common\base\BaseActiveRecord;
 use common\helpers\LifeStatusHelper;
 use common\helpers\MaritalStatusHelper;
@@ -18,7 +17,7 @@ use yii\db\ActiveQuery;
 final class ResidentStatusSynchronizer
 {
     /** The write callback receives the locked persisted source row (null for inserts). */
-    public static function mutate(BaseActiveRecord $record, callable $write): mixed
+    public static function mutate(BaseActiveRecord $record, callable $write, ?callable $onStale = null): mixed
     {
         $db = Resident::getDb();
         $attributes = $record->captureAttributeState();
@@ -30,6 +29,14 @@ final class ResidentStatusSynchronizer
                 || (bool) $before['is_deleted'] !== (bool) $record->getOldAttribute('is_deleted'))) {
                 $transaction->rollBack();
                 return false;
+            }
+            if ($before !== null && !$record->matchesLockVersion($before['verlock'])) {
+                // Preserve the caller's stale error contract. The callback may throw;
+                // invoke it before rollback so the catch block rolls back only once.
+                // Do not perform writes or manage transactions in this callback.
+                $result = $onStale === null ? false : $onStale();
+                $transaction->rollBack();
+                return $result;
             }
             $ids = self::partyIds($record, $before ?? [], $attributes);
             self::lockResidents($ids);
@@ -163,12 +170,13 @@ final class ResidentStatusSynchronizer
             if ((int) $resident['life_status'] === $life && $oldMarital === $marital) {
                 continue;
             }
-            if (Resident::updateAll([
-                'life_status' => $life,
-                'marital_status' => $marital,
-                'updated_at' => gmdate('Y-m-d H:i:s'),
-                'updated_by' => AuditBehavior::currentActorId(),
-            ], ['id' => $id]) !== 1) {
+            // Use the locked row, not a fresh non-locking read. Native instance
+            // persistence owns audit attributes and the optimistic version increment.
+            $model = new Resident();
+            Resident::populateRecord($model, $resident);
+            $model->life_status = $life;
+            $model->marital_status = $marital;
+            if ($model->update(false, ['life_status', 'marital_status', 'updated_at', 'updated_by']) !== 1) {
                 throw new \RuntimeException('Unable to synchronize resident status: ' . $id);
             }
         }

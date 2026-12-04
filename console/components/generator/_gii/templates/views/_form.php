@@ -32,6 +32,9 @@ use yii\bootstrap4\ActiveForm;
         <div class="card">
             <div class="card-body">
                 <?php echo "<?php echo " ?>$form->errorSummary($model); ?>
+                <?= '<?php if (!$model->isNewRecord): ?>' ?>
+                <?= '<?php echo Html::activeHiddenInput($model, \'verlock\'); ?>' ?>
+                <?= '<?php endif; ?>' ?>
 
                 <?php foreach ($generator->getColumnNames() as $attribute) {
                     if (in_array($attribute, $safeAttributes)) {

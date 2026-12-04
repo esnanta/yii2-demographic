@@ -25,6 +25,7 @@ class FamilyMembershipSynchronizerTest extends Unit
             $head = FamilyMember::find()->byFamily((int) $family->id)->current()->one();
             $this->assertSame((int) $a->id, (int) $head->resident_id);
             $this->assertSame(FamilyRelationshipHelper::HEAD, (int) $head->family_relationship);
+            $this->assertSame(0, (int) $head->verlock);
             $this->assertFalse($head->softDelete());
 
             $conflict = new Family(['head_id' => $a->id]);
@@ -48,7 +49,26 @@ class FamilyMembershipSynchronizerTest extends Unit
             $heads = array_values(array_filter($current, static fn ($row) => (int) $row->family_relationship === FamilyRelationshipHelper::HEAD));
             $this->assertCount(1, $heads);
             $this->assertSame((int) $b->id, (int) $heads[0]->resident_id);
-            $this->assertSame(date('Y-m-d'), FamilyMember::find()->byId($member->id)->one()->end_date);
+            $closed = FamilyMember::find()->byId($member->id)->one();
+            $this->assertSame(date('Y-m-d'), $closed->end_date);
+            $this->assertSame(1, (int) $closed->verlock);
+            $this->assertSame(0, (int) $heads[0]->verlock);
+            $former = FamilyMember::findOne($head->id);
+            $this->assertSame(1, (int) $former->verlock);
+            $this->assertNull($former->family_relationship);
+            $this->assertNotNull($former->updated_at);
+            $this->assertSame(\common\behaviors\AuditBehavior::currentActorId(),
+                $former->updated_by === null ? null : (int) $former->updated_by);
+            $head->notes = 'Stale annotation';
+            try {
+                $head->save(false);
+                $this->fail('Expected stale membership annotation to be rejected.');
+            } catch (\yii\db\StaleObjectException $exception) {
+                $this->assertSame($former->getAttributes(), FamilyMember::findOne($head->id)->getAttributes());
+            }
+            $before = FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all();
+            $this->assertTrue($family->save());
+            $this->assertSame($before, FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all());
 
             $death = new Deceased(['resident_id' => $b->id, 'death_date' => date('Y-m-d')]);
             $this->assertTrue($death->save());

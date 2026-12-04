@@ -45,7 +45,10 @@ class OccupationSearch extends Occupation
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['title' => SORT_ASC, 'id' => SORT_ASC]],
+            'sort' => [
+                'attributes' => ['id', 'title', 'description'],
+                'defaultOrder' => ['title' => SORT_ASC, 'id' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params);

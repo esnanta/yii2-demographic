@@ -57,12 +57,14 @@ try {
     $changeHeadUrl = Url::to(['/family/change-head', 'id' => $source->id]);
     $transferPost = ['FamilyMemberTransferForm' => [
         'family_id' => $destination->id,
+        'verlock' => $movingMember->verlock,
         'transfer_date' => $today,
         'family_relationship' => FamilyRelationshipHelper::OTHER,
     ]];
     $changeHeadPost = ['DynamicModel' => [
         'head_id' => $successor->id,
         'expected_head_id' => $formerHead->id,
+        'verlock' => $source->verlock,
     ]];
 
     $snapshot = static function () use ($source, $destination): array {

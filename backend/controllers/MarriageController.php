@@ -8,6 +8,8 @@ use backend\models\search\MarriageSearch;
 use backend\models\MarriageDivorceForm;
 use common\base\BaseController;
 use yii\db\Exception;
+use yii\db\StaleObjectException;
+use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -111,12 +113,24 @@ class MarriageController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('marriage.update', $model);
 
-        if (
-            Yii::$app->request->isPost &&
-            $model->loadSafely(Yii::$app->request->post()) &&
-            $this->saveMarriage($model)
-        ) {
-            return $this->redirect(['view', 'id' => $model->id]);
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post($model->formName());
+            $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            try {
+                if ($model->loadSafely(Yii::$app->request->post()) && $this->saveMarriage($model)) {
+                    if ((int) $model->verlock === $version
+                        && (string) Marriage::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
+                        throw new StaleObjectException();
+                    }
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+                // Marriage also reports stale locked sources through its existing boolean contract.
+                if ((string) Marriage::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
+                    throw new StaleObjectException();
+                }
+            } catch (StaleObjectException $exception) {
+                throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+            }
         }
 
         // Keep the validation messages, but render protected fields from the loaded history.
@@ -145,6 +159,11 @@ class MarriageController extends BaseController
         $this->checkAccess('marriage.update', $model);
         $this->checkAccess('marriage.view', $model);
 
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post('MarriageDivorceForm');
+            $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+        }
+
         if (!$model->canDivorce()) {
             throw new \yii\web\ConflictHttpException(Yii::t('common', 'Only a confirmed marriage without a recorded divorce can be divorced.'));
         }
@@ -160,12 +179,17 @@ class MarriageController extends BaseController
                         Yii::$app->session->setFlash('success', Yii::t('common', 'Divorce successfully recorded.'));
                         return $this->redirect(['view', 'id' => $model->id]);
                     }
+                    if ((string) Marriage::find()->byId($id)->select('verlock')->scalar() !== (string) $model->verlock) {
+                        throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+                    }
                     foreach ($model->getFirstErrors() as $message) {
                         $form->addError('divorce_date', $message);
                     }
                     if (!$form->hasErrors()) {
                         $form->addError('divorce_date', Yii::t('common', 'Unable to record the divorce. Reload and try again.'));
                     }
+                } catch (StaleObjectException $exception) {
+                    throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
                 } catch (Exception $exception) {
                     if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
                         throw $exception;
@@ -194,7 +218,13 @@ class MarriageController extends BaseController
     {
         $model = $this->findModel($id);
         $this->checkAccess('marriage.delete', $model);
-        if (!$model->deleteSafely()) {
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $deleted = $model->deleteSafely();
+        } catch (StaleObjectException $exception) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$deleted) {
             $errors = $model->getFirstErrors();
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }

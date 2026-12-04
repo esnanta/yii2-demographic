@@ -5,6 +5,7 @@ namespace console\components\generator\_gii\model;
 use common\base\BaseActiveRecord;
 use common\base\BaseQuery;
 use Yii;
+use yii\db\ActiveRecord;
 use yii\gii\CodeFile;
 use yii\helpers\Inflector;
 use yii\gii\generators\model\Generator as NativeGenerator;
@@ -22,7 +23,7 @@ class Generator extends NativeGenerator
 
     private const INTERNAL = [
         'id', 'uuid', 'created_at', 'created_by', 'updated_at', 'updated_by',
-        'is_deleted', 'deleted_at', 'deleted_by',
+        'is_deleted', 'deleted_at', 'deleted_by', 'verlock',
     ];
 
     public $ns = 'common\models';
@@ -136,6 +137,19 @@ class Generator extends NativeGenerator
         return $rules;
     }
 
+    protected function generateRelations()
+    {
+        // Native Gii inspects the entire schema, including non-demographic tables.
+        // Its temporary model must not attach demographic persistence behaviors.
+        $baseClass = $this->baseClass;
+        $this->baseClass = ActiveRecord::class;
+        try {
+            return parent::generateRelations();
+        } finally {
+            $this->baseClass = $baseClass;
+        }
+    }
+
     public function generate()
     {
         $files = [];
@@ -145,6 +159,9 @@ class Generator extends NativeGenerator
             $className = $this->generateClassName($tableName);
             $queryClassName = $this->generateQueryClassName($className);
             $schema = $db->getTableSchema($tableName);
+            if (!isset($schema->columns['verlock'])) {
+                throw new \RuntimeException('Missing verlock column on ' . $tableName . '. Apply the project schema first.');
+            }
             $params = [
                 'tableName' => $tableName,
                 'className' => $className,

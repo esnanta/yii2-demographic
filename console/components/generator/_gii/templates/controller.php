@@ -76,6 +76,8 @@ use yii\data\ActiveDataProvider;
 <?php endif; ?>
 use <?php echo $baseControllerClass ?>;
 use yii\db\Exception;
+use yii\db\StaleObjectException;
+use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
@@ -190,12 +192,25 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.update', $model);
 
-        if (
-            Yii::$app->request->isPost &&
-            $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
-        ) {
-            return $this->redirect(['view', <?php echo $urlParams ?>]);
+        if (Yii::$app->request->isPost) {
+            $input = Yii::$app->request->post($model->formName());
+            $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            try {
+                if ($model->loadSafely(Yii::$app->request->post()) && $model->saveSafely()) {
+                    // Native Yii may skip SQL for clean instances. Check the persisted version in that case.
+                    if ((int) $model->verlock === $version &&
+                        (string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
+                        throw new StaleObjectException();
+                    }
+                    return $this->redirect(['view', <?php echo $urlParams ?>]);
+                }
+                // A domain save may report a stale locked source by returning false.
+                if ((string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
+                    throw new StaleObjectException();
+                }
+            } catch (StaleObjectException $e) {
+                throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+            }
         }
 
         <?= $optionsCode . "\n" ?>
@@ -217,7 +232,13 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
     {
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.delete', $model);
-        if (!$model->deleteSafely()) {
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $deleted = $model->deleteSafely();
+        } catch (StaleObjectException $e) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$deleted) {
             $errors = $model->getFirstErrors();
             throw new \yii\web\ConflictHttpException(
                 $errors === []

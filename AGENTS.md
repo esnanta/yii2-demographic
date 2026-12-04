@@ -119,9 +119,11 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 
 - All demographic domain tables, including project reference and junction tables, must have a non-null integer `verlock` column with database default 0. Apply this only to project domain tables; do not modify starter-kit, RBAC, migration-history or infrastructure tables.
 - Use native Yii2 optimistic locking in the shared demographic model contract; do not add Mootensai dependencies. Treat the submitted version as an expected version, not a user-editable business attribute. Reject missing or malformed versions for versioned HTTP mutations and preserve the original expected version until final persistence. Do not silently replace it with a newly loaded version or automatically retry a stale submission.
+- Treat verlock and audit metadata as persistence responsibilities, not business logic. Prefer native instance persistence and existing model extension points; direct writes are permitted when necessary, with explicit atomic version predicate/increment and audit handling. Do not globally override updateAll or introduce duplicate locking behavior. Keep tested persistence implementations intact unless a demonstrated need justifies refactoring.
 - Preserve transaction boundaries, locked-state domain validation, history protection, audit and status synchronization. Audit all project write paths, including soft delete/restore, conditional/bulk updates and derived state writes, so successful changes invalidate earlier versions and failed transactions restore both database and object state.
 - Keep `verlock` out of normal editable fields, search filters and business displays; render it explicitly as a hidden expected-version field where required. Preserve RBAC, CSRF and input validation. Handle stale conflicts without exposing internal exceptions.
 - Update the console project `_gii` generator before previewing regeneration. Regenerate only schema base models after owner review; never overwrite existing extended models, query classes, controllers, views or search models for this revision. Adapt existing files in place, preserving custom behavior. Starter-kit Gii remains unchanged.
+- Generated base models are schema-owned; extended models, query classes, search models, controllers and views are application-owned. Console model commands may regenerate base models after a dedicated confirmation and create missing extended, query and search files under separate confirmations. Never overwrite existing extended/query/search models, including search files during explicit CRUD overwrite. Dry runs never write; noninteractive writes are rejected. Review each generated diff before committing.
 - Follow [the verlock revision checklist](todo/verlock.md) for project-specific scope and progress. Planned behavior is not implemented until verified.
 
 ## Testing and verification
@@ -140,9 +142,9 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
   php console/yii help project-rbac-migrate
   ```
 
-- Run broader checks when the scope of the change warrants them.
+- Use targeted lint and relevant tests for narrow changes. Run full regression at stage closeout or when shared behavior or broad changes warrant it; do not require all suites for each small module change.
 - If verification cannot be completed, state the limitation clearly.
-- Present related verification commands together in one copyable shell code block, separated by blank lines, in execution order: PHP lint, targeted test, full affected suite, and relevant regression suite. Keep the explicit PHP CLI buffering option for functional tests.
+- Always present `git pull --ff-only origin dev` in its own shell code block, separate from verification, migration and testing commands. Present related verification commands together in one copyable shell code block in execution order: PHP lint, migration when applicable, targeted test, full affected suite, and relevant regression suite. Keep lint commands compact, one command per line without blank lines between lint commands; combine with related execution commands when practical. Keep destructive operations separately gated by confirmed database targets. Keep the explicit PHP CLI buffering option for functional tests.
 - Review the final diff for unintended changes before committing.
 
 ## Documentation

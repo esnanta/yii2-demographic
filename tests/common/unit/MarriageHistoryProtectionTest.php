@@ -71,7 +71,8 @@ class MarriageHistoryProtectionTest extends Unit
             $this->assertTrue($marriage->save());
             $after = $snapshot();
             $this->assertSame('Updated historical notes', $after[0]['notes']);
-            foreach (['notes', 'updated_at', 'updated_by'] as $attribute) {
+            $this->assertSame((int) $before[0]['verlock'] + 1, (int) $after[0]['verlock']);
+            foreach (['notes', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
                 unset($before[0][$attribute], $after[0][$attribute]);
             }
             $this->assertSame($before, $after);

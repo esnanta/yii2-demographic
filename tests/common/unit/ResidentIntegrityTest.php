@@ -16,6 +16,8 @@ class ResidentIntegrityTest extends Unit
             $this->assertTrue($resident->save());
             $death = new Deceased(['resident_id' => $resident->id, 'death_date' => '2020-01-01']);
             $this->assertTrue($death->save());
+            // Test the domain guards against the current resident version.
+            $this->assertTrue($resident->refresh());
             $this->assertFalse($resident->softDelete());
             $this->assertTrue($resident->hasErrors('resident_name'));
             $resident->birth_date = '2021-01-01';
@@ -25,6 +27,10 @@ class ResidentIntegrityTest extends Unit
             $resident->birth_date = '1949-01-01';
             $this->assertTrue($resident->save());
             $this->assertTrue($death->softDelete());
+            $before = Resident::findOne($resident->id)->getAttributes();
+            $this->assertFalse($resident->softDelete());
+            $this->assertSame($before, Resident::findOne($resident->id)->getAttributes());
+            $this->assertTrue($resident->refresh());
             $this->assertTrue($resident->softDelete());
         } finally {
             $transaction->rollBack();

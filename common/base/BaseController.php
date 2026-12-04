@@ -4,6 +4,8 @@ namespace common\base;
 
 use Yii;
 use yii\web\Controller;
+use yii\web\BadRequestHttpException;
+use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 
 class BaseController extends Controller
@@ -24,6 +26,18 @@ class BaseController extends Controller
         }
 
         return parent::beforeAction($action);
+    }
+
+    /** Validate an explicitly submitted version without rebasing the loaded model. */
+    protected function requireExpectedVersion(BaseActiveRecord $model, mixed $value): int
+    {
+        if (!BaseActiveRecord::isValidLockVersion($value)) {
+            throw new BadRequestHttpException(Yii::t('common', 'Invalid record version. Reload the page.'));
+        }
+        if (!$model->matchesLockVersion($value)) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        return (int) $value;
     }
 
     protected function checkAccess(string $permission, $model = null): void

@@ -82,7 +82,7 @@ class Deceased extends BaseDeceased
         }
         // Discard unsaved edits after restoration of the persisted record.
         $this->setAttributes($record->getAttributes(), false);
-        foreach (['is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by'] as $attribute) {
+        foreach (['is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
             $this->setAttribute($attribute, $this->getOldAttribute($attribute));
         }
         $this->setOldAttributes($this->getAttributes());
@@ -96,7 +96,8 @@ class Deceased extends BaseDeceased
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames),
+            static fn () => throw new \yii\db\StaleObjectException('The object being updated is outdated.'));
     }
 
     public function softDelete(): bool

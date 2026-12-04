@@ -46,7 +46,10 @@ class ResidentDisabilitySearch extends ResidentDisability
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['resident_id' => SORT_ASC, 'disability_id' => SORT_ASC, 'id' => SORT_ASC]],
+            'sort' => [
+                'attributes' => ['id', 'resident_id', 'disability_id', 'notes'],
+                'defaultOrder' => ['resident_id' => SORT_ASC, 'disability_id' => SORT_ASC, 'id' => SORT_ASC],
+            ],
         ]);
 
         $this->load($params);

@@ -13,6 +13,7 @@ use yii\console\Controller;
 use yii\console\ExitCode;
 use yii\gii\CodeFile;
 use yii\helpers\FileHelper;
+use yii\helpers\StringHelper;
 
 class GeneratorController extends Controller
 {
@@ -35,6 +36,9 @@ class GeneratorController extends Controller
         $options = parent::options($actionID);
         if (str_starts_with($actionID, 'model')) {
             return array_merge($options, ['dryRun', 'tables']);
+        }
+        if (str_starts_with($actionID, 'search')) {
+            return array_merge($options, ['dryRun', 'tables', 'modelClass']);
         }
         if (str_starts_with($actionID, 'crud')) {
             return array_merge($options, ['dryRun', 'overwrite', 'modelClass', 'modelClasses']);
@@ -67,13 +71,45 @@ class GeneratorController extends Controller
         return $this->generateModels($name, $this->tables);
     }
 
+    public function actionSearch(): int
+    {
+        return $this->execute(function () {
+            if (trim($this->modelClass) === '') {
+                throw new InvalidArgumentException('--modelClass is required.');
+            }
+            $class = ltrim(trim($this->modelClass), '\\');
+            if (!str_contains($class, '\\')) {
+                $class = 'common\\models\\' . $class;
+            }
+            $allowed = array_map([$this->models(), 'modelClass'], $this->models()->listTables());
+            if (!in_array($class, $allowed, true)) {
+                throw new InvalidArgumentException('Model is not configured: ' . $class);
+            }
+            return $this->generateSearchModels([$class]);
+        });
+    }
+
+    public function actionSearchAll(): int
+    {
+        return $this->execute(fn () => $this->generateSearchModels(
+            array_map([$this->models(), 'modelClass'], $this->models()->listTables(null, $this->tables))
+        ));
+    }
+
+    public function actionSearchGroup(string $name): int
+    {
+        return $this->execute(fn () => $this->generateSearchModels(
+            array_map([$this->models(), 'modelClass'], $this->models()->listTables($name, $this->tables))
+        ));
+    }
+
     public function actionCrud(): int
     {
         return $this->execute(function () {
             if (trim($this->modelClass) === '') {
                 throw new InvalidArgumentException('--modelClass is required.');
             }
-            return $this->writePreview(new CrudGenerator($this->settings)->previewCrud($this->modelClass));
+            return $this->writePreview(new CrudGenerator($this->settings)->previewCrud($this->modelClass), $this->overwrite);
         });
     }
 
@@ -96,12 +132,76 @@ class GeneratorController extends Controller
     {
         return $this->execute(function () use ($group, $selection) {
             $generator = $this->models();
-            $files = [];
-            foreach ($generator->listTables($group, $selection) as $table) {
-                array_push($files, ...$generator->previewTable($table));
+            $tables = $generator->listTables($group, $selection);
+            $classes = array_map([$generator, 'modelClass'], $tables);
+            $root = str_replace('\\', '/', Yii::getAlias('@common/models'));
+            $groups = [
+                'Base models' => [],
+                'Extended models' => [],
+                'Query models' => [],
+            ];
+            foreach ($tables as $table) {
+                foreach ($generator->previewTable($table) as $file) {
+                    $directory = str_replace('\\', '/', dirname($file->path));
+                    $category = match ($directory) {
+                        $root . '/base' => 'Base models',
+                        $root => 'Extended models',
+                        $root . '/query' => 'Query models',
+                        default => throw new RuntimeException('Unexpected model path: ' . $file->path),
+                    };
+                    $groups[$category][] = $file;
+                }
             }
-            return $this->writePreview($files, true);
+
+            foreach ($groups as $category => $files) {
+                $this->stdout(PHP_EOL . '=== ' . strtoupper($category) . ' ===' . PHP_EOL);
+                if ($category !== 'Base models') {
+                    foreach ($classes as $class) {
+                        $name = StringHelper::basename($class);
+                        $path = $category === 'Extended models'
+                            ? $root . '/' . $name . '.php'
+                            : $root . '/query/' . $name . 'Query.php';
+                        if (file_exists($path) || is_link($path)) {
+                            $this->stdout('[preserved] ' . $path . PHP_EOL);
+                        }
+                    }
+                }
+                $result = $this->writePreview($files, $category === 'Base models', 'Generate ' . strtolower($category) . '?');
+                if ($result !== ExitCode::OK) {
+                    return $result;
+                }
+            }
+
+            return $this->generateSearchModels($classes);
         });
+    }
+
+    /** Search scaffolding is application-owned: existing files are never replaced here. */
+    private function generateSearchModels(array $classes): int
+    {
+        $this->stdout(PHP_EOL . '=== SEARCH MODELS ===' . PHP_EOL);
+        $generator = new CrudGenerator($this->settings);
+        $files = [];
+        $blocked = false;
+        foreach ($classes as $class) {
+            $name = StringHelper::basename($class);
+            $path = Yii::getAlias('@backend/models/search/' . $name . 'Search.php');
+            if (file_exists($path) || is_link($path)) {
+                $this->stdout('[preserved] ' . $path . PHP_EOL);
+                continue;
+            }
+            $root = Yii::getAlias('@common/models');
+            if (!is_file($root . '/' . $name . '.php')
+                || !is_file($root . '/base/' . $name . '.php')
+                || !is_file($root . '/query/' . $name . 'Query.php')) {
+                $this->stdout('[blocked: generate base, extended and query first] ' . $path . PHP_EOL);
+                $blocked = true;
+                continue;
+            }
+            array_push($files, ...$generator->previewCrud($class, true));
+        }
+        $result = $this->writePreview($files, false, 'Create missing search models?');
+        return $blocked && !$this->dryRun ? ExitCode::UNSPECIFIED_ERROR : $result;
     }
 
     private function generateCrudGroup(string $group): int
@@ -124,7 +224,7 @@ class GeneratorController extends Controller
                 }
                 array_push($files, ...$generator->previewCrud($class));
             }
-            return $this->writePreview($files);
+            return $this->writePreview($files, $this->overwrite);
         });
     }
 
@@ -144,20 +244,20 @@ class GeneratorController extends Controller
     /**
      * @throws Exception
      */
-    private function writePreview(array $files, bool $models = false): int
+    private function writePreview(array $files, bool $overwrite = false, string $confirmation = 'Continue with generation?'): int
     {
-        $basePath = Yii::getAlias('@common/models/base') . DIRECTORY_SEPARATOR;
+        $searchPath = str_replace('\\', '/', Yii::getAlias('@backend/models/search'));
         $changes = [];
         $counts = ['created' => 0, 'overwritten' => 0, 'skipped' => 0, 'unchanged' => 0];
         foreach ($files as $file) {
             $path = $file->path;
             $exists = file_exists($path) || is_link($path);
-            $overwrite = $models ? str_starts_with($path, $basePath) : $this->overwrite;
+            $canOverwrite = $overwrite && str_replace('\\', '/', dirname($path)) !== $searchPath;
             if ($exists && (is_link($path) || !is_file($path))) {
                 $status = 'skipped';
             } elseif ($exists && file_get_contents($path) === $file->content) {
                 $status = 'unchanged';
-            } elseif ($exists && !$overwrite) {
+            } elseif ($exists && !$canOverwrite) {
                 $status = 'skipped';
             } else {
                 $status = $exists ? 'overwritten' : 'created';
@@ -169,7 +269,13 @@ class GeneratorController extends Controller
         foreach ($counts as $status => $count) {
             $this->stdout(sprintf("%s: %d\n", ucfirst($status), $count));
         }
-        if ($this->dryRun || !$changes || !$this->confirm('Continue with generation?', false)) {
+        if ($this->dryRun || !$changes) {
+            return ExitCode::OK;
+        }
+        if (!$this->interactive) {
+            throw new RuntimeException('Generation requires interactive confirmation. Use --dryRun=1 to preview without writing.');
+        }
+        if (!$this->confirm($confirmation, false)) {
             return ExitCode::OK;
         }
 

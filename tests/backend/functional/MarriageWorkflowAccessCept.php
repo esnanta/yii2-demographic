@@ -57,7 +57,7 @@ try {
     $url = Url::to(['/marriage/divorce', 'id' => $marriage->id]);
     $viewUrl = Url::to(['/marriage/view', 'id' => $marriage->id]);
     $label = Yii::t('common', 'Record divorce');
-    $post = ['MarriageDivorceForm' => ['divorce_date' => '2021-01-01']];
+    $post = ['MarriageDivorceForm' => ['divorce_date' => '2021-01-01', 'verlock' => $marriage->verlock]];
 
     $I->comment('Guests cannot open or submit the divorce workflow.');
     $I->amOnPage($url);
@@ -180,14 +180,16 @@ try {
     $after = $snapshot();
     Assert::assertSame('2021-01-01', $after[0][$marriage->id]['divorce_date']);
     Assert::assertSame((int) $identity->id, (int) $after[0][$marriage->id]['updated_by']);
-    foreach (['divorce_date', 'updated_at', 'updated_by'] as $attribute) {
+    Assert::assertSame((int) $original[0][$marriage->id]['verlock'] + 1, (int) $after[0][$marriage->id]['verlock']);
+    foreach (['divorce_date', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
         unset($original[0][$marriage->id][$attribute], $after[0][$marriage->id][$attribute]);
     }
     Assert::assertSame($original[0], $after[0]);
     foreach ([$groom->id, $bride->id] as $id) {
         Assert::assertSame(MaritalStatusHelper::DIVORCED, (int) $after[1][$id]['marital_status']);
         Assert::assertSame((int) $identity->id, (int) $after[1][$id]['updated_by']);
-        foreach (['marital_status', 'updated_at', 'updated_by'] as $attribute) {
+        Assert::assertSame((int) $original[1][$id]['verlock'] + 1, (int) $after[1][$id]['verlock']);
+        foreach (['marital_status', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
             unset($original[1][$id][$attribute], $after[1][$id][$attribute]);
         }
     }
