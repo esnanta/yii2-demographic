@@ -1,6 +1,6 @@
 # TODO — Project Native Optimistic Locking (verlock)
 
-Status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract regression verified; VL.3 model/search generator source committed, local verification pending. End-to-end version integration remains pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
+Status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract regression verified; VL.3 model/search and CRUD template preview/regression verified; owner-side base regeneration and diff review pending. End-to-end version integration remains pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
 
 ## 0. Scope and safety
 
@@ -73,9 +73,9 @@ Owner reported corrected MarriageDivorceCept lint and targeted 1/53 pass, common
 ## 3. Console generator (template-first)
 
 - [x] Inspect console/components/generator/config and _gii model/CRUD generators and templates. Keep starter-kit web Gii and legacy Mootensai untouched.
-- [ ] Update generated schema metadata/rules for verlock; keep it internal and exclude it from ordinary editable attributes.
+- [x] Update generated schema metadata/rules for verlock; keep it internal and exclude it from ordinary editable attributes. Preview verified; actual regeneration remains below.
 - [ ] Update CRUD templates to carry expected version as hidden input for existing-record edits; handle missing/malformed/stale versions and conflict rendering without silently rebasing stale data.
-- [ ] Exclude verlock from ordinary grid/detail/search/filter fields and generated business input; preserve reference options, permissions, validation, translations and existing generation protections.
+- [x] Exclude verlock from ordinary grid/detail/search/filter fields and generated business input; preserve reference options, permissions, validation, translations and existing generation protections.
 - [ ] Update generator README and test generator output. Owner runs dry-run previews for all 16 schema base models and CRUD templates; review diffs. Do not run CRUD overwrite.
 - [ ] Owner regenerates only schema base models after schema and generator are ready. Review generated diffs; existing extended models/query classes must remain intact. Verify generation is repeatable and preserves custom files.
 
@@ -84,7 +84,8 @@ Owner reported corrected MarriageDivorceCept lint and targeted 1/53 pass, common
 - [x] Owner approved grouped model generation, search-only commands and protected application-owned files.
 - [x] Source commits 61c19753 and d0fda6f9: add verlock to both INTERNAL lists; require schema column; group base, extended, query and search with separate approvals; reuse CrudGenerator search.php for missing search files; add search/search-all/search-group; protect existing search files even on CRUD overwrite; reject noninteractive writes; explicitly restrict generated sort attributes. Existing application files untouched.
 - [x] Source commit 9b141a53 adds ConsoleGeneratorTest covering previews for 16 tables, verlock metadata/rules, identical search-only and full CRUD search rendering, and unchanged existing model/query/search file hashes.
-- [ ] Run lint, focused generator test, model-all/search-all/search-group/CRUD previews; confirm existing custom files unchanged. Verify missing-file creation and separate confirmations in an isolated disposable checkout (including refusal, noninteractive rejection and repeated generation).
+- [x] Run lint, focused generator test, model-all/search-all/search-group/CRUD previews; confirm existing custom files unchanged.
+- [ ] Verify missing-file creation and separate confirmations in an isolated disposable checkout (including refusal, noninteractive rejection and repeated generation).
 - [ ] Complete VL.3 CRUD optimistic locking templates (hidden expected version, update/delete conflict behavior); do not regenerate existing MVC. Review and approve base generation only after dry-run evidence.
 
 ### VL.3 native Gii introspection compatibility correction
@@ -98,8 +99,12 @@ Owner approved a generator-only correction: temporarily use native yii\db\Active
 Owner verified correction 17222d4: two lint checks pass, ConsoleGeneratorTest 1/353 passes, model-all previews 16 base overwrites and preserves 16 each extended/query/search files; search-all/group preserve 16/10/6; CRUD master 60 skipped / 20 unchanged and transaction 36 skipped / 12 unchanged, no creates or overwrites. No actual regeneration yet. Missing-file creation and interactive refusal tests remain pending.
 
 - [x] Source f351b9c: generated update forms carry nested hidden verlock; generated grid/detail delete links submit top-level verlock through Yii data-params. After RBAC check, generated controller validates submitted scalar integer via native NumberValidator, rejects missing/malformed with 400 and mismatched version with 409, catches native stale exception and checks persisted version when a successful no-op leaves version unchanged.
-- [ ] Verify generated source syntax and expected-version transport with ConsoleGeneratorTest and dry runs; run common/backend/frontend regression. Template checks are not live HTTP tests. Actual generated controller behavior, domain snapshot rebasing and synchronizer version advancement still require VL.4/VL.5 integration and tests. Existing application files unchanged.
+- [x] Verify generated source syntax and expected-version transport with ConsoleGeneratorTest and dry runs; run common/backend/frontend regression. Template checks are not live HTTP tests. Actual generated controller behavior, domain snapshot rebasing and synchronizer version advancement still require VL.4/VL.5 integration and tests. Existing application files unchanged.
 - [ ] Owner reviews and regenerates base models only after verification. Do not overwrite existing MVC.
+
+### VL.3.8 owner verification and regeneration gate
+
+Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after CRUD template changes; common unit 31/1625, backend functional 9/833, frontend functional 3/21 passed (43 tests / 2479 assertions, excluding duplicated targeted test). Model-all dry run lists exactly 16 base overwrites and preserves all 48 extended/query/search files; CRUD master 60 skipped / 20 unchanged, transaction 36 skipped / 12 unchanged. No actual writes reported. Proceed with owner-side interactive generator/model-all for base models only, review git diff and confirm repeat preview shows 16 unchanged, then lint and rerun suites. Do not regenerate existing CRUD or manually edit generated base files. Live HTTP and domain write integration, physical schema/seed audit, and isolated missing-file/confirmation checks remain open. Generated diff must be reviewed before commit.
 
 ## 4. Existing model and query adaptation
 
