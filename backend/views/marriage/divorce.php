@@ -26,6 +26,7 @@ $this->params['breadcrumbs'][] = $this->title;
             </dl>
             <p><?= Html::encode(Yii::t('common', 'Recording a divorce preserves the marriage history and updates resident marital status.')) ?></p>
             <?= $form->errorSummary($formModel) ?>
+            <?= Html::hiddenInput($formModel->formName() . '[verlock]', $model->verlock) ?>
             <?= $form->field($formModel, 'divorce_date')->input('date', ['min' => $model->marriage_date, 'max' => date('Y-m-d')]) ?>
         </div>
         <div class="card-footer">

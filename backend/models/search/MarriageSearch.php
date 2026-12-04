@@ -80,7 +80,14 @@ class MarriageSearch extends Marriage
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
             'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
-            'sort' => ['defaultOrder' => ['marriage_date' => SORT_DESC, 'id' => SORT_DESC]],
+            'sort' => [
+                'attributes' => [
+                    'id', 'groom_id', 'bride_id', 'groom_name', 'bride_name', 'proposal_date',
+                    'proposal_place', 'engagement_date', 'engagement_place', 'marriage_date',
+                    'reception_date', 'reception_place', 'divorce_date', 'notes',
+                ],
+                'defaultOrder' => ['marriage_date' => SORT_DESC, 'id' => SORT_DESC],
+            ],
         ]);
 
         $this->load($params);
