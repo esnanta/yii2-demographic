@@ -1,6 +1,6 @@
 # TODO — Project Native Optimistic Locking (verlock)
 
-Status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract committed; runtime and remaining integration pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
+Status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract regression verified; VL.3 model/search generator source committed, local verification pending. End-to-end version integration remains pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
 
 ## 0. Scope and safety
 
@@ -48,7 +48,7 @@ Owner supplied successful lint for all ten project schema/seed PHP files and rep
 - [ ] Define native optimisticLock() contract in common/base/BaseActiveRecord.php and integrate native yii\\behaviors\\OptimisticLockBehavior using framework configuration/extension points. No duplicate behavior, validator or lock service. Verify web/non-web and internal operations; reject missing/malformed expected versions rather than relying on default zero fallback.
 - [ ] Validate expected versions strictly (including zero, missing, null, arrays, negative, overflow); prevent arbitrary version assignment on create and generic mass assignment. Preserve submitted version separately when needed, never refresh it implicitly.
 - [ ] Ensure atomic version predicate and increment on successful state changes; define no-op behavior and stale no-op rejection explicitly. Map stale exceptions to existing domain error/HTTP conflict conventions without automatic stale retry.
-- [ ] Adapt soft delete/restore conditional updates to compare and increment version atomically; preserve audit, deletion lifecycle, rollback state and current guards. Source implemented in 9f9c0d84; runtime pending.
+- [ ] Adapt soft delete/restore conditional updates to compare and increment version atomically; preserve audit, deletion lifecycle, rollback state and current guards. Source implemented in 9f9c0d84; model tests and regression passed. Domain-wide verification remains pending.
 - [ ] Audit all project write paths: instance save/update/insert, save(false), partial writes, updateAll/updateAttributes/counters, seed/import and explicit SQL. Identify legitimate bypasses and ensure runtime writes advance version consistently. Do not add a global generic abstraction without need.
 - [ ] Test shared contract using existing concrete project models: insert default, successive updates, independently loaded stale instances, stale delete/restore, rollback/retry, malformed version, partial loads, no-op and non-web calls.
 
@@ -66,14 +66,26 @@ Owner supplied successful lint for all ten project schema/seed PHP files and rep
 - Owner-reported rerun: BaseActiveRecordTest 5 tests / 132 assertions passed; common unit 30 / 1000 passed (including FamilyConcurrencyTest); backend functional 9 / 826 with one failure in MarriageDivorceCept, solely the reported snapshot mismatch verlock 0 -> 1 after successful divorce. Frontend functional was not reached because commands were chained with &&.
 - Commit 4981e6a corrects the missed successful-divorce snapshot assertion: require exactly one version increment before comparing all other previously protected attributes. Rejection snapshots unchanged. No application changes. Targeted functional test and full regression rerun pending; do not close VL.2 or start VL.3 until verified. HTTP expected-version and synchronizer integration remain pending as previously documented.
 
+### VL.2 final regression evidence
+
+Owner reported corrected MarriageDivorceCept lint and targeted 1/53 pass, common unit 30/1000, backend functional 9/833, frontend functional 3/21, all passed (42 tests / 1854 assertions excluding duplicated targeted runs). Initial shared model contract regression verified; remaining HTTP, stale no-op, maximum-version and synchronizer checks are deferred to their designated stages. Physical schema and seed audit still pending.
+
 ## 3. Console generator (template-first)
 
-- [ ] Inspect console/components/generator/config and _gii model/CRUD generators and templates. Keep starter-kit web Gii and legacy Mootensai untouched.
+- [x] Inspect console/components/generator/config and _gii model/CRUD generators and templates. Keep starter-kit web Gii and legacy Mootensai untouched.
 - [ ] Update generated schema metadata/rules for verlock; keep it internal and exclude it from ordinary editable attributes.
 - [ ] Update CRUD templates to carry expected version as hidden input for existing-record edits; handle missing/malformed/stale versions and conflict rendering without silently rebasing stale data.
 - [ ] Exclude verlock from ordinary grid/detail/search/filter fields and generated business input; preserve reference options, permissions, validation, translations and existing generation protections.
 - [ ] Update generator README and test generator output. Owner runs dry-run previews for all 16 schema base models and CRUD templates; review diffs. Do not run CRUD overwrite.
 - [ ] Owner regenerates only schema base models after schema and generator are ready. Review generated diffs; existing extended models/query classes must remain intact. Verify generation is repeatable and preserves custom files.
+
+### VL.3 first tranche
+
+- [x] Owner approved grouped model generation, search-only commands and protected application-owned files.
+- [x] Source commits 61c19753 and d0fda6f9: add verlock to both INTERNAL lists; require schema column; group base, extended, query and search with separate approvals; reuse CrudGenerator search.php for missing search files; add search/search-all/search-group; protect existing search files even on CRUD overwrite; reject noninteractive writes; explicitly restrict generated sort attributes. Existing application files untouched.
+- [x] Source commit 9b141a53 adds ConsoleGeneratorTest covering previews for 16 tables, verlock metadata/rules, identical search-only and full CRUD search rendering, and unchanged existing model/query/search file hashes.
+- [ ] Run lint, focused generator test, model-all/search-all/search-group/CRUD previews; confirm existing custom files unchanged. Verify missing-file creation and separate confirmations in an isolated disposable checkout (including refusal, noninteractive rejection and repeated generation).
+- [ ] Complete VL.3 CRUD optimistic locking templates (hidden expected version, update/delete conflict behavior); do not regenerate existing MVC. Review and approve base generation only after dry-run evidence.
 
 ## 4. Existing model and query adaptation
 

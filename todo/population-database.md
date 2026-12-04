@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-04. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. Current owner-reported regression baseline: common unit 28/936, backend functional 9/826, frontend functional 3/21 (40 tests / 1783 assertions), zero errors or failures. Backend acceptance 1/4 was previously verified, not rerun in this baseline.
+Status: approved revision implementation and verification, updated 2026-12-04. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. Current owner-reported regression baseline after VL.2 correction: common unit 30/1000, backend functional 9/833, frontend functional 3/21 (42 tests / 1854 assertions), zero errors or failures. Backend acceptance 1/4 was previously verified, not rerun in this baseline.
 
 ## Approved optimistic locking revision (2026-12-04)
 
