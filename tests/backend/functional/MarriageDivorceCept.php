@@ -100,7 +100,8 @@ try {
 
     $after = $snapshot();
     Assert::assertSame($today, $after[0]['divorce_date']);
-    foreach (['divorce_date', 'updated_at', 'updated_by'] as $attribute) {
+    Assert::assertSame((int) $before[0]['verlock'] + 1, (int) $after[0]['verlock']);
+    foreach (['divorce_date', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
         unset($before[0][$attribute], $after[0][$attribute]);
     }
     Assert::assertSame($before[0], $after[0]);
