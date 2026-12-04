@@ -148,6 +148,14 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - 9374175 checks source version under existing row locks before callbacks or transfer hydration. Keeps existing deletion/head guards and native final CAS. Default stale result is false; ordinary Family, FamilyMember and Deceased updates retain StaleObjectException, Marriage update adds marriage_date error, divorce uses existing fallback, changeHead handles stale exceptions as head_id errors, transfer uses family_id error. No automatic refresh or retry.
 - d8eda03 adds ABA, stale no-op, missing version, snapshot/object-state and valid fresh operation assertions for marriage and transfer, plus stale header annotation coverage. Existing tests retained. Runtime lint and regression pending. Ordinary non-synchronized no-op and overflow handling, further workflow and rollback coverage remain for subsequent stages. Generated base model commit and physical schema/seed audit remain unverified.
 
+### VL.4.4f regression failure and VL.4.4g native Yii2 review
+
+- Owner verified 11 lint checks, BaseActiveRecordTest 6/152, MarriageDivorceTest 4/197, MarriageHistoryProtectionTest 1/168 and FamilyMemberTransferTest 2/66. FamilyHeadSuccessionTest failed at line 62 with getAttributes() on null; subsequent suites were not reached.
+- Reviewed upstream Mootensai OptimisticLockValidator (comparison-only validation, not an atomic locking engine) and Yii2 2.0.55 Transaction savepoint semantics. Yii2 remains authoritative; no Mootensai dependency or custom behavior/validator.
+- Confirmed the stale callback was invoked after rollback, so a thrown exception entered the existing catch block and rolled back the still-active outer transaction. a64857e invokes the callback before rollback in both synchronizers, allowing the existing catch block to handle exceptions once; comments explain the purpose and forbid writes or transaction management in callbacks. Added family outer transaction level/existence assertions. a315676 adds a corresponding stale Deceased update test with persisted/object snapshots and transaction-level assertions.
+- Retain the existing optional callback and native version mechanism; avoid additional transaction abstractions. Finish runtime verification of this narrow fix before consolidating version validation or other refactoring. BaseActiveRecord::changeDeletedState and controller templates remain unchanged. Public validation consolidation is a separate review item; HTTP adaptation remains VL.5.
+- Targeted tests and full common/backend/frontend regression pending.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
