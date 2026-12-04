@@ -245,8 +245,16 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 
 - [ ] Complete Stage 17.7.4.4.2 using native verlock for ordinary update and dedicated divorce; retain history and eligibility checks, death chronology and synchronization.
 - [ ] Functional GET(A)/GET(B)/POST(B)/POST(A) tests for update and divorce, missing/malformed version, stale no-op, deleted/changed records, fresh retry and unchanged DB snapshots after rejection.
-- [ ] Verify Stage 17.7.4.4.1 access/CSRF regressions with expected-version inputs; retain guest redirect and authenticated denial assertions.
+- [x] Verify Stage 17.7.4.4.1 access/CSRF regressions with expected-version inputs; retain guest redirect and authenticated denial assertions.
 - [ ] Complete Stage 17.7.4.4.3 independent-connection contention, lock timeout, rollback and retry tests, including version restoration and status consistency.
+
+### VL.5.7 verified, base model review, and VL.6 implementation
+
+- Owner verified two lint checks, ConsoleGeneratorTest 1/1095, model-all dry run 16 unchanged base models and 48 preserved custom model/query/search files, search-all 16 preserved, master CRUD 60 skipped/20 unchanged and transaction CRUD 36 skipped/12 unchanged. No files created or overwritten. VL.5.7 complete.
+- Owner pushed d04a2c8; reviewed all sixteen base model patches, each adds only verlock PHPDoc and attribute label. Base regeneration commit gate complete. Owner directed continuation to VL.6; latest full MVC regression output was not supplied, so VL.5.8 full regression remains pending and will be combined with VL.7.
+- 52c97a5 adds MarriageOptimisticLockCept: two GET snapshots for ordinary update and divorce, malformed/missing versions, stale annotation/no-op/divorce/delete, fresh no-op and reviewed retry, successful divorce with both resident version increments, current delete payloads, successful deletion and subsequent 404 with unchanged snapshots.
+- dbb1169 adds MarriageConcurrencyTest using the existing FamilyConcurrencyTest pattern: dedicated test database and InnoDB checks, separate connection IDs, committed synthetic fixtures, one-second lock timeout, blocked update and divorce source/party locks, object current/old attribute preservation, two-connection persisted snapshots, stale competing update/divorce rejection, successful retry and status/version checks. Cleanup restricted to fixture IDs and session timeout restored. Existing injected post-write failure/rollback coverage in MarriageDivorceTest retained.
+- No production logic changed. Runtime lint and targeted tests pending. Independent connection test uses deterministic held-lock contention, not parallel HTTP requests or an induced deadlock; browser JS and physical schema/seed audit remain outstanding. Existing Stage 17.7.4.4.1 RBAC and CSRF tests passed during VL.5.6. Mark VL.6 complete only after runtime evidence.
 
 ## 7. Verification and closeout
 
