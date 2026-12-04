@@ -134,6 +134,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Commit 5588f99 explicitly asserts exactly one version increment per affected resident in MarriageWorkflowAccessCept and MarriageWorkflowCsrfCept before excluding verlock from successful-operation snapshot comparisons. All rejected-request and unrelated-record assertions remain intact. No application source changes.
 - Local lint, targeted backend functional tests and full common/backend/frontend regression remain pending. Proceed to VL.4.3 only after verification.
 
+### VL.4.2e verified baseline and VL.4.3 family membership persistence
+
+- Owner verified both backend lint checks, targeted access 1/128 and CSRF 1/28, common unit 32/1654, backend functional 9/837 and frontend functional 3/21 passed (44 tests / 2512 assertions without duplicate targeted runs). VL.4.2 regression complete.
+- Source commit 7ce721c replaces three direct FamilyMember updateAll paths in FamilyMembershipSynchronizer with native instance persistence hydrated from existing locked rows. FamilyMember::updateForHeadSynchronization is an internal counterpart to insertForHeadSynchronization, requires a persisted instance and active transaction, rejects unrelated dirty attributes, and invokes parent update to avoid recursion. Native audit and optimistic locking own metadata; existing no-op guard, locking reads, reconciliation, and rollback boundaries remain intact.
+- Extended FamilyMembershipSynchronizerTest and FamilyHeadSuccessionTest to cover same-day role changes, historical period closure (including deceased former head), new version zero, stale annotation rejection, no-op preservation, audit and failed succession snapshot rollback. Runtime lint, targeted family tests (including independent-connection concurrency) and full regression pending. Internal extension point relies on the caller holding the existing row locks; it is not an HTTP entry point.
+- Locked source version checks before rebasing, transfer and further head succession checks, overflow and additional rollback coverage remain pending in subsequent VL.4 substages. No change to BaseActiveRecord::changeDeletedState, schema, generated files or existing MVC.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
