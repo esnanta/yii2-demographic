@@ -68,7 +68,11 @@ class FamilyHeadSuccessionTest extends Unit
 
             $death = new Deceased(['resident_id' => $a->id, 'death_date' => date('Y-m-d')]);
             $this->assertTrue($death->save());
+            $version = (int) $family->verlock;
             $this->assertTrue($family->changeHead((int) $b->id));
+            $this->assertSame($version + 1, (int) $family->verlock);
+            $this->assertSame($version + 1, (int) $family->getOldAttribute('verlock'));
+            $this->assertSame($version + 1, (int) Family::findOne($family->id)->verlock);
             $this->assertSame(date('Y-m-d'), FamilyMember::find()->byId($old->id)->one()->end_date);
             $this->assertSame(date('Y-m-d'), FamilyMember::find()->byId($member->id)->one()->end_date);
             $this->assertSame((int) $old->verlock + 1, (int) FamilyMember::findOne($old->id)->verlock);
@@ -78,9 +82,13 @@ class FamilyHeadSuccessionTest extends Unit
             $this->assertSame(0, (int) $current[0]->verlock);
             $this->assertSame((int) $b->id, (int) $current[0]->resident_id);
             $this->assertSame(FamilyRelationshipHelper::HEAD, (int) $current[0]->family_relationship);
+            $familyBefore = Family::findOne($family->id)->getAttributes();
+            $before = FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all();
             $this->assertFalse($stale->changeHead(null));
             $this->assertFalse($family->changeHead((int) $a->id));
             $this->assertSame((int) $b->id, (int) Family::find()->byId($family->id)->one()->head_id);
+            $this->assertSame($familyBefore, Family::findOne($family->id)->getAttributes());
+            $this->assertSame($before, FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all());
         } finally {
             $transaction->rollBack();
         }
