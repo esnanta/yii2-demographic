@@ -42,10 +42,25 @@ abstract class BaseActiveRecord extends ActiveRecord
         return parent::insertInternal($attributes);
     }
 
+    private static function validLockVersion(mixed $version): bool
+    {
+        return (is_int($version) || is_string($version))
+            && (new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483647]))->validate($version);
+    }
+
+    /** Compare the instance's expected version before any locked-state rebase. */
+    public function matchesLockVersion(mixed $persistedVersion): bool
+    {
+        $expected = $this->getAttribute($this->optimisticLock());
+        return !$this->getIsNewRecord()
+            && self::validLockVersion($expected)
+            && self::validLockVersion($persistedVersion)
+            && (int) $expected === (int) $persistedVersion;
+    }
+
     public function beforeSave($insert)
     {
-        if (!$insert && (!(is_int($this->verlock) || is_string($this->verlock))
-            || !(new NumberValidator(['integerOnly' => true, 'min' => 0, 'max' => 2147483647]))->validate($this->verlock))) {
+        if (!$insert && !self::validLockVersion($this->verlock)) {
             throw new StaleObjectException('The object has no valid lock version.');
         }
         return parent::beforeSave($insert);

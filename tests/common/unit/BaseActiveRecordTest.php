@@ -110,6 +110,26 @@ class BaseActiveRecordTest extends Unit
         }
     }
 
+    public function testExpectedLockVersionComparison(): void
+    {
+        $record = new Religion();
+        $record->verlock = 0;
+        $this->assertFalse($record->matchesLockVersion(0));
+        $record->setOldAttributes(['id' => 1, 'verlock' => 0]);
+        $this->assertTrue($record->matchesLockVersion('0'));
+        $record->verlock = '1';
+        $this->assertTrue($record->matchesLockVersion(1));
+        $this->assertFalse($record->matchesLockVersion(0));
+        foreach ([null, -1, true, [], '1.5', 'invalid', '2147483648'] as $invalid) {
+            $this->assertFalse($record->matchesLockVersion($invalid));
+            $record->verlock = $invalid;
+            $this->assertFalse($record->matchesLockVersion(0));
+            $record->verlock = '1';
+        }
+        $this->assertSame('1', $record->verlock);
+        $this->assertSame(0, $record->getOldAttribute('verlock'));
+    }
+
     public function testNewRecordAttributeState(): void
     {
         $record = new Resident([
