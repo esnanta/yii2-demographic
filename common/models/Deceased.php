@@ -96,7 +96,8 @@ class Deceased extends BaseDeceased
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames),
+            static fn () => throw new \yii\db\StaleObjectException('The object being updated is outdated.'));
     }
 
     public function softDelete(): bool

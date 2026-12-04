@@ -84,6 +84,12 @@ class FamilyMember extends BaseFamilyMember
                 return false;
             }
 
+            if (!$this->matchesLockVersion($row['verlock'])) {
+                $this->addError('family_id', Yii::t('common', 'The membership has changed. Reload the record before transferring.'));
+                $transaction->rollBack();
+                return false;
+            }
+
             // Reject stale identities or a concurrent change to the source membership.
             foreach (['family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date'] as $attribute) {
                 if ((string) $row[$attribute] !== (string) $this->getOldAttribute($attribute)) {
@@ -145,7 +151,8 @@ class FamilyMember extends BaseFamilyMember
         }
         // Restrict the write even when validation is explicitly disabled.
         return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation,
-            $attributeNames === null ? ['notes', 'updated_at', 'updated_by'] : array_values(array_intersect($attributeNames, ['notes', 'updated_at', 'updated_by']))));
+            $attributeNames === null ? ['notes', 'updated_at', 'updated_by'] : array_values(array_intersect($attributeNames, ['notes', 'updated_at', 'updated_by']))),
+            static fn () => throw new \yii\db\StaleObjectException('The object being updated is outdated.'));
     }
 
     /** Only the locked, transactional transfer workflow may close its source period. */

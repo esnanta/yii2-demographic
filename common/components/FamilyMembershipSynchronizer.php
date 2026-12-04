@@ -14,7 +14,7 @@ use yii\db\ActiveQuery;
 /** Maintains the family header and membership history in one transaction. */
 final class FamilyMembershipSynchronizer
 {
-    public static function mutate(BaseActiveRecord $record, callable $write): mixed
+    public static function mutate(BaseActiveRecord $record, callable $write, ?callable $onStale = null): mixed
     {
         $transaction = Family::getDb()->beginTransaction();
         $attributes = $record->captureAttributeState();
@@ -30,6 +30,10 @@ final class FamilyMembershipSynchronizer
                 && (string) $before['head_id'] !== (string) ($old['head_id'] ?? null)) {
                 $transaction->rollBack();
                 return self::fail($record, 'head_id', 'The family head has changed. Reload the record.');
+            }
+            if ($before !== null && !$record->matchesLockVersion($before['verlock'])) {
+                $transaction->rollBack();
+                return $onStale === null ? false : $onStale();
             }
             $familyIds = $record instanceof Family
                 ? self::ids([$before['id'] ?? null])

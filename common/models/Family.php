@@ -77,6 +77,10 @@ class Family extends BaseFamily
             }
             $this->head_id = $previous;
             return false;
+        } catch (\yii\db\StaleObjectException $exception) {
+            $this->head_id = $previous;
+            $this->addError('head_id', Yii::t('common', 'The family head has changed. Reload the record.'));
+            return false;
         } catch (\Throwable $exception) {
             $this->head_id = $previous;
             throw $exception;
@@ -101,7 +105,8 @@ class Family extends BaseFamily
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames));
+        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames),
+            static fn () => throw new \yii\db\StaleObjectException('The object being updated is outdated.'));
     }
 
     public function softDelete(): bool

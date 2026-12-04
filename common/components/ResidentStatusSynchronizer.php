@@ -17,7 +17,7 @@ use yii\db\ActiveQuery;
 final class ResidentStatusSynchronizer
 {
     /** The write callback receives the locked persisted source row (null for inserts). */
-    public static function mutate(BaseActiveRecord $record, callable $write): mixed
+    public static function mutate(BaseActiveRecord $record, callable $write, ?callable $onStale = null): mixed
     {
         $db = Resident::getDb();
         $attributes = $record->captureAttributeState();
@@ -29,6 +29,10 @@ final class ResidentStatusSynchronizer
                 || (bool) $before['is_deleted'] !== (bool) $record->getOldAttribute('is_deleted'))) {
                 $transaction->rollBack();
                 return false;
+            }
+            if ($before !== null && !$record->matchesLockVersion($before['verlock'])) {
+                $transaction->rollBack();
+                return $onStale === null ? false : $onStale();
             }
             $ids = self::partyIds($record, $before ?? [], $attributes);
             self::lockResidents($ids);
