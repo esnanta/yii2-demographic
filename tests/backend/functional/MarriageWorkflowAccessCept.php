@@ -188,7 +188,8 @@ try {
     foreach ([$groom->id, $bride->id] as $id) {
         Assert::assertSame(MaritalStatusHelper::DIVORCED, (int) $after[1][$id]['marital_status']);
         Assert::assertSame((int) $identity->id, (int) $after[1][$id]['updated_by']);
-        foreach (['marital_status', 'updated_at', 'updated_by'] as $attribute) {
+        Assert::assertSame((int) $original[1][$id]['verlock'] + 1, (int) $after[1][$id]['verlock']);
+        foreach (['marital_status', 'updated_at', 'updated_by', 'verlock'] as $attribute) {
             unset($original[1][$id][$attribute], $after[1][$id][$attribute]);
         }
     }
