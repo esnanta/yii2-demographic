@@ -70,13 +70,15 @@ Run a targeted test or suite:
 vendor/bin/codecept run -c tests/common unit AuditBehaviorTest
 vendor/bin/codecept run -c tests/common unit FamilyMemberTransferTest
 vendor/bin/codecept run -c tests/common unit
-vendor/bin/codecept run -c tests/backend functional
+php -d output_buffering=65536 vendor/bin/codecept run -c tests/backend functional
 ```
+
+For functional suites, pass explicit PHP CLI output buffering. PHP CLI defaults to disabled buffering regardless of php.ini; Codeception output can otherwise prevent Yii session cookie headers from being set. Do not change global PHP settings. The same option applies to frontend functional tests and Docker manual execution.
 
 Run all configured suites:
 
 ```bash
-vendor/bin/codecept run
+php -d output_buffering=65536 vendor/bin/codecept run
 ```
 
 Alternatively, the maintained `make test-local` target builds actors, runs `app/setup` and the project migration streams, and runs Codeception. It assumes the test database already exists.
@@ -100,7 +102,7 @@ docker compose exec -T console vendor/bin/codecept build
 docker compose exec -T console php tests/bin/yii app/setup --interactive=0 && \
 docker compose exec -T console php tests/bin/yii project-migrate/up --interactive=0 && \
 docker compose exec -T console php tests/bin/yii project-rbac-migrate/up --interactive=0
-docker compose exec -T console vendor/bin/codecept run
+docker compose exec -T console php -d output_buffering=65536 vendor/bin/codecept run
 ```
 
 Use the database name specified in your environment. In an initialized workspace the four direct migration commands from the local workflow can also be run with the `docker compose exec -T console` prefix.
@@ -109,7 +111,7 @@ For targeted execution:
 
 ```bash
 docker compose exec -T console vendor/bin/codecept run -c tests/common unit AuditBehaviorTest
-docker compose exec -T console vendor/bin/codecept run -c tests/backend functional
+docker compose exec -T console php -d output_buffering=65536 vendor/bin/codecept run -c tests/backend functional
 ```
 
 Other existing Docker workflows:
@@ -149,6 +151,8 @@ Keep the server running while executing the acceptance suites. CI and the taskct
 | MySQL 1045 / access denied | Database credentials and privileges; use an interactive password prompt for CLI commands. |
 | MySQL 1146 / missing table | Effective test DSN, table prefix, and migration histories. |
 | `User::identityClass must be set` | Common unit application user configuration in `tests/config/common/unit.php`. |
+| `session_set_cookie_params(): Session cookie parameters cannot be changed after headers have already been sent` | Run functional tests with the explicit PHP CLI buffering option shown above. |
+| `Unable to determine the path info of the current request` | Check the empty request baseUrl override in tests/config/common/functional.php; do not change deployment URLs in .env for functional tests. |
 | HTTP connection refused at port 8080 | Start the acceptance server in the correct execution environment. |
 
 Failure reports and screenshots are written to the output directory configured by the applicable Codeception suite. Read the first relevant exception and stack trace before modifying application code.
