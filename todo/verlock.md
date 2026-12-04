@@ -87,6 +87,12 @@ Owner reported corrected MarriageDivorceCept lint and targeted 1/53 pass, common
 - [ ] Run lint, focused generator test, model-all/search-all/search-group/CRUD previews; confirm existing custom files unchanged. Verify missing-file creation and separate confirmations in an isolated disposable checkout (including refusal, noninteractive rejection and repeated generation).
 - [ ] Complete VL.3 CRUD optimistic locking templates (hidden expected version, update/delete conflict behavior); do not regenerate existing MVC. Review and approve base generation only after dry-run evidence.
 
+### VL.3 native Gii introspection compatibility correction
+
+Owner reported all six PHP lint checks passed but ConsoleGeneratorTest failed before generation completed: native Gii 2.2.7 generateRelationName() instantiates its configured abstract base class against the first relation-bearing table in the entire schema, which can be a starter-kit table without verlock. Native OptimisticLockBehavior then rejects attachment. Subsequent dry runs were not reached.
+
+Owner approved a generator-only correction: temporarily use native yii\db\ActiveRecord during parent::generateRelations(), restore the configured demographic base class in finally, retain existing template inheritance and verlock schema guard. No vendor, application model or migration changes. Extend preview test to compare existing relation declarations and generated inheritance for all 16 tables. Local lint, relation equivalence, focused test and dry runs remain pending; no base regeneration authorized yet.
+
 ## 4. Existing model and query adaptation
 
 - [ ] Review and adapt ten master extended models and queries; preserve validation, relation names and existing scopes.

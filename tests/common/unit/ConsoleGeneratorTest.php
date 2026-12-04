@@ -36,6 +36,13 @@ class ConsoleGeneratorTest extends Unit
             $this->assertCount(1, $files, $table);
             $this->assertSame($basePath, $files[0]->path);
             $this->assertStringContainsString('@property int $verlock', $files[0]->content);
+            $this->assertStringContainsString('class ' . $name . ' extends BaseActiveRecord', $files[0]->content);
+            // Preserve existing relation names and definitions while refreshing schema metadata.
+            $pattern = '/public function get\w+\(\): ActiveQuery\s*\{\s*return [^;]+;/';
+            preg_match_all($pattern, file_get_contents($basePath), $existingRelations);
+            preg_match_all($pattern, $files[0]->content, $generatedRelations);
+            $this->assertNotEmpty($existingRelations[0], $table);
+            $this->assertSame($existingRelations[0], $generatedRelations[0], $table);
             $rulesStart = strpos($files[0]->content, 'public function rules()');
             $labelsStart = strpos($files[0]->content, 'public function attributeLabels()');
             $this->assertNotFalse($rulesStart);

@@ -5,6 +5,7 @@ namespace console\components\generator\_gii\model;
 use common\base\BaseActiveRecord;
 use common\base\BaseQuery;
 use Yii;
+use yii\db\ActiveRecord;
 use yii\gii\CodeFile;
 use yii\helpers\Inflector;
 use yii\gii\generators\model\Generator as NativeGenerator;
@@ -134,6 +135,19 @@ class Generator extends NativeGenerator
         }
 
         return $rules;
+    }
+
+    protected function generateRelations()
+    {
+        // Native Gii inspects the entire schema, including non-demographic tables.
+        // Its temporary model must not attach demographic persistence behaviors.
+        $baseClass = $this->baseClass;
+        $this->baseClass = ActiveRecord::class;
+        try {
+            return parent::generateRelations();
+        } finally {
+            $this->baseClass = $baseClass;
+        }
     }
 
     public function generate()
