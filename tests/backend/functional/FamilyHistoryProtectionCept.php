@@ -90,8 +90,8 @@ try {
     $rejectMember = static function (string $url, array $data) use ($I, $snapshot, $original): void {
         $I->sendAjaxPostRequest($url, ['FamilyMember' => $data]);
         $I->seeResponseCodeIs(200);
-        $I->seeElement('.family-member-form .error-summary li');
         Assert::assertSame($original, $snapshot(), 'Rejected membership update changed persisted data.');
+        $I->seeElement('.family-member-form .alert.alert-danger li');
     };
 
     $I->comment('Reject each forged identity, relationship and period change on an open membership.');
@@ -123,8 +123,8 @@ try {
             'notes' => 'Forged family notes',
         ]]);
         $I->seeResponseCodeIs(200);
-        $I->seeElement('.family-form .error-summary li');
         Assert::assertSame($original, $snapshot());
+        $I->seeElement('.family-form .alert.alert-danger li');
     }
 
     $I->comment('Notes remain editable, but internal fields cannot be mass assigned.');
