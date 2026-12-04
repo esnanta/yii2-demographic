@@ -2,7 +2,7 @@
 $config = [
     'homeUrl' => Yii::getAlias('@backendUrl'),
     'controllerNamespace' => 'backend\controllers',
-    'defaultRoute' => 'timeline-event/index',
+    'defaultRoute' => 'site/index',
     'components' => [
         'errorHandler' => [
             'errorAction' => 'site/error',
@@ -74,6 +74,52 @@ $config = [
             [
                 'controllers' => ['user'],
                 'allow' => false,
+            ],
+            [
+                'controllers' => ['site'],
+                'actions' => ['index'],
+                'allow' => true,
+                'roles' => ['resident.index'],
+            ],
+            [
+                'controllers' => ['family'],
+                'actions' => ['change-head'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
+                'controllers' => ['family-member'],
+                'actions' => ['transfer'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
+                'controllers' => ['marriage'],
+                'actions' => ['divorce'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
+                'controllers' => ['regency', 'district', 'village'],
+                'actions' => ['reference-options'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
+                'controllers' => ['resident', 'family'],
+                'actions' => ['reference-search'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
+                'controllers' => [
+                    'religion', 'education', 'occupation', 'nationality', 'income', 'disability',
+                    'province', 'regency', 'district', 'village', 'resident', 'family',
+                    'family-member', 'resident-disability', 'marriage', 'deceased',
+                ],
+                'actions' => ['index', 'view', 'create', 'update', 'delete'],
+                'allow' => true,
+                'roles' => ['user'],
             ],
             [
                 'allow' => true,

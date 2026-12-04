@@ -7,15 +7,18 @@ use yii\rbac\DbManager;
 class m261201_110000_init_demographic_permissions extends Migration
 {
     private const MASTER_MODULES = [
-        'religion', 'education', 'occupation', 'nationality',
+        'religion', 'education', 'occupation', 'nationality', 'income', 'disability',
         'province', 'regency', 'district', 'village',
     ];
 
     private const TRANSACTION_MODULES = [
-        'resident', 'family', 'familyMember', 'familyCard',
+        'resident', 'family', 'familyMember',
+        'residentDisability', 'marriage', 'deceased',
     ];
 
     private const CRUD_ACTIONS = ['index', 'view', 'create', 'update', 'delete'];
+    private const USER_MASTER_ACTIONS = ['index', 'view'];
+    private const USER_TRANSACTION_ACTIONS = ['index', 'view', 'create', 'update'];
 
     public function up()
     {
@@ -36,7 +39,8 @@ class m261201_110000_init_demographic_permissions extends Migration
             }
         }
 
-        $this->transaction(function () use ($admin, $manager) {
+        $userPermissions = $this->userPermissionNames();
+        $this->transaction(function () use ($admin, $manager, $user, $userPermissions) {
             foreach ($this->permissionNames() as $name) {
                 $permission = $this->auth->createPermission($name);
                 $permission->description = 'Allow ' . str_replace('.', ': ', $name);
@@ -51,10 +55,17 @@ class m261201_110000_init_demographic_permissions extends Migration
                     && !$this->auth->addChild($manager, $permission)) {
                     throw new \RuntimeException('Unable to grant manager permission: ' . $name);
                 }
+
+                if (in_array($name, $userPermissions, true)
+                    && !$this->auth->hasChild($user, $permission)
+                    && !$this->auth->addChild($user, $permission)) {
+                    throw new \RuntimeException('Unable to grant user permission: ' . $name);
+                }
             }
         });
 
-        echo "Created 60 permissions. Administrator and manager: CRUD.\n";
+        echo sprintf("Created %d permissions. Administrator and manager: CRUD.\n", count($permissions));
+        echo sprintf("User: %d permissions (master read-only; transaction without delete).\n", count($userPermissions));
     }
 
     public function down()
@@ -77,6 +88,23 @@ class m261201_110000_init_demographic_permissions extends Migration
         $names = [];
         foreach (array_merge(self::MASTER_MODULES, self::TRANSACTION_MODULES) as $module) {
             foreach (self::CRUD_ACTIONS as $action) {
+                $names[] = $module . '.' . $action;
+            }
+        }
+
+        return $names;
+    }
+
+    private function userPermissionNames(): array
+    {
+        $names = [];
+        foreach (self::MASTER_MODULES as $module) {
+            foreach (self::USER_MASTER_ACTIONS as $action) {
+                $names[] = $module . '.' . $action;
+            }
+        }
+        foreach (self::TRANSACTION_MODULES as $module) {
+            foreach (self::USER_TRANSACTION_ACTIONS as $action) {
                 $names[] = $module . '.' . $action;
             }
         }

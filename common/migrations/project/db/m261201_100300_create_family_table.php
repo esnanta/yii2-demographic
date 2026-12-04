@@ -5,6 +5,7 @@ use yii\db\Migration;
 class m261201_100300_create_family_table extends Migration
 {
     private const REFERENCES = [
+        'head_id' => 'resident',
         'province_id' => 'province',
         'regency_id' => 'regency',
         'district_id' => 'district',
@@ -18,7 +19,8 @@ class m261201_100300_create_family_table extends Migration
 
         $this->createTable($table, [
             'id' => $this->primaryKey(),
-            'family_card_number' => $this->char(16)->null(),
+            'head_id' => $this->integer()->null(),
+            'family_register_number' => $this->char(16)->null(),
             'address' => $this->text()->null(),
             'rt' => $this->string(3)->null(),
             'rw' => $this->string(3)->null(),
@@ -28,6 +30,7 @@ class m261201_100300_create_family_table extends Migration
             'village_id' => $this->integer()->null(),
             'postal_code' => $this->char(5)->null(),
             'issued_date' => $this->date()->null(),
+            'notes' => $this->text()->null(),
             'created_at' => $this->dateTime()->notNull(),
             'created_by' => $this->integer()->null(),
             'updated_at' => $this->dateTime()->null(),
@@ -35,10 +38,11 @@ class m261201_100300_create_family_table extends Migration
             'is_deleted' => $this->boolean()->notNull()->defaultValue(false),
             'deleted_at' => $this->dateTime()->null(),
             'deleted_by' => $this->integer()->null(),
+            'verlock' => $this->integer()->notNull()->defaultValue(0),
             'uuid' => $this->char(36)->notNull(),
         ]);
 
-        $this->createIndex('ux_family_family_card_number', $table, 'family_card_number', true);
+        $this->createIndex('ux_family_family_register_number', $table, 'family_register_number', true);
         $this->createIndex('ux_family_uuid', $table, 'uuid', true);
 
         foreach (self::REFERENCES as $column => $reference) {

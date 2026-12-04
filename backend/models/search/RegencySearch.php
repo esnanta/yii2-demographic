@@ -19,7 +19,7 @@ class RegencySearch extends Regency
         return [
             [['title'], 'string'],
             [['description'], 'string'],
-            [['province_id'], 'integer'],
+            [['province_id'], 'integer', 'min' => 1],
         ];
     }
 
@@ -47,6 +47,8 @@ class RegencySearch extends Regency
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['title' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);

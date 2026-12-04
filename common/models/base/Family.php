@@ -12,7 +12,8 @@ use yii\db\ActiveQuery;
  * Do not edit; put custom logic in the extended model.
  *
  * @property int $id
- * @property string|null $family_card_number
+ * @property int|null $head_id
+ * @property string|null $family_register_number
  * @property string|null $address
  * @property string|null $rt
  * @property string|null $rw
@@ -22,6 +23,7 @@ use yii\db\ActiveQuery;
  * @property int|null $village_id
  * @property string|null $postal_code
  * @property string|null $issued_date
+ * @property string|null $notes
  * @property string $created_at
  * @property int|null $created_by
  * @property string|null $updated_at
@@ -33,8 +35,8 @@ use yii\db\ActiveQuery;
  * @property \common\models\User|null $createdBy
  * @property \common\models\User|null $deletedBy
  * @property \common\models\District|null $district
- * @property \common\models\FamilyCard[] $familyCards
  * @property \common\models\FamilyMember[] $familyMembers
+ * @property \common\models\Resident|null $head
  * @property \common\models\Province|null $province
  * @property \common\models\Regency|null $regency
  * @property \common\models\User|null $updatedBy
@@ -50,15 +52,16 @@ class Family extends BaseActiveRecord
     public function rules(): array
     {
         return [
-            [['family_card_number', 'address', 'rt', 'rw', 'province_id', 'regency_id', 'district_id', 'village_id', 'postal_code', 'issued_date'], 'default', 'value' => null],
-            [['address'], 'string'],
-            [['province_id', 'regency_id', 'district_id', 'village_id'], 'integer'],
+            [['head_id', 'family_register_number', 'address', 'rt', 'rw', 'province_id', 'regency_id', 'district_id', 'village_id', 'postal_code', 'issued_date', 'notes'], 'default', 'value' => null],
+            [['head_id', 'province_id', 'regency_id', 'district_id', 'village_id'], 'integer'],
+            [['address', 'notes'], 'string'],
             [['issued_date'], 'safe'],
-            [['family_card_number'], 'string', 'max' => 16],
+            [['family_register_number'], 'string', 'max' => 16],
             [['rt', 'rw'], 'string', 'max' => 3],
             [['postal_code'], 'string', 'max' => 5],
-            [['family_card_number'], 'unique', 'filter' => static fn ($query) => $query->withDeleted()],
+            [['family_register_number'], 'unique', 'filter' => static fn ($query) => $query->withDeleted()],
             [['district_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\District::class, 'targetAttribute' => ['district_id' => 'id']],
+            [['head_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Resident::class, 'targetAttribute' => ['head_id' => 'id']],
             [['province_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Province::class, 'targetAttribute' => ['province_id' => 'id']],
             [['regency_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Regency::class, 'targetAttribute' => ['regency_id' => 'id']],
             [['village_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Village::class, 'targetAttribute' => ['village_id' => 'id']],
@@ -69,7 +72,8 @@ class Family extends BaseActiveRecord
     {
         return [
             'id' => Yii::t('common', 'ID'),
-            'family_card_number' => Yii::t('common', 'Family Card Number'),
+            'head_id' => Yii::t('common', 'Head ID'),
+            'family_register_number' => Yii::t('common', 'Family Register Number'),
             'address' => Yii::t('common', 'Address'),
             'rt' => Yii::t('common', 'Rt'),
             'rw' => Yii::t('common', 'Rw'),
@@ -79,6 +83,7 @@ class Family extends BaseActiveRecord
             'village_id' => Yii::t('common', 'Village ID'),
             'postal_code' => Yii::t('common', 'Postal Code'),
             'issued_date' => Yii::t('common', 'Issued Date'),
+            'notes' => Yii::t('common', 'Notes'),
             'created_at' => Yii::t('common', 'Created At'),
             'created_by' => Yii::t('common', 'Created By'),
             'updated_at' => Yii::t('common', 'Updated At'),
@@ -110,14 +115,14 @@ class Family extends BaseActiveRecord
         return $this->hasOne(\common\models\District::class, ['id' => 'district_id']);
     }
 
-    public function getFamilyCards(): ActiveQuery
-    {
-        return $this->hasMany(\common\models\FamilyCard::class, ['family_id' => 'id']);
-    }
-
     public function getFamilyMembers(): ActiveQuery
     {
         return $this->hasMany(\common\models\FamilyMember::class, ['family_id' => 'id']);
+    }
+
+    public function getHead(): ActiveQuery
+    {
+        return $this->hasOne(\common\models\Resident::class, ['id' => 'head_id']);
     }
 
     public function getProvince(): ActiveQuery

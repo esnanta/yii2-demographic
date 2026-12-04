@@ -20,6 +20,10 @@ $labels = $generator->generateSearchLabels();
 $searchAttributes = $generator->getSearchAttributes();
 $searchConditions = $generator->generateSearchConditions();
 $relations = $generator->getReferenceRelations();
+$model = new $generator->modelClass();
+$defaultOrder = $generator->defaultOrder();
+$readOnlySearchFields = array_values(array_diff($generator->getColumnNames(), $model->safeAttributes()));
+$orderCode = implode(', ', array_map(static fn ($key, $value) => var_export($key, true) . ' => ' . $value, array_keys($defaultOrder), array_map(static fn ($direction) => $direction === SORT_DESC ? 'SORT_DESC' : 'SORT_ASC', array_values($defaultOrder))));
 
 echo "<?php\n";
 ?>
@@ -55,6 +59,14 @@ class <?php echo $searchModelClass ?> extends <?php echo isset($modelAlias) ? $m
         return Model::scenarios();
     }
 
+<?php if ($readOnlySearchFields): ?>
+    public function safeAttributes(): array
+    {
+        // Allow read-only domain status fields as filters only.
+        return array_values(array_unique(array_merge(parent::safeAttributes(), <?= var_export($readOnlySearchFields, true) ?>)));
+    }
+
+<?php endif; ?>
     /**
      * Creates data provider instance with search query applied
      *
@@ -68,6 +80,8 @@ class <?php echo $searchModelClass ?> extends <?php echo isset($modelAlias) ? $m
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => [<?php echo $orderCode ?>]],
         ]);
 
         $this->load($params);

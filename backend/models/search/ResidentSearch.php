@@ -11,6 +11,8 @@ use common\models\Resident;
  */
 class ResidentSearch extends Resident
 {
+    public const UNKNOWN_MARITAL_STATUS = 'unknown';
+
     /**
      * @inheritdoc
      */
@@ -22,26 +24,34 @@ class ResidentSearch extends Resident
             [['sex_code'], 'integer'],
             [['sex_code'], 'in', 'range' => array_keys(\common\helpers\SexCodeHelper::getList())],
             [['birth_place'], 'string'],
-            [['birth_date'], 'string'],
+            [['birth_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             [['blood_type'], 'integer'],
             [['blood_type'], 'in', 'range' => array_keys(\common\helpers\BloodTypeHelper::getList())],
-            [['religion_id'], 'integer'],
-            [['education_id'], 'integer'],
-            [['occupation_id'], 'integer'],
-            [['marital_status'], 'integer'],
-            [['marital_status'], 'in', 'range' => array_keys(\common\helpers\MaritalStatusHelper::getList())],
-            [['marriage_date'], 'string'],
-            [['nationality_id'], 'integer'],
+            [['religion_id'], 'integer', 'min' => 1],
+            [['education_id'], 'integer', 'min' => 1],
+            [['occupation_id'], 'integer', 'min' => 1],
+            [['income_id'], 'integer', 'min' => 1],
+            [['marital_status'], 'in', 'range' => array_merge(array_keys(\common\helpers\MaritalStatusHelper::getList()), [self::UNKNOWN_MARITAL_STATUS])],
+            [['life_status'], 'integer'],
+            [['life_status'], 'in', 'range' => array_keys(\common\helpers\LifeStatusHelper::getList())],
+            [['nationality_id'], 'integer', 'min' => 1],
             [['passport_number'], 'string'],
             [['stay_permit_number'], 'string'],
             [['father_name'], 'string'],
             [['mother_name'], 'string'],
+            [['notes'], 'string'],
         ];
     }
 
     /**
      * @inheritdoc
      */
+    public function safeAttributes(): array
+    {
+        // Status fields are read-only on Resident but may be used as search filters.
+        return array_merge(parent::safeAttributes(), ['marital_status', 'life_status']);
+    }
+
     public function scenarios(): array
     {
         // bypass scenarios() implementation in the parent class
@@ -57,15 +67,12 @@ class ResidentSearch extends Resident
      */
     public function search(array $params): ActiveDataProvider
     {
-        $query = Resident::find()->with(array (
-  0 => 'religion',
-  1 => 'education',
-  2 => 'occupation',
-  3 => 'nationality',
-));
+        $query = Resident::find()->with(['religion', 'education', 'occupation', 'income', 'nationality']);
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['resident_name' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);
@@ -84,13 +91,19 @@ class ResidentSearch extends Resident
         $query->andFilterWhere(['religion_id' => $this->religion_id]);
         $query->andFilterWhere(['education_id' => $this->education_id]);
         $query->andFilterWhere(['occupation_id' => $this->occupation_id]);
-        $query->andFilterWhere(['marital_status' => $this->marital_status]);
-        $query->andFilterWhere(['marriage_date' => $this->marriage_date]);
+        $query->andFilterWhere(['income_id' => $this->income_id]);
+        if ($this->marital_status === self::UNKNOWN_MARITAL_STATUS) {
+            $query->byMaritalStatus(null);
+        } else {
+            $query->andFilterWhere(['marital_status' => $this->marital_status]);
+        }
+        $query->andFilterWhere(['life_status' => $this->life_status]);
         $query->andFilterWhere(['nationality_id' => $this->nationality_id]);
         $query->andFilterWhere(['like', 'passport_number', $this->passport_number]);
         $query->andFilterWhere(['like', 'stay_permit_number', $this->stay_permit_number]);
         $query->andFilterWhere(['like', 'father_name', $this->father_name]);
         $query->andFilterWhere(['like', 'mother_name', $this->mother_name]);
+        $query->andFilterWhere(['like', 'notes', $this->notes]);
         return $dataProvider;
     }
 }

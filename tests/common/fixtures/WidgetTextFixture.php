@@ -7,5 +7,5 @@ use yii\test\ActiveFixture;
 
 class WidgetTextFixture extends ActiveFixture
 {
-    public $tableName = 'widget_text';
+    public $tableName = '{{%widget_text}}';
 }

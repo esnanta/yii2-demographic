@@ -28,54 +28,79 @@ class m261201_100600_seed_demographic_reference_data extends Migration
             'Strata III' => '8b63a2d1-9f74-4c8e-a527-000000000011',
         ],
         'occupation' => [
-            'Belum/Tidak Bekerja' => '8b63a2d1-9f74-4c8e-a527-000000000012',
-            'Mengurus Rumah Tangga' => '8b63a2d1-9f74-4c8e-a527-000000000013',
-            'Pelajar/Mahasiswa' => '8b63a2d1-9f74-4c8e-a527-000000000014',
-            'Pensiunan' => '8b63a2d1-9f74-4c8e-a527-000000000015',
-            'Pegawai Negeri Sipil' => '8b63a2d1-9f74-4c8e-a527-000000000016',
-            'Tentara Nasional Indonesia' => '8b63a2d1-9f74-4c8e-a527-000000000017',
-            'Kepolisian RI' => '8b63a2d1-9f74-4c8e-a527-000000000018',
-            'Perdagangan' => '8b63a2d1-9f74-4c8e-a527-000000000019',
-            'Petani/Pekebun' => '8b63a2d1-9f74-4c8e-a527-00000000001a',
+            'Tidak Bekerja' => '8b63a2d1-9f74-4c8e-a527-000000000034',
+            'Nelayan' => '8b63a2d1-9f74-4c8e-a527-000000000035',
+            'Petani' => '8b63a2d1-9f74-4c8e-a527-000000000036',
             'Peternak' => '8b63a2d1-9f74-4c8e-a527-00000000001b',
-            'Nelayan/Perikanan' => '8b63a2d1-9f74-4c8e-a527-00000000001c',
-            'Industri' => '8b63a2d1-9f74-4c8e-a527-00000000001d',
-            'Konstruksi' => '8b63a2d1-9f74-4c8e-a527-00000000001e',
-            'Transportasi' => '8b63a2d1-9f74-4c8e-a527-00000000001f',
+            'PNS/TNI/Polri' => '8b63a2d1-9f74-4c8e-a527-000000000037',
             'Karyawan Swasta' => '8b63a2d1-9f74-4c8e-a527-000000000020',
-            'Karyawan BUMN' => '8b63a2d1-9f74-4c8e-a527-000000000021',
-            'Karyawan BUMD' => '8b63a2d1-9f74-4c8e-a527-000000000022',
-            'Karyawan Honorer' => '8b63a2d1-9f74-4c8e-a527-000000000023',
-            'Buruh Harian Lepas' => '8b63a2d1-9f74-4c8e-a527-000000000024',
-            'Buruh Tani/Perkebunan' => '8b63a2d1-9f74-4c8e-a527-000000000025',
-            'Buruh Nelayan/Perikanan' => '8b63a2d1-9f74-4c8e-a527-000000000026',
-            'Buruh Peternakan' => '8b63a2d1-9f74-4c8e-a527-000000000027',
-            'Guru' => '8b63a2d1-9f74-4c8e-a527-000000000028',
-            'Dosen' => '8b63a2d1-9f74-4c8e-a527-000000000029',
-            'Dokter' => '8b63a2d1-9f74-4c8e-a527-00000000002a',
-            'Bidan' => '8b63a2d1-9f74-4c8e-a527-00000000002b',
-            'Perawat' => '8b63a2d1-9f74-4c8e-a527-00000000002c',
-            'Apoteker' => '8b63a2d1-9f74-4c8e-a527-00000000002d',
-            'Sopir' => '8b63a2d1-9f74-4c8e-a527-00000000002e',
-            'Pedagang' => '8b63a2d1-9f74-4c8e-a527-00000000002f',
+            'Pedagang Kecil' => '8b63a2d1-9f74-4c8e-a527-000000000038',
+            'Pedagang Besar' => '8b63a2d1-9f74-4c8e-a527-000000000039',
             'Wiraswasta' => '8b63a2d1-9f74-4c8e-a527-000000000030',
-            'Pekerjaan Lainnya' => '8b63a2d1-9f74-4c8e-a527-000000000031',
+            'Wirausaha' => '8b63a2d1-9f74-4c8e-a527-00000000003a',
+            'Buruh' => '8b63a2d1-9f74-4c8e-a527-00000000003b',
+            'Pensiunan' => '8b63a2d1-9f74-4c8e-a527-000000000015',
+            'Tenaga Kerja Indonesia' => '8b63a2d1-9f74-4c8e-a527-00000000003c',
+            'Lainnya' => '8b63a2d1-9f74-4c8e-a527-00000000003d',
         ],
         'nationality' => [
             'Warga Negara Indonesia (WNI)' => '8b63a2d1-9f74-4c8e-a527-000000000032',
             'Warga Negara Asing (WNA)' => '8b63a2d1-9f74-4c8e-a527-000000000033',
         ],
+        'disability' => [
+            'Netra' => '8b63a2d1-9f74-4c8e-a527-000000000045',
+            'Rungu' => '8b63a2d1-9f74-4c8e-a527-000000000046',
+            'Grahita Ringan' => '8b63a2d1-9f74-4c8e-a527-000000000047',
+            'Grahita Sedang' => '8b63a2d1-9f74-4c8e-a527-000000000048',
+            'Daksa Ringan' => '8b63a2d1-9f74-4c8e-a527-000000000049',
+            'Daksa Sedang' => '8b63a2d1-9f74-4c8e-a527-00000000004a',
+            'Laras' => '8b63a2d1-9f74-4c8e-a527-00000000004b',
+            'Wicara' => '8b63a2d1-9f74-4c8e-a527-00000000004c',
+            'Disabilitas Ganda' => '8b63a2d1-9f74-4c8e-a527-00000000004d',
+            'Hiperaktif' => '8b63a2d1-9f74-4c8e-a527-00000000004e',
+            'Kesulitan Belajar' => '8b63a2d1-9f74-4c8e-a527-00000000004f',
+            'Sindrom Down' => '8b63a2d1-9f74-4c8e-a527-000000000050',
+            'Autisme' => '8b63a2d1-9f74-4c8e-a527-000000000051',
+        ],
     ];
+
+    private const INCOME_SEEDS = [
+        'Kurang dari Rp500.000' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-00000000003e', 'min_amount' => 1, 'max_amount' => 499999],
+        'Rp500.000–Rp999.999' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-00000000003f', 'min_amount' => 500000, 'max_amount' => 999999],
+        'Rp1.000.000–Rp1.999.999' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-000000000040', 'min_amount' => 1000000, 'max_amount' => 1999999],
+        'Rp2.000.000–Rp4.999.999' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-000000000041', 'min_amount' => 2000000, 'max_amount' => 4999999],
+        'Rp5.000.000–Rp20.000.000' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-000000000042', 'min_amount' => 5000000, 'max_amount' => 20000000],
+        'Lebih dari Rp20.000.000' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-000000000043', 'min_amount' => 20000001, 'max_amount' => null],
+        'Tidak Berpenghasilan' => ['uuid' => '8b63a2d1-9f74-4c8e-a527-000000000044', 'min_amount' => 0, 'max_amount' => 0],
+    ];
+
+    private function seedRecords(): array
+    {
+        $records = [];
+        foreach (self::SEEDS as $name => $seeds) {
+            foreach ($seeds as $title => $uuid) {
+                $records[$name][$title] = ['uuid' => $uuid];
+            }
+        }
+        $records['income'] = self::INCOME_SEEDS;
+
+        return $records;
+    }
 
     public function safeUp()
     {
         $createdAt = gmdate('Y-m-d H:i:s');
-        foreach (self::SEEDS as $name => $records) {
+        foreach ($this->seedRecords() as $name => $records) {
             $table = '{{%' . $name . '}}';
+            $columns = ['title', 'description', 'created_at', 'created_by', 'is_deleted', 'verlock', 'uuid'];
+            if ($name === 'income') {
+                $columns = array_merge($columns, ['min_amount', 'max_amount']);
+            }
             $rows = [];
             $skipped = 0;
             echo "Seeding {$name}:\n";
-            foreach ($records as $title => $uuid) {
+            foreach ($records as $title => $record) {
+                $uuid = $record['uuid'];
                 // Reject UUID collisions rather than claiming ownership of existing rows.
                 if ((new Query())->from($table)->where(['uuid' => $uuid])->exists($this->db)) {
                     throw new \RuntimeException('Seed UUID already exists in ' . $name . ': ' . $uuid);
@@ -86,10 +111,15 @@ class m261201_100600_seed_demographic_reference_data extends Migration
                     ++$skipped;
                     continue;
                 }
-                $rows[] = [$title, null, $createdAt, null, false, $uuid];
+                $row = [$title, null, $createdAt, 1, false, 0, $uuid];
+                if ($name === 'income') {
+                    $row[] = $record['min_amount'];
+                    $row[] = $record['max_amount'];
+                }
+                $rows[] = $row;
             }
             if ($rows !== []) {
-                $this->batchInsert($table, ['title', 'description', 'created_at', 'created_by', 'is_deleted', 'uuid'], $rows);
+                $this->batchInsert($table, $columns, $rows);
             }
             echo sprintf("    > Inserted: %d; Skipped: %d\n", count($rows), $skipped);
         }
@@ -97,19 +127,22 @@ class m261201_100600_seed_demographic_reference_data extends Migration
 
     public function safeDown()
     {
-        foreach (array_reverse(self::SEEDS, true) as $name => $records) {
+        foreach (array_reverse($this->seedRecords(), true) as $name => $records) {
             $table = '{{%' . $name . '}}';
             // Refuse rollback if seeded references have been edited or soft-deleted.
-            foreach ($records as $title => $uuid) {
+            foreach ($records as $title => $record) {
+                $uuid = $record['uuid'];
                 $row = (new Query())->from($table)->where(['uuid' => $uuid])->one($this->db);
                 if ($row !== false && ($row['title'] !== $title
                     || $row['description'] !== null || $row['updated_at'] !== null
-                    || (int) $row['is_deleted'] !== 0)) {
+                    || (int) $row['is_deleted'] !== 0
+                    || ($name === 'income' && ((string) $row['min_amount'] !== (string) $record['min_amount']
+                        || ($row['max_amount'] === null ? null : (string) $row['max_amount']) !== ($record['max_amount'] === null ? null : (string) $record['max_amount']))))) {
                     throw new \RuntimeException('Seed row has been modified: ' . $name . '/' . $uuid);
                 }
             }
             // Existing foreign keys prevent deletion of references used by resident records.
-            $this->delete($table, ['uuid' => array_values($records)]);
+            $this->delete($table, ['uuid' => array_column($records, 'uuid')]);
         }
     }
 }

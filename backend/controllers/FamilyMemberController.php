@@ -25,6 +25,7 @@ class FamilyMemberController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'transfer' => ['get', 'head', 'post'],
                 ],
             ],
         ];
@@ -42,9 +43,7 @@ class FamilyMemberController extends BaseController
         $searchModel = new FamilyMemberSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_card_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_card_number');
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -76,22 +75,24 @@ class FamilyMemberController extends BaseController
      * @throws ForbiddenHttpException
      * @throws Exception
      */
-    public function actionCreate(): Response|string
+    public function actionCreate(?int $familyId = null): Response|string
     {
         $this->checkAccess('familyMember.create');
 
         $model = new FamilyMember();
+        if ($familyId !== null && Yii::$app->request->isGet) {
+            $model->family_id = $familyId;
+        }
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_card_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_card_number');
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        $options = $this->referenceOptions($model);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -113,18 +114,64 @@ class FamilyMemberController extends BaseController
         $this->checkAccess('familyMember.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['family_id'] = \yii\helpers\ArrayHelper::map(\common\models\Family::find()->orderBy(['family_card_number' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'family_card_number');
-        $options['resident_id'] = \yii\helpers\ArrayHelper::map(\common\models\Resident::find()->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'resident_name');
+        foreach (['family_id', 'resident_id', 'family_relationship', 'start_date', 'end_date'] as $attribute) {
+            $model->setAttribute($attribute, $model->getOldAttribute($attribute));
+        }
+        $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
+        ]);
+    }
+
+    public function actionTransfer(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('familyMember.update', $model);
+        $this->checkAccess('familyMember.create');
+        $this->checkAccess('familyMember.view', $model);
+        $this->checkAccess('family.index');
+
+        if (!$model->canTransfer()) {
+            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Only an open ordinary membership can be transferred to another family.'));
+        }
+
+        $form = new \backend\models\FamilyMemberTransferForm(['transfer_date' => date('Y-m-d')]);
+        if (Yii::$app->request->isPost && $form->load(Yii::$app->request->post()) && $form->validate()) {
+            try {
+                if ($model->transferTo((int) $form->family_id, $form->transfer_date,
+                    $form->family_relationship === null || $form->family_relationship === '' ? null : (int) $form->family_relationship)) {
+                    Yii::$app->session->setFlash('success', Yii::t('common', 'Family membership transferred.'));
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+                foreach ($model->getFirstErrors() as $attribute => $message) {
+                    $form->addError($attribute === 'end_date' ? 'transfer_date' : 'family_id', $message);
+                }
+                if (!$form->hasErrors()) {
+                    $form->addError('family_id', Yii::t('common', 'Unable to transfer family membership.'));
+                }
+            } catch (Exception $exception) {
+                if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                    throw $exception;
+                }
+                Yii::warning('Family membership transfer lock conflict.', __METHOD__);
+                $form->addError('family_id', Yii::t('common', 'Unable to transfer family membership.'));
+            }
+        }
+
+        return $this->render('transfer', [
+            'model' => $model,
+            'formModel' => $form,
+            'options' => \common\models\Family::selectedReferenceOptions($form->family_id),
+            'sourceLabel' => $model->family?->family_register_number ?: '#' . $model->family_id,
+            'residentLabel' => $model->resident?->resident_name,
         ]);
     }
 
@@ -141,10 +188,19 @@ class FamilyMemberController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('familyMember.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function referenceOptions(FamilyMember $model): array
+    {
+        $options = [];
+        $options['family_id'] = (Yii::$app->user->can('family.index') ? \common\models\Family::selectedReferenceOptions($model->family_id) : []);
+        $options['resident_id'] = (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->resident_id) : []);
+        return $options;
     }
 
     /**

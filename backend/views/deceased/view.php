@@ -1,0 +1,44 @@
+<?php
+
+use yii\helpers\Html;
+use yii\widgets\DetailView;
+
+/**
+ * @var yii\web\View $this
+ * @var common\models\Deceased $model
+ */
+
+$this->title = $model->id;
+$this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Deceaseds'), 'url' => ['index']];
+$this->params['breadcrumbs'][] = $this->title;
+?>
+<div class="deceased-view">
+    <div class="card">
+        <div class="card-header">
+            <?php if (Yii::$app->user->can('deceased.index')): ?>
+                <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
+            <?php endif; ?>
+            <?php if (Yii::$app->user->can('deceased.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+            <?php endif; ?>            <?php if (Yii::$app->user->can('deceased.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
+                'class' => 'btn btn-danger',
+                'data' => [
+                    'confirm' => Yii::t('backend', 'Are you sure you want to delete this item?'),
+                    'method' => 'post',
+                ],
+            ]) ?>
+            <?php endif; ?>        </div>
+        <div class="card-body table-responsive">
+            <?php echo DetailView::widget([
+                'model' => $model,
+                'attributes' => [
+                    ['attribute' => 'resident_id', 'value' => $model->resident?->resident_name],
+                    'death_date',
+                    'burial_date',
+                    'burial_place',
+                    'notes:ntext',
+                    
+                ],
+            ]) ?>
+        </div>
+    </div>
+</div>

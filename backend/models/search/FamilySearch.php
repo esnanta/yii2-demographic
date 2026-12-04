@@ -17,16 +17,18 @@ class FamilySearch extends Family
     public function rules(): array
     {
         return [
-            [['family_card_number'], 'string'],
+            [['head_id'], 'integer', 'min' => 1],
+            [['family_register_number'], 'string'],
             [['address'], 'string'],
             [['rt'], 'string'],
             [['rw'], 'string'],
-            [['province_id'], 'integer'],
-            [['regency_id'], 'integer'],
-            [['district_id'], 'integer'],
-            [['village_id'], 'integer'],
+            [['province_id'], 'integer', 'min' => 1],
+            [['regency_id'], 'integer', 'min' => 1],
+            [['district_id'], 'integer', 'min' => 1],
+            [['village_id'], 'integer', 'min' => 1],
             [['postal_code'], 'string'],
-            [['issued_date'], 'string'],
+            [['issued_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            [['notes'], 'string'],
         ];
     }
 
@@ -49,14 +51,17 @@ class FamilySearch extends Family
     public function search(array $params): ActiveDataProvider
     {
         $query = Family::find()->with(array (
-  0 => 'province',
-  1 => 'regency',
-  2 => 'district',
-  3 => 'village',
+  0 => 'head',
+  1 => 'province',
+  2 => 'regency',
+  3 => 'district',
+  4 => 'village',
 ));
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['family_register_number' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);
@@ -66,7 +71,8 @@ class FamilySearch extends Family
             return $dataProvider;
         }
 
-        $query->andFilterWhere(['like', 'family_card_number', $this->family_card_number]);
+        $query->andFilterWhere(['head_id' => $this->head_id]);
+        $query->andFilterWhere(['like', 'family_register_number', $this->family_register_number]);
         $query->andFilterWhere(['like', 'address', $this->address]);
         $query->andFilterWhere(['like', 'rt', $this->rt]);
         $query->andFilterWhere(['like', 'rw', $this->rw]);
@@ -76,6 +82,7 @@ class FamilySearch extends Family
         $query->andFilterWhere(['village_id' => $this->village_id]);
         $query->andFilterWhere(['like', 'postal_code', $this->postal_code]);
         $query->andFilterWhere(['issued_date' => $this->issued_date]);
+        $query->andFilterWhere(['like', 'notes', $this->notes]);
         return $dataProvider;
     }
 }

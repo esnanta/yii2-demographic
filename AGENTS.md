@@ -1,12 +1,12 @@
 # AGENTS.md — Repository Instructions
 
-**Role: HOW TO WORK.** This document guides coding agents working on the `yii2-demographic` repository. It defines repository-specific instructions, architecture boundaries, workflow expectations, and verification requirements. It does not replace project documentation, functional specifications, or software-design references, and it must not describe unimplemented features as current behavior.
+**Role: HOW TO WORK.** This document guides coding agents working in this Yii2-based repository. Prefer reusable engineering and framework conventions; keep project-specific requirements in the relevant project documentation. It defines repository-specific instructions, architecture boundaries, workflow expectations, and verification requirements. It does not replace project documentation, functional specifications, or software-design references, and it must not describe unimplemented features as current behavior.
 
 ## Read first
 
 Before changing code:
 
-- Read this `AGENTS.md`.
+- Read this `AGENTS.md` and any applicable nested `AGENTS.md` before working in a subdirectory. Read `tests/AGENTS.md` for agent-specific testing instructions.
 - Read the relevant project documentation, especially `README.md` and related files under `docs/`.
 - Read `docs/console_project.md` before changing starter-kit, project, or RBAC migrations.
 - Read `.agents/se_principle.md` when making design, abstraction, architecture, or refactoring decisions.
@@ -19,7 +19,7 @@ Before changing code:
 
 - Work only on the `dev` branch unless explicitly instructed otherwise.
 - Verify the target branch before making changes.
-- Preserve existing behavior and starter-kit structure unless the requested task requires modification.
+- Preserve existing behavior, starter-kit scripts, bootstrap, configuration hierarchy, and framework conventions. Prefer existing extension points and narrowly scoped configuration over modifying inherited code. Change inherited scripts only when necessary to satisfy a verified requirement or fix a demonstrated defect; explain why less invasive alternatives are insufficient and add regression coverage where practical.
 - Prefer small, focused, reversible changes over broad refactors.
 - Do not modify unrelated files.
 - Preserve existing uncommitted or remote work.
@@ -28,7 +28,11 @@ Before changing code:
 - Stage and commit only files related to the current logical change.
 - Use clear, descriptive commit messages in English.
 - Do not amend, squash, rewrite, or force-push existing commits without explicit authorization.
-- Push only to the `dev` branch and only when explicitly requested.
+- Before changing files or creating commits, inspect the relevant implementation and present a proposed change to the owner: scope, affected files, rationale, risks, and verification plan. Wait for the owner's approval before implementation.
+- Approval of the proposed change authorizes implementation, review, commit, and push to `dev` within the approved scope. Do not ask for separate push approval for the same change. An explicit instruction to make a specific change also authorizes that change.
+- If the required scope materially changes, explain the new proposal and obtain approval before implementing it.
+- Push only approved changes to `dev`, using a non-force fast-forward update. If verification is blocked by the environment, disclose the limitation and provide the owner with the required verification commands.
+- After pushing, verify the remote branch HEAD and provide a local synchronization command before the grouped test commands. Do not assume the owner's checkout is already synchronized.
 
 ## Core architecture
 
@@ -111,12 +115,23 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 - For a destructive development reset, follow `docs/console_project.md` and rebuild in this order: `migrate/fresh`, `rbac-migrate/up`, then `project-migrate/up`, then `project-rbac-migrate/up`.
 - The test database remains a separate target configured through `TEST_DB_*` values.
 
+## Project optimistic locking
+
+- All demographic domain tables, including project reference and junction tables, must have a non-null integer `verlock` column with database default 0. Apply this only to project domain tables; do not modify starter-kit, RBAC, migration-history or infrastructure tables.
+- Use native Yii2 optimistic locking in the shared demographic model contract; do not add Mootensai dependencies. Treat the submitted version as an expected version, not a user-editable business attribute. Reject missing or malformed versions for versioned HTTP mutations and preserve the original expected version until final persistence. Do not silently replace it with a newly loaded version or automatically retry a stale submission.
+- Preserve transaction boundaries, locked-state domain validation, history protection, audit and status synchronization. Audit all project write paths, including soft delete/restore, conditional/bulk updates and derived state writes, so successful changes invalidate earlier versions and failed transactions restore both database and object state.
+- Keep `verlock` out of normal editable fields, search filters and business displays; render it explicitly as a hidden expected-version field where required. Preserve RBAC, CSRF and input validation. Handle stale conflicts without exposing internal exceptions.
+- Update the console project `_gii` generator before previewing regeneration. Regenerate only schema base models after owner review; never overwrite existing extended models, query classes, controllers, views or search models for this revision. Adapt existing files in place, preserving custom behavior. Starter-kit Gii remains unchanged.
+- Follow [the verlock revision checklist](todo/verlock.md) for project-specific scope and progress. Planned behavior is not implemented until verified.
+
 ## Testing and verification
 
+- Follow `tests/AGENTS.md` for testing instructions, `.agents/testing_principles.md` for testing design decisions, and `tests/README.md` for runnable commands.
 - Start with the smallest relevant test or command.
 - Verify that existing behavior remains intact.
 - Do not remove or weaken tests merely to make an implementation pass.
 - Use the existing Codeception suites and Yii console commands.
+- Run Codeception functional tests with explicit PHP CLI output buffering: `php -d output_buffering=65536 vendor/bin/codecept run -c tests/backend functional` (use the corresponding application suite as needed). PHP CLI defaults to disabled output buffering regardless of `php.ini`; the explicit option avoids session header errors. Do not change global PHP configuration, add shell aliases, or modify application/vendor session behavior solely for this purpose.
 - For console or database-related changes, verify command bootstrap first with commands such as:
 
   ```bash
@@ -127,12 +142,14 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 
 - Run broader checks when the scope of the change warrants them.
 - If verification cannot be completed, state the limitation clearly.
+- Present related verification commands together in one copyable shell code block, separated by blank lines, in execution order: PHP lint, targeted test, full affected suite, and relevant regression suite. Keep the explicit PHP CLI buffering option for functional tests.
 - Review the final diff for unintended changes before committing.
 
 ## Documentation
 
 - Keep `README.md` focused on project usage and developer onboarding.
-- Keep this `AGENTS.md` focused on repository instructions for coding agents.
+- Keep this `AGENTS.md` focused on general repository instructions for coding agents, reusable across similar Yii2 projects. Retain local architecture and safety constraints where needed.
+- Keep agent-specific testing instructions in `tests/AGENTS.md`, testing principles in `.agents/testing_principles.md`, and developer-facing testing workflows in `tests/README.md`. Keep domain requirements and roadmap progress in project-specific documentation.
 - Keep software-design principles in `.agents/se_principle.md`.
 - Update documentation when behavior, configuration, commands, installation flow, or architecture changes.
 - Do not document planned or hypothetical functionality as if it already exists.

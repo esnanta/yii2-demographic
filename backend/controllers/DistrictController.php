@@ -25,9 +25,39 @@ class DistrictController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'reference-options' => ['post'],
                 ],
             ],
         ];
+    }
+
+    /** Returns active child options in the DepDrop response format. */
+    public function actionReferenceOptions(): array
+    {
+        $this->checkAccess('district.index');
+        $this->checkAccess('regency.index');
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+
+        $parents = Yii::$app->request->post('depdrop_parents', []);
+        if (!is_array($parents) || count($parents) !== 1 || !array_key_exists(0, $parents)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        $id = $parents[0];
+        if ($id === '' || $id === null) {
+            return ['output' => [], 'selected' => ''];
+        }
+        if ((!is_string($id) && !is_int($id))
+            || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+
+        $output = [];
+        foreach (District::referenceOptionsByRegency($id) as $key => $label) {
+            $output[] = ['id' => (string) $key, 'name' => $label];
+        }
+
+        return ['output' => $output, 'selected' => ''];
     }
 
     /**
@@ -43,7 +73,7 @@ class DistrictController extends BaseController
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         $options = [];
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['regency_id'] = \common\models\Regency::referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -82,6 +112,7 @@ class DistrictController extends BaseController
         $model = new District();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -89,7 +120,7 @@ class DistrictController extends BaseController
         }
 
         $options = [];
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['regency_id'] = \common\models\Regency::referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -111,6 +142,7 @@ class DistrictController extends BaseController
         $this->checkAccess('district.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -118,7 +150,7 @@ class DistrictController extends BaseController
         }
 
         $options = [];
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options['regency_id'] = \common\models\Regency::referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -138,7 +170,9 @@ class DistrictController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('district.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            throw new \yii\web\ConflictHttpException(
+                $model->getFirstError('title') ?? Yii::t('common', 'Unable to delete the record.')
+            );
         }
 
         return $this->redirect(['index']);

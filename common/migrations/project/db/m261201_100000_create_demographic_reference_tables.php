@@ -4,7 +4,7 @@ use yii\db\Migration;
 
 class m261201_100000_create_demographic_reference_tables extends Migration
 {
-    private const TABLES = ['religion', 'education', 'occupation', 'nationality'];
+    private const TABLES = ['religion', 'education', 'occupation', 'nationality', 'income', 'disability'];
     private const ACTOR_COLUMNS = ['created_by', 'updated_by', 'deleted_by'];
 
     public function safeUp()
@@ -12,11 +12,19 @@ class m261201_100000_create_demographic_reference_tables extends Migration
         foreach (self::TABLES as $name) {
             $table = '{{%' . $name . '}}';
 
-            $this->createTable($table, array_merge([
+            $columns = [
                 'id' => $this->primaryKey(),
                 'title' => $this->string(200)->notNull(),
                 'description' => $this->text()->null(),
-            ], $this->auditColumns(), [
+            ];
+
+            if ($name === 'income') {
+                $columns['min_amount'] = $this->bigInteger()->notNull();
+                $columns['max_amount'] = $this->bigInteger()->null();
+            }
+
+            $this->createTable($table, array_merge($columns, $this->auditColumns(), [
+                'verlock' => $this->integer()->notNull()->defaultValue(0),
                 'uuid' => $this->char(36)->notNull(),
             ]));
 

@@ -11,6 +11,7 @@ use yii\helpers\StringHelper;
 /* @var $model \yii\db\ActiveRecord */
 $model = new $generator->modelClass();
 $safeAttributes = $model->safeAttributes();
+$permission = lcfirst(StringHelper::basename($generator->modelClass));
 
 echo "<?php\n";
 ?>
@@ -41,6 +42,9 @@ use yii\bootstrap4\ActiveForm;
             </div>
             <div class="card-footer">
                 <?php echo "<?php echo " ?>Html::submitButton($model->isNewRecord ? <?php echo $generator->generateString('Create') ?> : <?php echo $generator->generateString('Update') ?>, ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+                <?= "<?php if (Yii::\$app->user->can('{$permission}.index')): ?>" ?>
+                <?php echo "<?php echo " ?>Html::a(Yii::t('yii', 'Cancel'), ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                <?= '<?php endif; ?>' ?>
             </div>
         </div>
     <?php echo "<?php " ?>ActiveForm::end(); ?>

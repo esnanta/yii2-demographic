@@ -15,6 +15,9 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="resident-view">
     <div class="card">
         <div class="card-header">
+            <?php if (Yii::$app->user->can('resident.index')): ?>
+                <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
+            <?php endif; ?>
             <?php if (Yii::$app->user->can('resident.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
             <?php endif; ?>            <?php if (Yii::$app->user->can('resident.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
@@ -24,7 +27,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) ?>
             <?php endif; ?>        </div>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
@@ -37,14 +40,16 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['attribute' => 'religion_id', 'value' => $model->religion?->title],
                     ['attribute' => 'education_id', 'value' => $model->education?->title],
                     ['attribute' => 'occupation_id', 'value' => $model->occupation?->title],
+                    ['attribute' => 'income_id', 'value' => $model->income?->title],
                     ['attribute' => 'marital_status', 'value' => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int) $model->marital_status)],
-                    'marriage_date',
+                    ['attribute' => 'life_status', 'value' => \common\helpers\LifeStatusHelper::getLabel((int) $model->life_status)],
                     ['attribute' => 'nationality_id', 'value' => $model->nationality?->title],
                     'passport_number',
                     'stay_permit_number',
                     'father_name',
                     'mother_name',
-
+                    'notes:ntext',
+                    
                 ],
             ]) ?>
         </div>

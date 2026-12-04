@@ -1,0 +1,214 @@
+<?php
+
+namespace backend\controllers;
+
+use Yii;
+use common\models\Deceased;
+use backend\models\search\DeceasedSearch;
+use common\base\BaseController;
+use yii\db\Exception;
+use yii\db\IntegrityException;
+use yii\web\ForbiddenHttpException;
+use yii\web\NotFoundHttpException;
+use yii\filters\VerbFilter;
+use yii\web\Response;
+
+/**
+ * DeceasedController implements the CRUD actions for the Deceased model.
+ */
+class DeceasedController extends BaseController
+{
+
+    public function behaviors(): array
+    {
+        return [
+            'verbs' => [
+                'class' => VerbFilter::class,
+                'actions' => [
+                    'delete' => ['post'],
+                ],
+            ],
+        ];
+    }
+
+    /**
+     * Lists all Deceased models.
+     * @return string
+     * @throws ForbiddenHttpException
+     */
+    public function actionIndex(): string
+    {
+        $this->checkAccess('deceased.index');
+
+        $searchModel = new DeceasedSearch();
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+
+        $options = $this->referenceOptions($searchModel);
+        return $this->render('index', [
+            'options' => $options,
+            'searchModel' => $searchModel,
+            'dataProvider' => $dataProvider,
+        ]);
+    }
+
+    /**
+     * Displays a single Deceased model.
+     * @param int $id ID
+     * @return string
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     */
+    public function actionView(int $id): string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('deceased.view', $model);
+
+        return $this->render('view', [
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Creates a new Deceased model.
+     * If creation is successful, the browser will be redirected to the 'view' page.
+     * @return string|Response
+     * @throws ForbiddenHttpException
+     * @throws Exception
+     */
+    public function actionCreate(): Response|string
+    {
+        $this->checkAccess('deceased.create');
+
+        $model = new Deceased();
+
+        if (Yii::$app->request->isPost && $model->loadSafely(Yii::$app->request->post())) {
+            $deleted = $model->findDeletedRecord();
+            if ($deleted !== null) {
+                $this->checkAccess('deceased.update', $deleted);
+                if ($this->persistDeath($deleted, true)) {
+                    Yii::$app->session->setFlash('alert', [
+                        'body' => Yii::t('common', 'The previous death record has been restored. Review its original details before making corrections.'),
+                        'options' => ['class' => 'alert-success'],
+                    ]);
+                    return $this->redirect(['view', 'id' => $deleted->id]);
+                }
+                $model->addErrors($deleted->getErrors());
+                if (!$model->hasErrors()) {
+                    $model->addError('resident_id', Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+                }
+            } else {
+                if ($this->persistDeath($model)) {
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+            }
+        }
+
+        $options = $this->referenceOptions($model);
+        return $this->render('create', [
+            'options' => $options,
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Updates an existing Deceased model.
+     * If update is successful, the browser will be redirected to the 'view' page.
+     * @param int $id ID
+     * @return Response|string
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     * @throws Exception
+     */
+    public function actionUpdate(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('deceased.update', $model);
+
+        if (
+            Yii::$app->request->isPost &&
+            $model->loadSafely(Yii::$app->request->post()) &&
+            $this->persistDeath($model)
+        ) {
+            return $this->redirect(['view', 'id' => $model->id]);
+        }
+
+        $options = $this->referenceOptions($model);
+        return $this->render('update', [
+            'options' => $options,
+            'model' => $model,
+        ]);
+    }
+
+    /**
+     * Deletes an existing Deceased model.
+     * If deletion is successful, the browser will be redirected to the 'index' page.
+     * @param int $id ID
+     * @return Response
+     * @throws ForbiddenHttpException
+     * @throws NotFoundHttpException
+     */
+    public function actionDelete(int $id): Response
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('deceased.delete', $model);
+        if (!$model->deleteSafely()) {
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
+        }
+
+        return $this->redirect(['index']);
+    }
+
+    private function persistDeath(Deceased $model, bool $restore = false): bool
+    {
+        try {
+            if ($restore ? $model->restore() : $model->saveSafely()) {
+                return true;
+            }
+            if (!$model->hasErrors()) {
+                $model->addError('resident_id', Yii::t('common', $restore
+                    ? 'Unable to restore the record. Reload and try again.'
+                    : 'Unable to save the death record. Reload and try again.'));
+            }
+            return false;
+        } catch (Exception $exception) {
+            $code = (int) ($exception->errorInfo[1] ?? 0);
+            if (in_array($code, [1205, 1213], true)) {
+                Yii::warning($exception::class . ': death record concurrency conflict', __METHOD__);
+                $model->addError('resident_id', Yii::t('common', 'The record is being changed by another operation. Reload and try again.'));
+                return false;
+            }
+            if (!$restore && $exception instanceof IntegrityException && $code === 1062) {
+                $query = Deceased::find()->withDeleted()->byResident((int) $model->resident_id);
+                if (!$model->getIsNewRecord()) {
+                    $query->andWhere(['<>', 'id', $model->getOldPrimaryKey()]);
+                }
+                if ($query->exists()) {
+                    $model->addError('resident_id', Yii::t('common', 'A death record already exists for this resident.'));
+                    return false;
+                }
+            }
+            throw $exception;
+        }
+    }
+
+    private function referenceOptions(Deceased $model): array
+    {
+        return ['resident_id' => (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->resident_id) : [])];
+    }
+
+    /**
+     * Finds the Deceased model based on its primary key value.
+     * If the model is not found, a 404 HTTP exception will be thrown.
+     * @param int $id ID
+     * @return Deceased the loaded model
+     * @throws NotFoundHttpException if the model cannot be found
+     */
+    protected function findModel(int $id): Deceased    {
+        if (($model = Deceased::findOne($id)) !== null) {
+            return $model;
+        }
+
+        throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+    }
+}

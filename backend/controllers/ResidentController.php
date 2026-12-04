@@ -25,6 +25,7 @@ class ResidentController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'reference-search' => ['get'],
                 ],
             ],
         ];
@@ -35,6 +36,21 @@ class ResidentController extends BaseController
      * @return string
      * @throws ForbiddenHttpException
      */
+    public function actionReferenceSearch(): array
+    {
+        $this->checkAccess('resident.index');
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+        $term = Yii::$app->request->get('q', '');
+        $page = Yii::$app->request->get('page', '1');
+        if (!is_string($term) || (!is_string($page) && !is_int($page))
+            || filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000]]) === false
+            || mb_strlen($term) > 100) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        return Resident::searchReferences($term, (int) $page);
+    }
+
     public function actionIndex(): string
     {
         $this->checkAccess('resident.index');
@@ -42,11 +58,7 @@ class ResidentController extends BaseController
         $searchModel = new ResidentSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['religion_id'] = \yii\helpers\ArrayHelper::map(\common\models\Religion::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['education_id'] = \yii\helpers\ArrayHelper::map(\common\models\Education::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['occupation_id'] = \yii\helpers\ArrayHelper::map(\common\models\Occupation::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['nationality_id'] = \yii\helpers\ArrayHelper::map(\common\models\Nationality::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -85,17 +97,14 @@ class ResidentController extends BaseController
         $model = new Resident();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['religion_id'] = \yii\helpers\ArrayHelper::map(\common\models\Religion::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['education_id'] = \yii\helpers\ArrayHelper::map(\common\models\Education::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['occupation_id'] = \yii\helpers\ArrayHelper::map(\common\models\Occupation::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['nationality_id'] = \yii\helpers\ArrayHelper::map(\common\models\Nationality::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -117,17 +126,14 @@ class ResidentController extends BaseController
         $this->checkAccess('resident.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['religion_id'] = \yii\helpers\ArrayHelper::map(\common\models\Religion::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['education_id'] = \yii\helpers\ArrayHelper::map(\common\models\Education::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['occupation_id'] = \yii\helpers\ArrayHelper::map(\common\models\Occupation::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['nationality_id'] = \yii\helpers\ArrayHelper::map(\common\models\Nationality::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions();
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
@@ -147,10 +153,21 @@ class ResidentController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('resident.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            throw new \yii\web\ConflictHttpException($model->getFirstError('resident_name') ?? Yii::t('common', 'Unable to delete the record.'));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function referenceOptions(): array
+    {
+        $options = [];
+        $options['religion_id'] = \common\models\Religion::referenceOptions();
+        $options['education_id'] = \common\models\Education::referenceOptions();
+        $options['occupation_id'] = \common\models\Occupation::referenceOptions();
+        $options['income_id'] = \common\models\Income::referenceOptions();
+        $options['nationality_id'] = \common\models\Nationality::referenceOptions();
+        return $options;
     }
 
     /**

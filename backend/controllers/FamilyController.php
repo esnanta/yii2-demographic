@@ -25,6 +25,8 @@ class FamilyController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'reference-search' => ['get'],
+                    'change-head' => ['get', 'head', 'post'],
                 ],
             ],
         ];
@@ -35,6 +37,21 @@ class FamilyController extends BaseController
      * @return string
      * @throws ForbiddenHttpException
      */
+    public function actionReferenceSearch(): array
+    {
+        $this->checkAccess('family.index');
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+        $term = Yii::$app->request->get('q', '');
+        $page = Yii::$app->request->get('page', '1');
+        if (!is_string($term) || (!is_string($page) && !is_int($page))
+            || filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000]]) === false
+            || mb_strlen($term) > 100) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        return Family::searchReferences($term, (int) $page);
+    }
+
     public function actionIndex(): string
     {
         $this->checkAccess('family.index');
@@ -42,11 +59,7 @@ class FamilyController extends BaseController
         $searchModel = new FamilySearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
-        $options = [];
-        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
             'searchModel' => $searchModel,
@@ -66,8 +79,14 @@ class FamilyController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('family.view', $model);
 
+        $members = null;
+        if (Yii::$app->user->can('familyMember.index')) {
+            $search = new \backend\models\search\FamilyMemberSearch();
+            $members = $search->search(['FamilyMemberSearch' => ['family_id' => $model->id]]);
+        }
         return $this->render('view', [
             'model' => $model,
+            'members' => $members,
         ]);
     }
 
@@ -85,17 +104,14 @@ class FamilyController extends BaseController
         $model = new Family();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->saveFamily($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions($model, true);
         return $this->render('create', [
             'options' => $options,
             'model' => $model,
@@ -117,20 +133,60 @@ class FamilyController extends BaseController
         $this->checkAccess('family.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
-            $model->saveSafely()
+            $this->saveFamily($model)
         ) {
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
-        $options = [];
-        $options['province_id'] = \yii\helpers\ArrayHelper::map(\common\models\Province::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['regency_id'] = \yii\helpers\ArrayHelper::map(\common\models\Regency::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['district_id'] = \yii\helpers\ArrayHelper::map(\common\models\District::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
-        $options['village_id'] = \yii\helpers\ArrayHelper::map(\common\models\Village::find()->orderBy(['title' => SORT_ASC, 'id' => SORT_ASC])->all(), 'id', 'title');
+        $options = $this->referenceOptions($model, true);
         return $this->render('update', [
             'options' => $options,
             'model' => $model,
+        ]);
+    }
+
+    public function actionChangeHead(int $id): Response|string
+    {
+        $model = $this->findModel($id);
+        $this->checkAccess('family.update', $model);
+        $this->checkAccess('family.view', $model);
+        $this->checkAccess('familyMember.create');
+        $this->checkAccess('familyMember.update');
+        $this->checkAccess('resident.index');
+
+        $form = new \yii\base\DynamicModel(['head_id' => $model->head_id, 'expected_head_id' => (int) $model->head_id]);
+        $form->addRule('expected_head_id', 'required');
+        $form->addRule('expected_head_id', 'integer', ['min' => 0]);
+        $form->addRule('head_id', 'integer', ['min' => 1]);
+        $form->addRule('head_id', 'default', ['value' => null]);
+        if (Yii::$app->request->isPost) {
+            $form->expected_head_id = null;
+        }
+        if (Yii::$app->request->isPost && $form->load(Yii::$app->request->post()) && $form->validate()) {
+            if ((int) $form->expected_head_id !== (int) $model->head_id) {
+                throw new \yii\web\ConflictHttpException(Yii::t('common', 'The family head has changed. Reload the record.'));
+            }
+            try {
+                if ($model->changeHead($form->head_id === null ? null : (int) $form->head_id)) {
+                    Yii::$app->session->setFlash('success', Yii::t('common', 'Family head changed.'));
+                    return $this->redirect(['view', 'id' => $model->id]);
+                }
+                $form->addError('head_id', $model->getFirstError('head_id') ?? Yii::t('common', 'Unable to change the head membership.'));
+            } catch (Exception $exception) {
+                if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                    throw $exception;
+                }
+                Yii::warning('Family head succession lock conflict.', __METHOD__);
+                $form->addError('head_id', Yii::t('common', 'Unable to change the head membership.'));
+            }
+        }
+        return $this->render('change-head', [
+            'model' => $model,
+            'formModel' => $form,
+            'options' => \common\models\Resident::selectedReferenceOptions($form->head_id),
+            'currentHead' => $model->head?->resident_name,
         ]);
     }
 
@@ -147,10 +203,65 @@ class FamilyController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('family.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
         return $this->redirect(['index']);
+    }
+
+    private function saveFamily(Family $model): bool
+    {
+        // Header changes on existing families must use the dedicated succession action.
+        if (!$model->getIsNewRecord() && (string) $model->head_id !== (string) $model->getOldAttribute('head_id')) {
+            $model->head_id = $model->getOldAttribute('head_id');
+            $model->addError('head_id', Yii::t('common', 'Use the change head action to replace the family head.'));
+            return false;
+        }
+        // Header writes can create or close membership periods.
+        $oldHead = $model->getOldAttribute('head_id');
+        $newHead = $model->head_id;
+        if ((string) $oldHead !== (string) $newHead) {
+            if ($newHead !== null && $newHead !== '') {
+                $this->checkAccess('familyMember.create');
+            }
+            if ($oldHead !== null || !$model->getIsNewRecord()) {
+                $this->checkAccess('familyMember.update');
+                $this->checkAccess('familyMember.create');
+            }
+        }
+        return $model->saveSafely();
+    }
+
+    private function referenceOptions(Family $model, bool $dependent = false): array
+    {
+        $options = [];
+        $options['head_id'] = (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->head_id) : []);
+        $options['province_id'] = \common\models\Province::referenceOptions();
+        $options['regency_id'] = $dependent
+            ? \common\models\Regency::referenceOptionsByProvince($model->province_id)
+            : \common\models\Regency::referenceOptions();
+        $options['district_id'] = $dependent
+            ? \common\models\District::referenceOptionsByRegency($model->regency_id)
+            : \common\models\District::referenceOptions();
+        $options['village_id'] = $dependent
+            ? \common\models\Village::referenceOptionsByDistrict($model->district_id)
+            : \common\models\Village::referenceOptions();
+        $options['dependent_geography'] = $dependent;
+        if ($dependent) {
+            // Preserve incomplete or inconsistent existing/submitted geography for explicit correction.
+            foreach (['regency_id', 'district_id', 'village_id'] as $attribute) {
+                $id = $model->$attribute;
+                if ($id !== null && $id !== '' && (!is_scalar($id) || !array_key_exists((string) $id, $options[$attribute]))) {
+                    $options['dependent_geography'] = false;
+                    $options['regency_id'] = \common\models\Regency::referenceOptions();
+                    $options['district_id'] = \common\models\District::referenceOptions();
+                    $options['village_id'] = \common\models\Village::referenceOptions();
+                    break;
+                }
+            }
+        }
+        return $options;
     }
 
     /**

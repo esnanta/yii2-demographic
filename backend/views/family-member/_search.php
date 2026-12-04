@@ -18,15 +18,20 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
-    <?php echo $form->field($model, 'family_id')->dropDownList($options['family_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'resident_id')->dropDownList($options['resident_id'], ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'family_relationship')->dropDownList(\common\helpers\FamilyRelationshipHelper::getList(), ['prompt' => '']) ?>
-    <?php echo $form->field($model, 'start_date') ?>
-    <?php echo $form->field($model, 'end_date') ?>
+    <?php echo $form->errorSummary($model) ?>
+    <div class="row">
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'family_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['family_id'], 'route' => ['/family/reference-search']]) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'family_relationship')->dropDownList(\common\helpers\FamilyRelationshipHelper::getList(), ['prompt' => '']) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'start_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'end_date')->input('date') ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'membershipStatus')->dropDownList(\backend\models\search\FamilyMemberSearch::membershipStatuses(), ['prompt' => '']) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'notes') ?></div>
+    </div>
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>
-        <?php echo Html::resetButton(Yii::t('backend', 'Reset'), ['class' => 'btn btn-secondary']) ?>
+        <?php echo Html::a(Yii::t('backend', 'Reset'), ['index'], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

@@ -44,6 +44,8 @@ class ReligionSearch extends Religion
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['title' => SORT_ASC, 'id' => SORT_ASC]],
         ]);
 
         $this->load($params);

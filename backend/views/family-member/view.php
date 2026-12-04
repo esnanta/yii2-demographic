@@ -15,6 +15,15 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="family-member-view">
     <div class="card">
         <div class="card-header">
+            <?php if ($model->canTransfer()
+                && Yii::$app->user->can('familyMember.update', ['model' => $model])
+                && Yii::$app->user->can('familyMember.create')
+                && Yii::$app->user->can('family.index')): ?>
+                <?= Html::a(Yii::t('common', 'Transfer membership'), ['transfer', 'id' => $model->id], ['class' => 'btn btn-warning']) ?>
+            <?php endif; ?>
+            <?php if (Yii::$app->user->can('familyMember.index')): ?>
+                <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
+            <?php endif; ?>
             <?php if (Yii::$app->user->can('familyMember.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
             <?php endif; ?>            <?php if (Yii::$app->user->can('familyMember.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
@@ -24,16 +33,17 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) ?>
             <?php endif; ?>        </div>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
-                    ['attribute' => 'family_id', 'value' => $model->family?->family_card_number],
+                    ['attribute' => 'family_id', 'value' => ($model->family?->family_register_number ?: '#'.$model->family_id)],
                     ['attribute' => 'resident_id', 'value' => $model->resident?->resident_name],
                     ['attribute' => 'family_relationship', 'value' => $model->family_relationship === null ? null : \common\helpers\FamilyRelationshipHelper::getLabel((int) $model->family_relationship)],
                     'start_date',
                     'end_date',
-
+                    'notes:ntext',
+                    
                 ],
             ]) ?>
         </div>

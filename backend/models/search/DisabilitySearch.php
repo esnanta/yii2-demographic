@@ -1,0 +1,62 @@
+<?php
+
+namespace backend\models\search;
+
+use yii\base\Model;
+use yii\data\ActiveDataProvider;
+use common\models\Disability;
+
+/**
+ * DisabilitySearch represents the model behind the search form about `common\models\Disability`.
+ */
+class DisabilitySearch extends Disability
+{
+    /**
+     * @inheritdoc
+     */
+    public function rules(): array
+    {
+        return [
+            [['title'], 'string'],
+            [['description'], 'string'],
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function scenarios(): array
+    {
+        // bypass scenarios() implementation in the parent class
+        return Model::scenarios();
+    }
+
+    /**
+     * Creates data provider instance with search query applied
+     *
+     * @param array $params
+     *
+     * @return ActiveDataProvider
+     */
+    public function search(array $params): ActiveDataProvider
+    {
+        $query = Disability::find();
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query,
+            'pagination' => ['defaultPageSize' => 20, 'pageSizeLimit' => [1, 100]],
+            'sort' => ['defaultOrder' => ['title' => SORT_ASC, 'id' => SORT_ASC]],
+        ]);
+
+        $this->load($params);
+
+        if (!$this->validate()) {
+            $query->andWhere('0=1');
+            return $dataProvider;
+        }
+
+        $query->andFilterWhere(['like', 'title', $this->title]);
+        $query->andFilterWhere(['like', 'description', $this->description]);
+        return $dataProvider;
+    }
+}

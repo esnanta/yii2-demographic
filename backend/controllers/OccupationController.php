@@ -81,6 +81,7 @@ class OccupationController extends BaseController
         $model = new Occupation();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -109,6 +110,7 @@ class OccupationController extends BaseController
         $this->checkAccess('occupation.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -135,7 +137,9 @@ class OccupationController extends BaseController
         $model = $this->findModel($id);
         $this->checkAccess('occupation.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            throw new \yii\web\ConflictHttpException(
+                $model->getFirstError('title') ?? Yii::t('common', 'Unable to delete the record.')
+            );
         }
 
         return $this->redirect(['index']);

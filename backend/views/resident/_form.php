@@ -26,17 +26,20 @@ use yii\bootstrap4\ActiveForm;
                 <?php echo $form->field($model, 'religion_id')->dropDownList($options['religion_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'education_id')->dropDownList($options['education_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'occupation_id')->dropDownList($options['occupation_id'], ['prompt' => '']) ?>
-                <?php echo $form->field($model, 'marital_status')->dropDownList(\common\helpers\MaritalStatusHelper::getList(), ['prompt' => '']) ?>
-                <?php echo $form->field($model, 'marriage_date')->input('date') ?>
+                <?php echo $form->field($model, 'income_id')->dropDownList($options['income_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'nationality_id')->dropDownList($options['nationality_id'], ['prompt' => '']) ?>
                 <?php echo $form->field($model, 'passport_number')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'stay_permit_number')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'father_name')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'mother_name')->textInput(['maxlength' => true]) ?>
-
+                <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
+                
             </div>
             <div class="card-footer">
                 <?php echo Html::submitButton($model->isNewRecord ? Yii::t('backend', 'Create') : Yii::t('backend', 'Update'), ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+                <?php if (Yii::$app->user->can('resident.index')): ?>
+                    <?= Html::a(Yii::t('yii', 'Cancel'), ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                <?php endif; ?>
             </div>
         </div>
     <?php ActiveForm::end(); ?>

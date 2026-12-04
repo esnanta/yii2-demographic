@@ -15,6 +15,9 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="religion-view">
     <div class="card">
         <div class="card-header">
+            <?php if (Yii::$app->user->can('religion.index')): ?>
+                <?php echo Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
+            <?php endif; ?>
             <?php if (Yii::$app->user->can('religion.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
             <?php endif; ?>            <?php if (Yii::$app->user->can('religion.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
@@ -24,7 +27,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) ?>
             <?php endif; ?>        </div>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
@@ -34,7 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['attribute' => 'created_by', 'value' => $model->createdBy?->username],
                     'updated_at:datetime',
                     ['attribute' => 'updated_by', 'value' => $model->updatedBy?->username],
-
+                    
                 ],
             ]) ?>
         </div>

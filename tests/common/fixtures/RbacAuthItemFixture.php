@@ -7,7 +7,7 @@ use yii\test\ActiveFixture;
 
 class RbacAuthItemFixture extends ActiveFixture
 {
-    public $tableName = 'rbac_auth_item';
+    public $tableName = '{{%rbac_auth_item}}';
     public $depends = [
         RbacAuthRuleFixture::class,
     ];

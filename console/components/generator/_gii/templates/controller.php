@@ -162,6 +162,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = new <?php echo $modelClass ?>();
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -190,6 +191,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $this->checkAccess('<?php echo $permissionPrefix ?>.update', $model);
 
         if (
+            Yii::$app->request->isPost &&
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
@@ -216,11 +218,17 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.delete', $model);
         if (!$model->deleteSafely()) {
-            throw new \yii\web\ConflictHttpException(Yii::t('common', 'Unable to delete the record.'));
+            $errors = $model->getFirstErrors();
+            throw new \yii\web\ConflictHttpException(
+                $errors === []
+                    ? Yii::t('common', 'Unable to delete the record.')
+                    : reset($errors)
+            );
         }
 
         return $this->redirect(['index']);
     }
+
 
     /**
      * Finds the <?php echo $modelClass ?> model based on its primary key value.

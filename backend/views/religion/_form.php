@@ -19,10 +19,13 @@ use yii\bootstrap4\ActiveForm;
 
                 <?php echo $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'description')->textarea(['rows' => 6]) ?>
-
+                
             </div>
             <div class="card-footer">
                 <?php echo Html::submitButton($model->isNewRecord ? Yii::t('backend', 'Create') : Yii::t('backend', 'Update'), ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+                <?php if (Yii::$app->user->can('religion.index')): ?>
+                    <?php echo Html::a(Yii::t('yii', 'Cancel'), ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                <?php endif; ?>
             </div>
         </div>
     <?php ActiveForm::end(); ?>

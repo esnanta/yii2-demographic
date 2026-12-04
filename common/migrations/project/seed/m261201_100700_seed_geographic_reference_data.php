@@ -46,8 +46,9 @@ class m261201_100700_seed_geographic_reference_data extends Migration
             $this->insert($table, array_merge($condition, [
                 'description' => null,
                 'created_at' => $createdAt,
-                'created_by' => null,
+                'created_by' => 1,
                 'is_deleted' => false,
+                'verlock' => 0,
                 'uuid' => $uuid,
             ]));
             $parentId = (int) $this->db->getLastInsertID();

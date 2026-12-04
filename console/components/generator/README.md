@@ -51,7 +51,7 @@ Edit `config/config.php` to configure table groups, generator classes, template 
 
 The `groups` setting maps group names to lists of logical table names. The `master` and `transaction` groups are used by the corresponding CRUD commands. Consult the configuration for the available tables.
 
-The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. The model Gii generator also enforces a table allowlist in `_gii/model/Generator.php`; update that allowlist when adding supported tables. The model namespace and shared base classes are fixed by that generator. The CRUD field conventions (internal columns, reference labels and helper mappings) are defined in `_gii/crud/Generator.php`.
+The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. The model Gii generator also enforces a table allowlist in `_gii/model/Generator.php`; update that allowlist when adding supported tables. The model namespace and shared base classes are fixed by that generator. The CRUD generator implements shared mechanics in `_gii/crud/Generator.php`. Project-specific reference/helper mappings, listing profiles, numeric fields, hints and default ordering are configured in `config/config.php`.
 
 ## Commands
 
@@ -158,6 +158,16 @@ A clean generation produces three model/query files per table and eight CRUD fil
 - Action buttons follow RBAC permissions. Server-side authorization is still mandatory.
 
 RBAC permissions must be created separately using the project RBAC migration stream. Generating CRUD does not grant access or register navigation.
+
+## Template-first maintenance
+
+The demographic console templates are the source of shared MVC conventions. Change the appropriate generator or template before applying a common presentation or scaffolding improvement to existing modules. Keep schema-based base models and protected extended models/query classes separate. Do not copy demographic conventions into the independent starter-kit web CRUD templates.
+
+- GridView uses concise model-specific listing profiles, auto table layout, scrollable tables and permission-aware action buttons.
+- Advanced search is the single filter form (no duplicate inline GridView filters), stays expanded when search parameters are present, and retains all domain fields with date inputs, positive reference IDs, helper filters, bounded pagination and deterministic default sorting. Income amounts use digit-oriented text inputs and exact numeric filters; an empty maximum means no upper limit. Generated controllers request options from the configured related models; no controller-level referenceOptions() method is required. Derived Resident status fields are searchable but remain excluded from persistence forms.
+- Related extended models provide referenceOptions() where needed. Each model owns selection, labels and sorting; the generator only emits calls and reuses identical lookups within an action. BaseActiveRecord and generated base models do not require this optional domain method.
+- DetailView retains domain fields and optional master audit information; forms use safe attributes, validation feedback and permission-aware Cancel/Back navigation.
+- Special workflows (status synchronization, restoration, family succession and transfer, custom search scopes) remain hand-written extensions. The generator does not reconstruct these custom CRUD changes on overwrite.
 
 ## Maintenance and verification
 

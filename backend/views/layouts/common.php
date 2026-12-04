@@ -27,26 +27,30 @@ Yii::info(Yii::$app->components["i18n"]["translations"]['*']['class'], 'test');
 
 $keyStorage = Yii::$app->keyStorage;
 
-$logEntries = [
-    [
-        'label' => Yii::t('backend', 'You have {num} log items', ['num' => SystemLog::find()->count()]),
-        'linkOptions' => ['class' => ['dropdown-item', 'dropdown-header']]
-    ],
-    '<div class="dropdown-divider"></div>',
-];
-foreach (SystemLog::find()->orderBy(['log_time' => SORT_DESC])->limit(5)->all() as $logEntry) {
-    $logEntries[] = [
-        'label' => FAS::icon('exclamation-triangle', ['class' => [$logEntry->level === Logger::LEVEL_ERROR ? 'text-red' : 'text-yellow']]). ' '. $logEntry->category,
-        'url' => ['/system/log/view', 'id' => $logEntry->id]
+$canAccessSystem = Yii::$app->user->can('manager') || Yii::$app->user->can('administrator');
+$logEntries = [];
+if ($canAccessSystem) {
+    $logEntries = [
+        [
+            'label' => Yii::t('backend', 'You have {num} log items', ['num' => SystemLog::find()->count()]),
+            'linkOptions' => ['class' => ['dropdown-item', 'dropdown-header']]
+        ],
+        '<div class="dropdown-divider"></div>',
     ];
-    $logEntries[] = '<div class="dropdown-divider"></div>';
-}
+    foreach (SystemLog::find()->orderBy(['log_time' => SORT_DESC])->limit(5)->all() as $logEntry) {
+        $logEntries[] = [
+            'label' => FAS::icon('exclamation-triangle', ['class' => [$logEntry->level === Logger::LEVEL_ERROR ? 'text-red' : 'text-yellow']]). ' '. $logEntry->category,
+            'url' => ['/system/log/view', 'id' => $logEntry->id]
+        ];
+        $logEntries[] = '<div class="dropdown-divider"></div>';
+    }
 
-$logEntries[] = [
-    'label' => Yii::t('backend', 'View all'),
-    'url' => ['/system/log/index'],
-    'linkOptions' => ['class' => ['dropdown-item', 'dropdown-footer']]
-];
+    $logEntries[] = [
+        'label' => Yii::t('backend', 'View all'),
+        'url' => ['/system/log/index'],
+        'linkOptions' => ['class' => ['dropdown-item', 'dropdown-footer']]
+    ];
+}
 ?>
 
 <?php $this->beginContent('@backend/views/layouts/base.php'); ?>
@@ -91,40 +95,42 @@ $logEntries[] = [
             'items' => [
                 [
                     // timeline events
-                    'label' => FAR::icon('bell').' <span class="badge badge-success navbar-badge">'.TimelineEvent::find()->today()->count().'</span>',
-                    'url'  => ['/timeline-event/index']
+                    'label' => FAR::icon('bell').' <span class="badge badge-success navbar-badge">'.($canAccessSystem ? TimelineEvent::find()->today()->count() : 0).'</span>',
+                    'url'  => ['/timeline-event/index'],
+                    'visible' => $canAccessSystem
                 ],
                 [
                     // log events
-                    'label' => FAS::icon('clipboard-list').' <span class="badge badge-warning navbar-badge">'.SystemLog::find()->count().'</span>',
+                    'label' => FAS::icon('clipboard-list').' <span class="badge badge-warning navbar-badge">'.($canAccessSystem ? SystemLog::find()->count() : 0).'</span>',
                     'url' => '#',
                     'linkOptions' => ['class' => ['no-caret']],
                     'dropdownOptions' => [
                         'class' => ['dropdown-menu', 'dropdown-menu-lg', 'dropdown-menu-right'],
                     ],
                     'items' => $logEntries,
+                    'visible' => $canAccessSystem,
                 ],
                 '<li class="nav-item dropdown user-menu">
                     <a href="#" class="nav-link dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
                         '.Html::img(Yii::$app->user->identity->userProfile->getAvatar('/img/anonymous.png'), ['class' => ['img-circle', 'elevation-2', 'bg-white', 'user-image'], 'alt' => 'User image']).'
-                        '.Html::tag('span', Yii::$app->user->identity->publicIdentity, ['class' => ['d-none', 'd-md-inline']]).'
+                        '.Html::tag('span', Html::encode(Yii::$app->user->identity->publicIdentity), ['class' => ['d-none', 'd-md-inline']]).'
                     </a>
                     <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
                         <!-- User image -->
                         <li class="user-header bg-primary">
                             '.Html::img(Yii::$app->user->identity->userProfile->getAvatar('/img/anonymous.png'), ['class' => ['img-circle', 'elevation-2', 'bg-white'], 'alt' => 'User image']).'
                             <p>
-                                '.Yii::$app->user->identity->publicIdentity.'
+                                '.Html::encode(Yii::$app->user->identity->publicIdentity).'
                                 <small>'.Yii::t('backend', 'Member since {0, date, short}', Yii::$app->user->identity->created_at).'</small>
                             </p>
                         </li>
                         <!-- Menu Footer-->
                         <li class="user-footer">
                             <div class="float-left">
-                                '.Html::a(Yii::t('backend', 'Profile'), ['/sign-in/profile'], ['class' => 'btn btn-default btn-flat']).'
+                                '.($canAccessSystem ? Html::a(Yii::t('backend', 'Profile'), ['/sign-in/profile'], ['class' => 'btn btn-default btn-flat']) : '').'
                             </div>
                             <div class="float-left">
-                                '.Html::a(Yii::t('backend', 'Account'), ['/sign-in/account'], ['class' => 'btn btn-default btn-flat']).'
+                                '.($canAccessSystem ? Html::a(Yii::t('backend', 'Account'), ['/sign-in/account'], ['class' => 'btn btn-default btn-flat']) : '').'
                             </div>
                             <div class="float-right">
                                 '.Html::a(Yii::t('backend', 'Logout'), ['/sign-in/logout'], ['class' => 'btn btn-default btn-flat', 'data-method' => 'post']).'
@@ -171,7 +177,7 @@ $logEntries[] = [
                     ) ?>
                 </div>
                 <div class="info">
-                    <a href="#" class="d-block"><?php echo Yii::$app->user->identity->publicIdentity ?></a>
+                    <a href="#" class="d-block"><?php echo Html::encode(Yii::$app->user->identity->publicIdentity) ?></a>
                 </div>
             </div>
             <!-- /sidebar user panel -->
@@ -206,7 +212,7 @@ $logEntries[] = [
                             'label' => Yii::t('backend', 'Timeline'),
                             'icon' => FAS::icon('stream', ['class' => ['nav-icon']]),
                             'url' => ['/timeline-event/index'],
-                            'badge' => TimelineEvent::find()->today()->count(),
+                            'badge' => $canAccessSystem ? TimelineEvent::find()->today()->count() : 0,
                             'badgeBgClass' => 'badge-success',
                         ],
                         [
@@ -222,7 +228,9 @@ $logEntries[] = [
                             'visible' => Yii::$app->user->can('resident.index')
                                 || Yii::$app->user->can('family.index')
                                 || Yii::$app->user->can('familyMember.index')
-                                || Yii::$app->user->can('familyCard.index'),
+                                || Yii::$app->user->can('residentDisability.index')
+                                || Yii::$app->user->can('marriage.index')
+                                || Yii::$app->user->can('deceased.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Residents'),
@@ -233,24 +241,48 @@ $logEntries[] = [
                         ],
                         [
                             'label' => Yii::t('backend', 'Families'),
-                            'url' => ['/family/index'],
+                            'url' => '#',
                             'icon' => FAS::icon('users', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'family',
-                            'visible' => Yii::$app->user->can('family.index'),
+                            'options' => ['class' => 'nav-item has-treeview'],
+                            'visible' => Yii::$app->user->can('family.index')
+                                || Yii::$app->user->can('familyMember.index'),
+                            'items' => [
+                                [
+                                    'label' => Yii::t('backend', 'Families'),
+                                    'url' => ['/family/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'family',
+                                    'visible' => Yii::$app->user->can('family.index'),
+                                ],
+                                [
+                                    'label' => Yii::t('backend', 'Family Members'),
+                                    'url' => ['/family-member/index'],
+                                    'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
+                                    'active' => Yii::$app->controller->uniqueId === 'family-member',
+                                    'visible' => Yii::$app->user->can('familyMember.index'),
+                                ],
+                            ],
                         ],
                         [
-                            'label' => Yii::t('backend', 'Family Members'),
-                            'url' => ['/family-member/index'],
-                            'icon' => FAS::icon('user-friends', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'family-member',
-                            'visible' => Yii::$app->user->can('familyMember.index'),
+                            'label' => Yii::t('backend', 'Resident Disabilities'),
+                            'url' => ['/resident-disability/index'],
+                            'icon' => FAS::icon('wheelchair', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'resident-disability',
+                            'visible' => Yii::$app->user->can('residentDisability.index'),
                         ],
                         [
-                            'label' => Yii::t('backend', 'Family Cards'),
-                            'url' => ['/family-card/index'],
-                            'icon' => FAS::icon('id-card', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'family-card',
-                            'visible' => Yii::$app->user->can('familyCard.index'),
+                            'label' => Yii::t('backend', 'Marriages'),
+                            'url' => ['/marriage/index'],
+                            'icon' => FAS::icon('ring', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'marriage',
+                            'visible' => Yii::$app->user->can('marriage.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Deceased'),
+                            'url' => ['/deceased/index'],
+                            'icon' => FAS::icon('book', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'deceased',
+                            'visible' => Yii::$app->user->can('deceased.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Master Data'),
@@ -259,6 +291,8 @@ $logEntries[] = [
                                 || Yii::$app->user->can('education.index')
                                 || Yii::$app->user->can('occupation.index')
                                 || Yii::$app->user->can('nationality.index')
+                                || Yii::$app->user->can('income.index')
+                                || Yii::$app->user->can('disability.index')
                                 || Yii::$app->user->can('province.index')
                                 || Yii::$app->user->can('regency.index')
                                 || Yii::$app->user->can('district.index')
@@ -291,6 +325,20 @@ $logEntries[] = [
                             'icon' => FAS::icon('flag', ['class' => ['nav-icon']]),
                             'active' => Yii::$app->controller->uniqueId === 'nationality',
                             'visible' => Yii::$app->user->can('nationality.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Income'),
+                            'url' => ['/income/index'],
+                            'icon' => FAS::icon('money-bill-wave', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'income',
+                            'visible' => Yii::$app->user->can('income.index'),
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Disabilities'),
+                            'url' => ['/disability/index'],
+                            'icon' => FAS::icon('wheelchair', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'disability',
+                            'visible' => Yii::$app->user->can('disability.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Geographic Areas'),

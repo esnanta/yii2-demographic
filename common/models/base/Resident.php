@@ -21,13 +21,15 @@ use yii\db\ActiveQuery;
  * @property int|null $religion_id
  * @property int|null $education_id
  * @property int|null $occupation_id
+ * @property int|null $income_id
  * @property int|null $marital_status
- * @property string|null $marriage_date
+ * @property int $life_status
  * @property int|null $nationality_id
  * @property string|null $passport_number
  * @property string|null $stay_permit_number
  * @property string|null $father_name
  * @property string|null $mother_name
+ * @property string|null $notes
  * @property string $created_at
  * @property int|null $created_by
  * @property string|null $updated_at
@@ -37,12 +39,19 @@ use yii\db\ActiveQuery;
  * @property int|null $deleted_by
  * @property string $uuid
  * @property \common\models\User|null $createdBy
+ * @property \common\models\Deceased|null $deceased
  * @property \common\models\User|null $deletedBy
+ * @property \common\models\Disability[] $disabilities
  * @property \common\models\Education|null $education
+ * @property \common\models\Family[] $families
  * @property \common\models\FamilyMember[] $familyMembers
+ * @property \common\models\Income|null $income
+ * @property \common\models\Marriage[] $marriages
+ * @property \common\models\Marriage[] $marriages0
  * @property \common\models\Nationality|null $nationality
  * @property \common\models\Occupation|null $occupation
  * @property \common\models\Religion|null $religion
+ * @property \common\models\ResidentDisability[] $residentDisabilities
  * @property \common\models\User|null $updatedBy
  */
 class Resident extends BaseActiveRecord
@@ -55,10 +64,12 @@ class Resident extends BaseActiveRecord
     public function rules(): array
     {
         return [
-            [['identity_number', 'sex_code', 'birth_place', 'birth_date', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'marital_status', 'marriage_date', 'nationality_id', 'passport_number', 'stay_permit_number', 'father_name', 'mother_name'], 'default', 'value' => null],
+            [['identity_number', 'sex_code', 'birth_place', 'birth_date', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id', 'marital_status', 'nationality_id', 'passport_number', 'stay_permit_number', 'father_name', 'mother_name', 'notes'], 'default', 'value' => null],
+            [['life_status'], 'default', 'value' => 1],
             [['resident_name'], 'required'],
-            [['sex_code', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'marital_status', 'nationality_id'], 'integer'],
-            [['birth_date', 'marriage_date'], 'safe'],
+            [['sex_code', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id', 'marital_status', 'life_status', 'nationality_id'], 'integer'],
+            [['birth_date'], 'safe'],
+            [['notes'], 'string'],
             [['identity_number'], 'string', 'max' => 16],
             [['resident_name'], 'string', 'max' => 200],
             [['birth_place'], 'string', 'max' => 100],
@@ -66,6 +77,7 @@ class Resident extends BaseActiveRecord
             [['father_name', 'mother_name'], 'string', 'max' => 150],
             [['identity_number'], 'unique', 'filter' => static fn ($query) => $query->withDeleted()],
             [['education_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Education::class, 'targetAttribute' => ['education_id' => 'id']],
+            [['income_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Income::class, 'targetAttribute' => ['income_id' => 'id']],
             [['nationality_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Nationality::class, 'targetAttribute' => ['nationality_id' => 'id']],
             [['occupation_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Occupation::class, 'targetAttribute' => ['occupation_id' => 'id']],
             [['religion_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Religion::class, 'targetAttribute' => ['religion_id' => 'id']],
@@ -85,13 +97,15 @@ class Resident extends BaseActiveRecord
             'religion_id' => Yii::t('common', 'Religion ID'),
             'education_id' => Yii::t('common', 'Education ID'),
             'occupation_id' => Yii::t('common', 'Occupation ID'),
+            'income_id' => Yii::t('common', 'Income ID'),
             'marital_status' => Yii::t('common', 'Marital Status'),
-            'marriage_date' => Yii::t('common', 'Marriage Date'),
+            'life_status' => Yii::t('common', 'Life Status'),
             'nationality_id' => Yii::t('common', 'Nationality ID'),
             'passport_number' => Yii::t('common', 'Passport Number'),
             'stay_permit_number' => Yii::t('common', 'Stay Permit Number'),
             'father_name' => Yii::t('common', 'Father Name'),
             'mother_name' => Yii::t('common', 'Mother Name'),
+            'notes' => Yii::t('common', 'Notes'),
             'created_at' => Yii::t('common', 'Created At'),
             'created_by' => Yii::t('common', 'Created By'),
             'updated_at' => Yii::t('common', 'Updated At'),
@@ -113,9 +127,19 @@ class Resident extends BaseActiveRecord
         return $this->hasOne(\common\models\User::class, ['id' => 'created_by']);
     }
 
+    public function getDeceased(): ActiveQuery
+    {
+        return $this->hasOne(\common\models\Deceased::class, ['resident_id' => 'id']);
+    }
+
     public function getDeletedBy(): ActiveQuery
     {
         return $this->hasOne(\common\models\User::class, ['id' => 'deleted_by']);
+    }
+
+    public function getDisabilities(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Disability::class, ['id' => 'disability_id'])->viaTable('{{%resident_disability}}', ['resident_id' => 'id']);
     }
 
     public function getEducation(): ActiveQuery
@@ -123,9 +147,29 @@ class Resident extends BaseActiveRecord
         return $this->hasOne(\common\models\Education::class, ['id' => 'education_id']);
     }
 
+    public function getFamilies(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Family::class, ['head_id' => 'id']);
+    }
+
     public function getFamilyMembers(): ActiveQuery
     {
         return $this->hasMany(\common\models\FamilyMember::class, ['resident_id' => 'id']);
+    }
+
+    public function getIncome(): ActiveQuery
+    {
+        return $this->hasOne(\common\models\Income::class, ['id' => 'income_id']);
+    }
+
+    public function getMarriages(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Marriage::class, ['bride_id' => 'id']);
+    }
+
+    public function getMarriages0(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Marriage::class, ['groom_id' => 'id']);
     }
 
     public function getNationality(): ActiveQuery
@@ -141,6 +185,11 @@ class Resident extends BaseActiveRecord
     public function getReligion(): ActiveQuery
     {
         return $this->hasOne(\common\models\Religion::class, ['id' => 'religion_id']);
+    }
+
+    public function getResidentDisabilities(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\ResidentDisability::class, ['resident_id' => 'id']);
     }
 
     public function getUpdatedBy(): ActiveQuery
