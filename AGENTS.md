@@ -142,7 +142,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
   php console/yii help project-rbac-migrate
   ```
 
-- Run broader checks when the scope of the change warrants them.
+- Use targeted lint and relevant tests for narrow changes. Run full regression at stage closeout or when shared behavior or broad changes warrant it; do not require all suites for each small module change.
 - If verification cannot be completed, state the limitation clearly.
 - Always present `git pull --ff-only origin dev` in its own shell code block, separate from verification, migration and testing commands. Present related verification commands together in one copyable shell code block in execution order: PHP lint, migration when applicable, targeted test, full affected suite, and relevant regression suite. Keep lint commands compact, one command per line without blank lines between lint commands; combine with related execution commands when practical. Keep destructive operations separately gated by confirmed database targets. Keep the explicit PHP CLI buffering option for functional tests.
 - Review the final diff for unintended changes before committing.

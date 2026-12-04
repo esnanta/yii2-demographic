@@ -177,6 +177,11 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Commit ea7e8af adds eight assertions to existing FamilyMemberTransferTest: unchanged current/old/persisted source state after failed transfer to deleted family, exact source version increment in current/old/persisted state, successor initial version zero, and unchanged membership snapshot after repeated rejected transfer. Existing tests preserved.
 - Lint, targeted transfer and concurrency tests, full regression pending. HTTP form version transport remains VL.5. Next review VL.4.7 marriage update/divorce against existing coverage; avoid redundant implementation.
 
+### VL.4.6 verified and model-layer closeout review
+
+- Owner verified transfer lint, FamilyMemberTransferTest 2/74, FamilyConcurrencyTest 1/73, common 36/1788, backend 9/837, frontend 3/21 (48 tests / 2646 assertions). VL.4.6 complete.
+- VL.4.7 review: existing Marriage update/divorce locked version checks, ABA/no-op rejection, history policy, native persistence and resident synchronization are covered by the verified baseline. No additional application changes required. Deceased and ResidentDisability already use shared versioned persistence; ordinary HTTP no-op handling remains VL.5, independent marriage contention and stale form tests remain VL.6. Do not add speculative overflow handling.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
@@ -185,6 +190,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - [ ] Review dedicated update/delete/restore, family transfer/change-head and marriage divorce GET/POST workflows for expected version transport and final locked-state checks; identify which source/related records require expected versions. Do not silently replace a stale version with a fresh one.
 - [ ] Preserve current form errors and submitted input safely on conflicts; require deliberate reload/review before retry. Verify malformed payloads cannot bypass checks or trigger rendering errors.
 - [ ] Review API/frontend and console mutation paths where applicable; do not change unrelated starter-kit CRUD.
+
+### VL.5.1 Religion MVC pilot
+
+- 5324bdb adapts Religion controller and existing form/grid/detail/search in place. Shared BaseController::requireExpectedVersion uses existing BaseActiveRecord validation/comparison; authorization precedes version checking; malformed/missing 400, mismatch/native stale 409. Fresh no-op checks persisted version after save; no automatic rebase. Grid/detail POST data-params and update hidden input transport the version; create unchanged. Search explicitly allows id/title/description sorting only.
+- db24a4e aligns the CRUD controller generator with the inherited helper now, avoiding incompatible private method redeclaration; generator test checks no duplicated validator/helper. No existing controllers regenerated.
+- 004d425 adds ReligionOptimisticLockCept for two loaded forms, stale/no-op/missing/malformed update, CSRF, fresh update/no-op, grid/detail delete payload, search exclusion and stale/malformed/fresh delete with database snapshots. Existing DemographicAccessCept covers RBAC/method restrictions. Runtime lint and targeted functional/generator checks pending; browser JavaScript interaction and independent-connection race at the no-op check not yet exercised.
+- Owner requested targeted tests for narrow changes and full regression only at final stage or for broad/shared changes. Root AGENTS updated. Proceed with remaining master modules after pilot verification.
 
 ## 6. Marriage stale form protection and concurrency
 
