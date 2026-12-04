@@ -163,6 +163,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Added boundary coverage for valid/invalid versions, maximum-version rejection and successful soft-delete/restore from maximum minus one, including unchanged database and object snapshots on rejection. Runtime verification pending. No new validator, behavior, service or transaction abstraction; no changes to synchronizers or MVC. Controller/generator reuse remains VL.5, ordinary native-update overflow/no-op handling remains VL.4.9.
 - Close VL.4.4g after lint, targeted BaseActiveRecordTest and full regression pass; then proceed to VL.4.5 without speculative refactoring.
 
+### VL.4.4g verified; VL.4.5 family head succession review
+
+- Owner verified both lint checks, BaseActiveRecordTest 7/187, common unit 36/1775, backend functional 9/837 and frontend functional 3/21 (48 tests / 2633 assertions). VL.4.4g complete.
+- Owner explicitly requested avoiding excessive version-limit logic for demographic data. Retain the already tested simple integer validation and soft-delete guard; do not implement additional overflow handling, rollover, version reset or recovery infrastructure. Earlier pending overflow-development notes are superseded; VL.4.9 is limited to practical stale/no-op consistency where required.
+- VL.4.5 review found existing Family::changeHead and FamilyMembershipSynchronizer already implement native versioned writes, expected-version checks, historical preservation, locking and atomic rollback. No application changes justified. Commit 472e22e extends existing FamilyHeadSuccessionTest with exact header version increment in current/old/persisted state and unchanged header/membership snapshots after rejected succession.
+- Lint and targeted family succession/concurrency plus full regression pending. Continue reviewing VL.4.6 onward against existing coverage; do not duplicate implemented logic or add speculative infrastructure. HTTP expected-version transport remains VL.5.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
