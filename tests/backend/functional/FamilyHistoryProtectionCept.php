@@ -6,6 +6,7 @@ use common\models\FamilyMember;
 use common\models\Resident;
 use common\models\User;
 use PHPUnit\Framework\Assert;
+use Symfony\Component\DomCrawler\Crawler;
 use tests\backend\FunctionalTester;
 use yii\db\ActiveRecord;
 use yii\helpers\Url;
@@ -87,13 +88,23 @@ try {
         Assert::assertSame($original, $snapshot());
     }
 
-    $rejectMember = static function (string $url, array $data) use ($I, $snapshot, $original): void {
+    // AJAX requests do not replace InnerBrowser's navigation crawler.
+    // Inspect the latest response body, not the previous GET page.
+    $assertResponseError = static function (string $form, string $message) use ($I): void {
+        $response = new Crawler($I->grabPageSource());
+        $errors = $response->filter($form . ' .alert.alert-danger li')->each(
+            static fn (Crawler $node): string => $node->text()
+        );
+        Assert::assertContains(Yii::t('common', $message), $errors);
+    };
+
+    $rejectMember = static function (string $url, array $data) use ($I, $snapshot, $original, $assertResponseError): void {
         $I->sendAjaxPostRequest($url, ['FamilyMember' => $data]);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($original, $snapshot(), 'Rejected membership update changed persisted data.');
-        $I->see(
-            Yii::t('common', 'Membership history cannot be changed through ordinary updates.'),
-            '.family-member-form'
+        $assertResponseError(
+            '.family-member-form',
+            'Membership history cannot be changed through ordinary updates.'
         );
     };
 
@@ -127,9 +138,9 @@ try {
         ]]);
         $I->seeResponseCodeIs(200);
         Assert::assertSame($original, $snapshot());
-        $I->see(
-            Yii::t('common', 'Use the change head action to replace the family head.'),
-            '.family-form'
+        $assertResponseError(
+            '.family-form',
+            'Use the change head action to replace the family head.'
         );
     }
 
