@@ -64,9 +64,12 @@ try {
     $I->seeResponseCodeIs(200);
     $I->seeElement('input[name="LoginForm[username]"]');
     Assert::assertSame($original, $snapshot());
-    // AJAX access denial for guests uses Yii AccessControl's loginRequired response.
+    // Yii redirects unauthenticated AJAX requests to the configured login URL.
     $I->sendAjaxPostRequest($url, $post);
-    $I->seeResponseCodeIs(403);
+    $I->seeResponseCodeIs(302);
+    $redirect = Yii::$app->response->headers->get('X-Redirect');
+    Assert::assertNotEmpty($redirect);
+    Assert::assertSame(Url::to(['/sign-in/login'], true), $redirect);
     Assert::assertSame($original, $snapshot());
 
     $I->comment('All authorized fixture roles may open the form without mutation.');
