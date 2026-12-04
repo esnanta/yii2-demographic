@@ -156,6 +156,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - Retain the existing optional callback and native version mechanism; avoid additional transaction abstractions. Finish runtime verification of this narrow fix before consolidating version validation or other refactoring. BaseActiveRecord::changeDeletedState and controller templates remain unchanged. Public validation consolidation is a separate review item; HTTP adaptation remains VL.5.
 - Targeted tests and full common/backend/frontend regression pending.
 
+### VL.4.4f verified and VL.4.4g validation consolidation
+
+- Owner verified four lint checks, FamilyHeadSuccessionTest 1/37, ResidentStatusSynchronizerTest 4/136, FamilyMembershipSynchronizerTest 1/37 and FamilyConcurrencyTest 1/73. Full common unit 35/1740, backend functional 9/837 and frontend functional 3/21 passed (47 tests / 2598 assertions without double-counting targeted tests). Nested stale callback rollback correction verified.
+- Commit f9272e8 consolidates version validation in BaseActiveRecord::isValidLockVersion() using native NumberValidator and one private MAX_LOCK_VERSION constant. beforeSave, matchesLockVersion and changeDeletedState reuse it. Soft-delete/restore retain the existing atomic state/version predicate, audit, increment and boolean contract; only validation is simplified.
+- Added boundary coverage for valid/invalid versions, maximum-version rejection and successful soft-delete/restore from maximum minus one, including unchanged database and object snapshots on rejection. Runtime verification pending. No new validator, behavior, service or transaction abstraction; no changes to synchronizers or MVC. Controller/generator reuse remains VL.5, ordinary native-update overflow/no-op handling remains VL.4.9.
+- Close VL.4.4g after lint, targeted BaseActiveRecordTest and full regression pass; then proceed to VL.4.5 without speculative refactoring.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
