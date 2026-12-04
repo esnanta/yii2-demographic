@@ -31,8 +31,12 @@ final class ResidentStatusSynchronizer
                 return false;
             }
             if ($before !== null && !$record->matchesLockVersion($before['verlock'])) {
+                // Preserve the caller's stale error contract. The callback may throw;
+                // invoke it before rollback so the catch block rolls back only once.
+                // Do not perform writes or manage transactions in this callback.
+                $result = $onStale === null ? false : $onStale();
                 $transaction->rollBack();
-                return $onStale === null ? false : $onStale();
+                return $result;
             }
             $ids = self::partyIds($record, $before ?? [], $attributes);
             self::lockResidents($ids);

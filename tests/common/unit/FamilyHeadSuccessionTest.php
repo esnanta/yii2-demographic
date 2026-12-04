@@ -56,7 +56,11 @@ class FamilyHeadSuccessionTest extends Unit
             $this->assertTrue($family->save());
             $before = FamilyMember::find()->byFamily((int) $family->id)->orderBy('id')->asArray()->all();
             $familyBefore = Family::findOne($family->id)->getAttributes();
+            $level = $transaction->getLevel();
             $this->assertFalse($staleHeader->changeHead((int) $b->id));
+            $this->assertTrue($transaction->getIsActive());
+            $this->assertSame($level, $transaction->getLevel());
+            $this->assertNotNull(Family::findOne($family->id));
             $this->assertTrue($staleHeader->hasErrors('head_id'));
             $this->assertSame((int) $a->id, (int) $staleHeader->head_id);
             $this->assertSame($familyBefore, Family::findOne($family->id)->getAttributes());

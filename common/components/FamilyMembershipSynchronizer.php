@@ -32,8 +32,12 @@ final class FamilyMembershipSynchronizer
                 return self::fail($record, 'head_id', 'The family head has changed. Reload the record.');
             }
             if ($before !== null && !$record->matchesLockVersion($before['verlock'])) {
+                // Preserve the caller's stale error contract. The callback may throw;
+                // invoke it before rollback so the catch block rolls back only once.
+                // Do not perform writes or manage transactions in this callback.
+                $result = $onStale === null ? false : $onStale();
                 $transaction->rollBack();
-                return $onStale === null ? false : $onStale();
+                return $result;
             }
             $familyIds = $record instanceof Family
                 ? self::ids([$before['id'] ?? null])
