@@ -142,7 +142,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 
 - Run broader checks when the scope of the change warrants them.
 - If verification cannot be completed, state the limitation clearly.
-- Present related verification commands together in one copyable shell code block, separated by blank lines, in execution order: PHP lint, targeted test, full affected suite, and relevant regression suite. Keep the explicit PHP CLI buffering option for functional tests.
+- Present related verification commands together in one copyable shell code block in execution order: PHP lint, migration when applicable, targeted test, full affected suite, and relevant regression suite. Keep lint commands compact, one command per line without blank lines between lint commands; combine with related execution commands when practical. Keep destructive operations separately gated by confirmed database targets. Keep the explicit PHP CLI buffering option for functional tests.
 - Review the final diff for unintended changes before committing.
 
 ## Documentation

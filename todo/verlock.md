@@ -1,6 +1,6 @@
 # TODO — Project Native Optimistic Locking (verlock)
 
-Status: owner-approved architecture revision, 2026-12-04. VL.1 schema and seed source changes committed; runtime verification pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
+Status: owner-approved architecture revision, 2026-12-04. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
 
 ## 0. Scope and safety
 
@@ -10,7 +10,7 @@ Status: owner-approved architecture revision, 2026-12-04. VL.1 schema and seed s
 - [ ] Verify local dev branch, working tree, remote HEAD, actual development/test database targets and current schema. Never reset production or accidentally target the test DB.
 - [ ] Inventory all eight project schema migrations, seed paths, 16 base/extended/query models, generator allowlists, controllers, forms, search models, fixtures and all mutation paths. Reconcile historical 17-table references with current 16-table schema (family_card removed).
 - [x] Review applicable AGENTS files, design/testing principles and locked Yii2 version source (ActiveRecord, OptimisticLockBehavior, StaleObjectException). Static native contract reviewed; project integration/runtime compatibility remains pending.
-- [ ] Close Stage 17.7.4.4.1 corrected access-test runtime verification or record blocker and baseline; run existing suites before persistence changes.
+- [x] Owner verified corrected Stage 17.7.4.4.1 and baseline after VL.1 source changes: access 1/125, common unit 28/936, backend functional 9/826, frontend functional 3/21, all pass.
 
 ### VL.0 static inventory and baseline findings (2026-12-04)
 
@@ -31,12 +31,17 @@ Current scope: religion, education, occupation, nationality, income, disability,
 - [x] Source: all eight project schema migrations revised in bc4ad11e; reviewed diff confirms exactly one verlock definition before UUID per migration (16 tables). Existing FK/index/audit/soft-delete definitions unchanged. New project domain tables must follow the same contract.
 - [x] Seed source: both project seed migrations explicitly set verlock = 0 and created_by = 1 in 1460f075; reviewed batchInsert column/value alignment, geographic insert and preserved UUIDs/data/skip behavior. Starter-kit seed creates webmaster ID 1 and starter-kit RBAC assigns administrator to ID 1. Seed README updated.
 - [ ] Verify seed runtime (53 demographic + 4 geographic on a clean schema) and fixture compatibility. Existing skipped rows are not rewritten; created_by remains nullable for non-seed operations.
-- [ ] Lint migrations and verify rollback/reapply on disposable target. Owner performs any destructive development reset only after target confirmation, following docs/console_project.md; never use project-migrate/fresh or project-rbac-migrate/fresh.
+- [x] Owner reported PHP lint passed for all eight schema and two seed migration files.
+- [ ] Verify rollback/reapply on disposable target; owner reported migration up successful but did not supply separate target/rollback transcripts. Owner performs any destructive development reset only after target confirmation, following docs/console_project.md; never use project-migrate/fresh or project-rbac-migrate/fresh.
 - [ ] Verify all 16 project tables have the correct default, type, nullability and prefix; confirm starter-kit/RBAC/infrastructure schema unchanged. Prepare separate test DB using documented workflow.
 
 ### VL.1 implementation status (2026-12-04)
 
 Source commits bc4ad11e (schema) and 1460f075 (seed) pushed to dev; reviewed remote diffs. PHP lint, local baseline, project-only rollback/reapply on development and separate test DB, schema/seed checks and regression suites remain pending. No local database operation performed. Do not run project-migrate/fresh; stop on rollback error. Preserve existing models/controllers/views/search/query and generator until their designated stages. Seed safeDown unchanged for compatibility with the old schema during rebuild; review version-aware seed rollback protection before operational use.
+
+### Owner verification update
+
+Owner supplied successful lint for all ten project schema/seed PHP files and reported migration up successful. Attached Codeception log confirms targeted MarriageWorkflowAccessCept 1 test / 125 assertions, common unit 28 / 936, backend functional 9 / 826, frontend functional 3 / 21; all passed. Nonduplicated total 40 tests / 1783 assertions. Debug log confirms functional DB yii2_demographic_test and expected guest 302 with X-Redirect. No new acceptance run. Physical verlock column/seed values, development target and separate rollback/reapply evidence remain unverified. Proceed with VL.2 design; do not claim full VL.1 runtime closeout until these checks are supplied.
 
 ## 2. Shared model persistence contract
 
