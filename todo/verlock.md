@@ -205,6 +205,13 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - a64b58d adds one loop-based MasterOptimisticLockCept covering all nine modules, including hidden update version, missing/stale update, successful version increment, search exclusion, grid/detail delete version, stale/fresh delete and snapshots. Income fixture temporarily hides existing active ranges with fixture-only writes and restores their deletion flags in finally; child geographic fixtures processed before parents. Existing Religion test covers malformed payload, CSRF and fresh no-op contract. Runtime checks pending.
 - Because nine modules are changed together, run lint of the 46 modified PHP files, targeted MasterOptimisticLockCept and relevant reference/geographic tests, then broad common/backend/frontend regression. Browser JavaScript interaction remains separate. Proceed to Resident after verification.
 
+### VL.5.2 verified and VL.5.3 Resident MVC adaptation
+
+- Owner verified all 46 lint checks, MasterOptimisticLockCept 1/217, common unit 36/1804, backend functional 11/1117 and frontend functional 3/21 (50 tests / 2942 assertions). All ten master modules verified; VL.5.2 complete.
+- b927b9b adapts Resident controller, search, form, grid and detail in place using the verified Religion pattern. Preserve reference options and reference-search endpoint, derived read-only statuses, search status filters and existing reference/death guards. No geographic dependent dropdown exists in the Resident form; family geography remains outside this change. No domain/persistence changes or regeneration.
+- 5561cb8 adds ResidentOptimisticLockCept covering missing version, stale update/delete after derived life-status change, fresh correction with forged internal/status fields ignored, invalid birth-date rejection, referenced resident deletion rejection, fresh delete after death soft deletion, grid/detail version transport and search exclusion. Existing DemographicAccessCept covers unauthorized deletion; Religion pilot covers common malformed/CSRF/no-op contract.
+- Runtime lint and targeted ResidentOptimisticLockCept, DemographicAccessCept, ResidentIntegrityTest, ResidentMassAssignmentTest and ResidentStatusSynchronizerTest pending. Full regression deferred until broader changes/final gate. Browser JavaScript and independent-connection HTTP race remain unverified. Proceed to Family/FamilyMember only after targeted verification.
+
 ## 6. Marriage stale form protection and concurrency
 
 - [ ] Complete Stage 17.7.4.4.2 using native verlock for ordinary update and dedicated divorce; retain history and eligibility checks, death chronology and synchronization.
