@@ -5,6 +5,7 @@ namespace tests\common\unit;
 use Codeception\Test\Unit;
 use common\models\Marriage;
 use common\models\Resident;
+use yii\db\StaleObjectException;
 
 class MarriageTest extends Unit
 {
@@ -54,6 +55,18 @@ class MarriageTest extends Unit
             $this->assertSame(2, (int) Marriage::find()->byResident((int) $groom->id)->confirmed('2025-02-01')->count());
             $this->assertSame(1, (int) Marriage::find()->byBride((int) $bride->id)->divorced('2025-02-01')->count());
             $this->assertFalse(Marriage::find()->byId($remarriage->id)->confirmed('2024-12-31')->exists());
+            $before = Resident::findOne($groom->id)->getAttributes();
+            $this->assertGreaterThan((int) $groom->verlock, (int) $before['verlock']);
+            $groom->resident_name = 'Renamed groom';
+            try {
+                $groom->save();
+                $this->fail('Expected the stale resident update to be rejected.');
+            } catch (StaleObjectException $exception) {
+                $this->assertSame($before, Resident::findOne($groom->id)->getAttributes());
+            }
+
+            // Start a new edit from the current persisted resident state.
+            $this->assertTrue($groom->refresh());
             $groom->resident_name = 'Renamed groom';
             $this->assertTrue($groom->save());
             $this->assertSame('Test groom', Marriage::find()->byId($history->id)->one()->groom_name);
