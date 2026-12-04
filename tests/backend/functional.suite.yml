@@ -7,3 +7,5 @@ modules:
     config:
       Yii2:
          configFile: '../config/backend/functional.php'
+         recreateComponents:
+           - view
