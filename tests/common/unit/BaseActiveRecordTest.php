@@ -4,8 +4,8 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\models\Family;
-use common\models\Resident;
 use common\models\Religion;
+use common\models\Resident;
 use RuntimeException;
 use yii\db\ActiveRecord;
 use yii\db\StaleObjectException;
@@ -65,6 +65,46 @@ class BaseActiveRecordTest extends Unit
             $this->assertSame(4, (int) $record->verlock);
             $this->assertFalse($deleted->restore());
             $this->assertSame(4, (int) Religion::findOne($record->id)->verlock);
+            // Same deletion state but a newer version must also reject stale restoration.
+            $this->assertTrue($record->softDelete());
+            $this->assertSame(5, (int) $record->verlock);
+            $before = Religion::find()->deleted()->byId($record->id)->one()->getAttributes();
+            $this->assertFalse($deleted->restore());
+            $this->assertSame($before, Religion::find()->deleted()->byId($record->id)->one()->getAttributes());
+            $this->assertTrue($record->restore());
+            $this->assertSame(6, (int) $record->verlock);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
+    public function testVersionInitializationAndInvalidVersion(): void
+    {
+        $transaction = Religion::getDb()->beginTransaction();
+        try {
+            $record = new Religion(['title' => 'Restricted version insert']);
+            $record->verlock = 42;
+            $this->assertTrue($record->insert(false, ['title', 'uuid', 'created_at', 'created_by']));
+            $this->assertSame(0, $record->verlock);
+            $this->assertSame(0, $record->getOldAttribute('verlock'));
+            $this->assertSame(0, (int) Religion::findOne($record->id)->verlock);
+            $this->assertTrue($record->refresh());
+            $before = $record->getAttributes();
+            foreach ([null, -1, 'not-a-version', '1.5', [], true, '2147483648'] as $invalid) {
+                $record->verlock = $invalid;
+                $record->description = 'Invalid version correction';
+                try {
+                    $record->save(false);
+                    $this->fail('Expected invalid version to be rejected.');
+                } catch (StaleObjectException $exception) {
+                    $this->assertSame($before, Religion::findOne($record->id)->getAttributes());
+                }
+                $this->assertFalse($record->softDelete());
+                $this->assertTrue($record->refresh());
+            }
+            $record->description = 'Valid correction after rejection';
+            $this->assertTrue($record->save(false));
+            $this->assertSame(1, (int) $record->verlock);
         } finally {
             $transaction->rollBack();
         }
@@ -91,7 +131,7 @@ class BaseActiveRecordTest extends Unit
         $state = $record->captureAttributeState();
         $this->assertAttributeStateSame($expected, $state);
         $this->assertArrayHasKey('notes', $state);
-        foreach (['id', 'uuid', 'is_deleted', 'created_at', 'updated_at'] as $attribute) {
+        foreach (['id', 'uuid', 'is_deleted', 'created_at', 'updated_at', 'verlock'] as $attribute) {
             $this->assertArrayNotHasKey($attribute, $state);
         }
         $this->assertTrue($record->getIsNewRecord());
@@ -229,6 +269,7 @@ class BaseActiveRecordTest extends Unit
             $this->assertTrue($record->save(), json_encode($record->getErrors()));
             $this->assertTrue($record->refresh());
             $this->assertSame('Retry after update failure', $record->notes);
+            $this->assertSame((int) $before['verlock'] + 1, (int) $record->verlock);
             $this->assertSame(0, (int) $record->is_deleted);
             $this->assertSame($before['uuid'], $record->uuid);
             $this->assertSame($before['created_at'], $record->created_at);
