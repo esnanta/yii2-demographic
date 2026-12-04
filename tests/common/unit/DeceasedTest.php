@@ -4,6 +4,7 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\models\Deceased;
+use common\models\Marriage;
 use common\helpers\LifeStatusHelper;
 use common\models\Resident;
 
@@ -76,6 +77,80 @@ class DeceasedTest extends Unit
             $this->assertSame((int) $resident->id, (int) Deceased::find()->byId($record->id)->one()->resident_id);
             $this->assertSame(1, (int) Deceased::find()->withDeleted()->byResident((int) $resident->id)->count());
             $this->assertTrue(Resident::find()->byId($resident->id)->exists());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
+    public function testDeathMarriageChronology(): void
+    {
+        $transaction = Deceased::getDb()->beginTransaction();
+        try {
+            $groom = new Resident(['resident_name' => 'Chronology groom']);
+            $bride = new Resident(['resident_name' => 'Chronology bride']);
+            $this->assertTrue($groom->save());
+            $this->assertTrue($bride->save());
+            $marriage = new Marriage([
+                'groom_id' => $groom->id, 'bride_id' => $bride->id,
+                'groom_name' => 'Chronology groom', 'bride_name' => 'Chronology bride',
+                'marriage_date' => '2020-01-01', 'divorce_date' => '2022-01-01',
+            ]);
+            $this->assertTrue($marriage->save(), json_encode($marriage->getErrors()));
+            $snapshot = static fn (): array => [
+                Resident::findOne($groom->id)->getAttributes(),
+                Resident::findOne($bride->id)->getAttributes(),
+                Marriage::findOne($marriage->id)->getAttributes(),
+                Deceased::find()->withDeleted()->byResident((int) $bride->id)->asArray()->all(),
+            ];
+            $before = $snapshot();
+            foreach (['2019-01-01', '2021-01-01'] as $date) {
+                $death = new Deceased(['resident_id' => $bride->id, 'death_date' => $date]);
+                $this->assertFalse($death->save());
+                $this->assertTrue($death->hasErrors('death_date'));
+                $this->assertTrue($death->getIsNewRecord());
+                $this->assertSame($before, $snapshot());
+                $this->assertFalse($death->save(false));
+                $this->assertSame($before, $snapshot());
+            }
+
+            // The date-only policy permits death on the divorce date.
+            $death = new Deceased(['resident_id' => $bride->id, 'death_date' => '2022-01-01']);
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame(LifeStatusHelper::DECEASED, (int) Resident::findOne($bride->id)->life_status);
+            $before = $snapshot();
+            $death->death_date = '2021-01-01';
+            $this->assertFalse($death->save());
+            $this->assertTrue($death->hasErrors('death_date'));
+            $this->assertSame($before, $snapshot());
+            $this->assertFalse($death->save(false));
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($death->refresh());
+            $death->death_date = '2023-01-01';
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertTrue($death->softDelete());
+
+            // A later historical marriage blocks restore of the persisted death date.
+            $later = new Marriage([
+                'groom_id' => $bride->id, 'groom_name' => 'Chronology bride',
+                'bride_name' => 'External spouse', 'marriage_date' => '2024-01-01',
+            ]);
+            $this->assertTrue($later->save(), json_encode($later->getErrors()));
+            $before = $snapshot();
+            $laterBefore = Marriage::findOne($later->id)->getAttributes();
+            $death->death_date = '2025-01-01';
+            $this->assertFalse($death->restore());
+            $this->assertTrue($death->hasErrors('death_date'));
+            $this->assertSame($before, $snapshot());
+            $this->assertSame($laterBefore, Marriage::findOne($later->id)->getAttributes());
+            $this->assertTrue($later->softDelete());
+            $proposal = new Marriage([
+                'groom_id' => $bride->id, 'groom_name' => 'Chronology bride',
+                'bride_name' => 'External spouse', 'proposal_date' => '2024-01-01',
+            ]);
+            $this->assertTrue($proposal->save(), json_encode($proposal->getErrors()));
+            $this->assertTrue($death->restore(), json_encode($death->getErrors()));
+            $this->assertSame('2023-01-01', $death->death_date);
+            $this->assertSame(LifeStatusHelper::DECEASED, (int) Resident::findOne($bride->id)->life_status);
         } finally {
             $transaction->rollBack();
         }

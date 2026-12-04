@@ -58,7 +58,9 @@ class Deceased extends BaseDeceased
             return false;
         }
         $this->clearErrors();
-        return ResidentStatusSynchronizer::mutate($this, fn () => $this->restoreValidated());
+        return ResidentStatusSynchronizer::mutate($this, fn (?array $before) =>
+            $before !== null && $this->validateMarriageChronology($before['resident_id'], $before['death_date'])
+                && $this->restoreValidated());
     }
 
     private function restoreValidated(): bool
@@ -91,13 +93,51 @@ class Deceased extends BaseDeceased
 
     public function insert($runValidation = true, $attributes = null)
     {
-        return ResidentStatusSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+        return ResidentStatusSynchronizer::mutate($this, fn () =>
+            $this->validateMarriageChronology($this->resident_id, $this->death_date)
+                && parent::insert($runValidation, $attributes));
     }
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return ResidentStatusSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames),
+        return ResidentStatusSynchronizer::mutate($this, function (?array $before) use ($runValidation, $attributeNames) {
+            if ($before === null) {
+                return false;
+            }
+            // Compare the values that will actually be persisted by a restricted update.
+            $values = array_replace($before, $this->getDirtyAttributes($attributeNames));
+            if (!$this->validateMarriageChronology($values['resident_id'], $values['death_date'])) {
+                return false;
+            }
+            return parent::update($runValidation, $attributeNames);
+        },
             static fn () => throw new \yii\db\StaleObjectException('The object being updated is outdated.'));
+    }
+
+    /**
+     * Check actual legal events under the locks acquired by the status synchronizer.
+     * This persistence guard also applies when ordinary model validation is skipped.
+     */
+    private function validateMarriageChronology(mixed $residentId, mixed $deathDate): bool
+    {
+        // Ordinary schema/date validators handle malformed inputs.
+        $id = filter_var($residentId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false || !is_string($deathDate)
+            || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $deathDate)) {
+            return true;
+        }
+
+        $query = Marriage::find()->byResident($id)->andWhere(['or',
+            ['>', 'marriage_date', $deathDate],
+            ['>', 'divorce_date', $deathDate],
+        ]);
+        $db = static::getDb();
+        $command = $query->createCommand($db);
+        if ($db->createCommand($command->getRawSql() . ' FOR UPDATE')->queryOne() !== false) {
+            $this->addError('death_date', Yii::t('common', 'Death date cannot precede a recorded marriage or divorce date.'));
+            return false;
+        }
+        return true;
     }
 
     public function softDelete(): bool
