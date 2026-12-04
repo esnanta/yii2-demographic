@@ -2,7 +2,6 @@
 
 namespace common\components;
 
-use common\behaviors\AuditBehavior;
 use common\base\BaseActiveRecord;
 use common\helpers\LifeStatusHelper;
 use common\helpers\MaritalStatusHelper;
@@ -163,12 +162,13 @@ final class ResidentStatusSynchronizer
             if ((int) $resident['life_status'] === $life && $oldMarital === $marital) {
                 continue;
             }
-            if (Resident::updateAll([
-                'life_status' => $life,
-                'marital_status' => $marital,
-                'updated_at' => gmdate('Y-m-d H:i:s'),
-                'updated_by' => AuditBehavior::currentActorId(),
-            ], ['id' => $id]) !== 1) {
+            // Use the locked row, not a fresh non-locking read. Native instance
+            // persistence owns audit attributes and the optimistic version increment.
+            $model = new Resident();
+            Resident::populateRecord($model, $resident);
+            $model->life_status = $life;
+            $model->marital_status = $marital;
+            if ($model->update(false, ['life_status', 'marital_status', 'updated_at', 'updated_by']) !== 1) {
                 throw new \RuntimeException('Unable to synchronize resident status: ' . $id);
             }
         }

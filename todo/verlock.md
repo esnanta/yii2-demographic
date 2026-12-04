@@ -113,6 +113,14 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - [ ] Audit ResidentStatusSynchronizer and family transfer/head succession workflows, including derived status writes, direct conditional updates, transaction/savepoint and object state restoration. Preserve pessimistic locks and cross-record consistency; compare expected versions before rebasing state under locks.
 - [ ] Ensure all legitimate writes advance affected record versions, including soft delete/restore and derived changes; avoid gratuitous version increments for unchanged records. Verify no loss of existing behavior.
 
+### VL.4.1–VL.4.2 first tranche
+
+- Owner reported interactive regeneration of 16 base files and preservation of 48 extended/query/search files, lint 16 files, targeted generator 1/625, common 31/1625, backend 9/833, frontend 3/21 passed. Local generated diff, repeat dry run and owner commit/push remain unverified.
+- Reviewed method inventory of all ten master models and query classes: no custom persistence write methods beyond inherited reference protection; preserve their existing validation, queries and reference options.
+- Owner approved persistence ownership: native instance update preferred, explicit version increments on necessary direct writes allowed, no global updateAll override, preserve tested BaseActiveRecord::changeDeletedState unchanged.
+- Replace resident status direct update with native instance update populated from the locked row, retaining the restricted status/audit field list, no-op guard, and transaction. Test native version increment, audit, no-op refresh and stale ordinary resident write.
+- Partial Resident::refreshDerivedStatuses currently refreshes status/audit only; deliberately do not silently adopt a newer version on a partially refreshed instance. Review safe refresh semantics and callers in subsequent tranche. Family direct writes, locked source rebasing, overflow and rollback after derived writes remain pending. Local tests pending.
+
 ## 5. Existing MVC adaptation (in place, not regeneration)
 
 - [ ] Pilot one master module (Religion): update form hidden version, controller conflict handling, search/grid/detail exclusion and existing RBAC/CSRF behavior; run targeted tests.
