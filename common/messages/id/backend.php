@@ -196,4 +196,9 @@ return [
     'Regencies' => 'Kabupaten/Kota',
     'Districts' => 'Kecamatan',
     'Villages' => 'Desa/Kelurahan',
+    'Resident Disabilities' => 'Disabilitas Penduduk',
+    'Marriages' => 'Perkawinan',
+    'Deceased' => 'Kematian',
+    'Income' => 'Penghasilan',
+    'Disabilities' => 'Disabilitas',
 ];
