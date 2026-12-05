@@ -431,6 +431,16 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Integrate frontend dashboard.
 - [ ] Update documentation and mark each completed, verified task.
 
+## Batch 1 — Demographic translation completeness and terminology (2026-12-05)
+
+- [x] Indonesian navigation for all 16 modules: abee7f1; owner verified five new translations, PHP lint and backend functional 21/3597.
+- [x] Shared model labels and list/create/update action titles: e597759, 3e47230, 098745a, f8700e7, 3230305. Owner verified 50 PHP lint checks and full regression (common unit 55/3824, backend functional 21/3597, frontend functional 3/21).
+- [x] Validation and notification messages, family selection, detail action and membership search label: dbbae90, 40013ad, 6e2ccf9. Owner verified four PHP lint checks and full regression (79 tests / 7442 assertions).
+- [ ] Generator action labels and translation regression coverage: 36e51e9, ab442ef, bbc878d. Implemented; owner-side PHP lint, targeted generator and translation tests, and full regression pending. No CRUD regeneration.
+- [ ] Close Batch 1 after verification. Literal common/backend message coverage does not prove complete dynamic-message, framework, JavaScript or browser rendering coverage. Manual browser review remains distinct.
+
+Use Perkawinan for marriage records and Kematian for the death module, but Meninggal for resident life status. Preserve established demographic helper codes. No schema, RBAC or business workflow changes in this batch.
+
 ## Repository implementation rules
 
 Use Yii2 $this->primaryKey() for each demographic id column on MySQL. Use project migrations under common/migrations/project/db/ with safeUp/safeDown, Yii schema builders and prefixed table references. Keep RBAC in its separate stream. Shared canonical models belong in common/models/. Follow AGENTS.md and .agents/se_principle.md; reuse framework behaviors where possible. Work exclusively on dev; keep changes small and reversible. This document tracks design and implementation status; unchecked implementation items are not verified.
