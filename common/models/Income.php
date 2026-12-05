@@ -43,6 +43,30 @@ class Income extends BaseIncome
             $this->addError($attribute, Yii::t('common', 'The income range overlaps an existing active range.'));
         }
     }
+
+    public function restore(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+
+        $this->clearErrors();
+        // Validate the persisted range, not unsaved corrections to its boundaries.
+        $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+        if ($record === null) {
+            return false;
+        }
+        if (!$record->validate()) {
+            $this->addErrors($record->getErrors());
+            return false;
+        }
+
+        if (!parent::restore()) {
+            return false;
+        }
+        return $this->refresh();
+    }
+
     public static function referenceOptions(): array
     {
         return static::find()->select(['title', 'id'])
