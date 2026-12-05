@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.2.3 and 17.7.6.3.1 regression: common unit 47/3315 and backend functional 17/1869, both passed.
+Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.3.2 and 17.7.6.4.1 regression: common unit 49/3406 and backend functional 17/1869, both passed.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -153,13 +153,13 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
     - [x] Stage 17.7.6.2.1: geographic hierarchy restore protection using persisted parent references. Commit aa440cd adds direct guards to Regency, District and Village, rejects inactive parents and stale versions, and refreshes restored instances. Owner verified five lint checks, GeographicReferenceTest 2/119, MasterReferenceProtectionTest 1/8, BaseActiveRecordTest 7/187, common unit 44/2930 and backend functional 17/1869, all passed. Reference concurrency remains Stage 17.7.6.7.1.
     - [x] Stage 17.7.6.2.2: income range restore protection. Commit 5511b79 validates the persisted range before restoration and refreshes the restored instance. Owner verified two lint checks, IncomeTest 1/128, MasterReferenceProtectionTest 1/8, BaseActiveRecordTest 7/187, GeographicReferenceTest 2/119, MasterOptimisticLockCept 1/217, common unit 45/3058 and backend functional 17/1869, all passed. Concurrent overlap prevention remains Stage 17.7.6.7.1.
     - [x] Stage 17.7.6.2.3: master dependency protection regression. Test-only commit 19126d3 covers ten masters and thirteen direct relationships; owner verified MasterReferenceProtectionTest 2/188.
-  - [ ] Stage 17.7.6.3: resident and disability lifecycle.
+  - [x] Stage 17.7.6.3: resident and disability lifecycle.
     - [x] Stage 17.7.6.3.1: resident restore reference integrity. Commit 55e555b validates persisted resident attributes and refreshes restored instances. Owner verified three lint checks for the batch, ResidentIntegrityTest 2/91, GeographicReferenceTest 2/119, IncomeTest 1/128, ResidentDisabilityTest 1/27, DeceasedTest 4/203, BaseActiveRecordTest 7/187, common unit 47/3315 and backend functional 17/1869, all passed.
-    - [ ] Stage 17.7.6.3.2 (active batch): ResidentDisability lifecycle consistency.
+    - [x] Stage 17.7.6.3.2: ResidentDisability lifecycle consistency. Test-only commit 5cd780c; owner verified ResidentDisabilityTest 2/72.
   - [ ] Stage 17.7.6.4: family history.
-    - [ ] Stage 17.7.6.4.1 (active batch): family deletion/restoration integrity.
-    - [ ] Stage 17.7.6.4.2: family membership history restoration.
-  - [ ] Stage 17.7.6.5: Marriage and Deceased lifecycle consistency; reuse verified evidence.
+    - [x] Stage 17.7.6.4.1: family deletion/restoration integrity. Commit 7f22a8c refreshes restored header inside the transaction and clears errors before retry. Owner verified three lint checks, FamilyMembershipSynchronizerTest 2/83, FamilyHeadSuccessionTest 2/116, FamilyMemberTransferTest 2/74, FamilyConcurrencyTest 1/73, ResidentIntegrityTest 2/91, MasterReferenceProtectionTest 2/188, BaseActiveRecordTest 7/187, common unit 49/3406 and backend functional 17/1869.
+    - [ ] Stage 17.7.6.4.2 (active batch): family membership history restoration.
+  - [ ] Stage 17.7.6.5 (active batch): Marriage and Deceased lifecycle consistency; reuse verified evidence.
   - [ ] Stage 17.7.6.6: HTTP and authorization.
     - [ ] Stage 17.7.6.6.1: deleted-record visibility and restore policy.
     - [ ] Stage 17.7.6.6.2: dedicated restore authorization.
