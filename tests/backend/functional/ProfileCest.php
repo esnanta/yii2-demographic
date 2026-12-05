@@ -10,7 +10,7 @@ class ProfileCest
 {
     public function guestCannotOpenProfile(FunctionalTester $I): void
     {
-        $I->amOnRoute('sign-in/profile');
+        $I->amOnRoute('user-profile/index');
         $I->seeInCurrentUrl('sign-in/login');
     }
 
@@ -18,7 +18,7 @@ class ProfileCest
     {
         LoginPage::openBy($I)->login('webmaster', 'webmaster');
         $other = UserProfile::findOne(2)->getAttributes();
-        $I->amOnRoute('sign-in/profile', ['id' => 2, 'user_id' => 2]);
+        $I->amOnRoute('user-profile/index', ['id' => 2, 'user_id' => 2]);
         $I->seeResponseCodeIs(200);
         $I->seeLink('Profile');
         $I->submitForm('#profile-form', [
