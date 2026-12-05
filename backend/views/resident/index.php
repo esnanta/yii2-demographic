@@ -41,10 +41,11 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo GridView::widget([
                 'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'grid-wrap'],
+                    'class' => ['gridview', 'w-100'],
                 ],
                 'tableOptions' => [
-                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
+                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'table-layout: fixed;',
                 ],
                 'dataProvider' => $dataProvider,
                 'columns' => [
@@ -89,14 +90,14 @@ $this->params['breadcrumbs'][] = $this->title;
                         ),
                         'buttons' => [
                             'restore' => static fn ($url, $model) => Html::a(Yii::t('common', 'Restore'), $url, [
-                                'class' => 'btn btn-success btn-xs',
+                                'class' => 'btn btn-success btn-xs text-wrap text-break mw-100 mb-1',
                                 'data-pjax' => '0',
                                 'data-method' => 'post',
                                 'data-confirm' => Yii::t('common', 'Restore this record?'),
                                 'data-params' => ['verlock' => $model->verlock],
                             ]),
                             'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]), $url, [
-                                'class' => ['btn', 'btn-danger', 'btn-xs'],
+                                'class' => ['btn', 'btn-danger', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                                 'title' => Yii::t('yii', 'Delete'),
                                 'aria-label' => Yii::t('yii', 'Delete'),
                                 'data-pjax' => '0',

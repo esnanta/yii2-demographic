@@ -82,7 +82,10 @@ class ConsoleGeneratorTest extends Unit
                 $this->assertStringContainsString('<div class="card-body">', $detail);
             }
             foreach ([$rendered['index.php'], file_get_contents($viewPath . '/index.php')] as $listing) {
-                $this->assertStringContainsString('grid-wrap', $listing);
+                $this->assertStringContainsString("'w-100', 'text-wrap', 'text-break'", $listing);
+                $this->assertStringContainsString('table-layout: fixed;', $listing);
+                $this->assertStringNotContainsString('grid-wrap', $listing);
+                $this->assertStringNotContainsString('text-nowrap', $listing);
                 $this->assertStringNotContainsString('table-responsive', $listing);
                 $this->assertStringNotContainsString('table-layout: auto;', $listing);
                 $this->assertStringNotContainsString('min-width:', $listing);

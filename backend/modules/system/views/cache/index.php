@@ -20,8 +20,12 @@ $this->params['breadcrumbs'][] = $this->title;
         </div>
         <div class="card-body">
             <?php echo GridView::widget([
-                'options' => ['class' => ['grid-view', 'grid-wrap']],
+                'options' => ['class' => ['grid-view', 'w-100']],
                 'dataProvider' => $dataProvider,
+                'tableOptions' => [
+                    'class' => ['table', 'table-striped', 'table-bordered', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'table-layout: fixed;',
+                ],
                 'columns' => [
                     'name',
                     'class',
@@ -33,7 +37,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 return \yii\helpers\Html::a(FAS::icon('eraser'). ' '. Yii::t('backend', 'Flush Cache'), $url, [
                                     'title' => Yii::t('backend', 'Flush'),
                                     'data-confirm' => Yii::t('backend', 'Are you sure you want to flush this cache?'),
-                                    'class' => ['btn', 'btn-xs', 'btn-danger']
+                                    'class' => ['btn', 'btn-xs', 'btn-danger', 'text-wrap', 'text-break', 'mw-100', 'mb-1']
                                 ]);
                             },
                         ],

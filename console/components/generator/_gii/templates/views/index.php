@@ -70,10 +70,11 @@ $this->params['breadcrumbs'][] = $this->title;
         <?php echo "<?php echo " ?>GridView::widget([
                 'layout' => "{items}\n<div class=\"p-2\">{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'grid-wrap'],
+                    'class' => ['gridview', 'w-100'],
                 ],
                 'tableOptions' => [
-                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
+                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'table-layout: fixed;',
                 ],
                 'dataProvider' => $dataProvider,
                 'columns' => [
@@ -96,7 +97,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]),
                                 $url,
                                 [
-                                    'class' => ['btn', 'btn-danger', 'btn-xs'],
+                                    'class' => ['btn', 'btn-danger', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                                     'title' => Yii::t('yii', 'Delete'),
                                     'aria-label' => Yii::t('yii', 'Delete'),
                                     'data-pjax' => '0',
