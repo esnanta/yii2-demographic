@@ -39,11 +39,17 @@ class VillageSearch extends Village
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params): ActiveDataProvider
+    public function search(array $params, string $visibility = 'active'): ActiveDataProvider
     {
         $query = Village::find()->with(array (
   0 => 'district',
 ));
+
+        if ($visibility === 'deleted') {
+            $query->deleted();
+        } elseif ($visibility === 'all') {
+            $query->withDeleted();
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

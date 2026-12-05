@@ -15,8 +15,8 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="village-view">
     <div class="card">
         <div class="card-header">
-            <?php if (Yii::$app->user->can('village.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-            <?php endif; ?>            <?php if (Yii::$app->user->can('village.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
+            <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('village.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+            <?php endif; ?>            <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('village.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
                     'confirm' => Yii::t('backend', 'Are you sure you want to delete this item?'),
@@ -25,6 +25,20 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) ?>
             <?php endif; ?>        </div>
+        <?php if ((bool) $model->is_deleted): ?>
+            <div class="card-header">
+                <?= Html::encode(Yii::t('common', 'Deleted records')) ?>
+                <?php if (Yii::$app->user->can('village.viewDeleted', ['model' => $model])
+                    && Yii::$app->user->can('village.restore', ['model' => $model])): ?>
+                    <?= Html::a(Yii::t('common', 'Restore'), ['restore', 'id' => $model->id], [
+                        'class' => 'btn btn-success',
+                        'data-method' => 'post',
+                        'data-confirm' => Yii::t('common', 'Restore this record?'),
+                        'data-params' => ['verlock' => $model->verlock],
+                    ]) ?>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
         <div class="card-body">
             <?php echo DetailView::widget([
                 'model' => $model,
