@@ -76,6 +76,35 @@ try {
     Assert::assertCount(1, $csrf);
     Assert::assertNotEmpty($csrf->attr('value'));
     $token = [$app->request->csrfParam => $csrf->attr('value')];
+    $auth = $app->authManager;
+    $role = $auth->getRole(User::ROLE_MANAGER);
+    $userRole = $auth->getRole(User::ROLE_USER);
+    // CRUD grants are inherited from User as well as granted directly to Manager.
+    $withoutPermission = static function (string $name, callable $check) use ($auth, $role, $userRole, $app, $manager): void {
+        $permission = $auth->getPermission($name);
+        Assert::assertNotNull($permission);
+        $removed = [];
+        try {
+            foreach ([$role, $userRole] as $source) {
+                if ($auth->hasChild($source, $permission)) {
+                    Assert::assertTrue($auth->removeChild($source, $permission));
+                    $removed[] = $source;
+                }
+            }
+            Assert::assertNotEmpty($removed);
+            $auth->invalidateCache();
+            $app->user->setIdentity($manager);
+            Assert::assertFalse($app->user->can($name, [], false), $name);
+            $check();
+        } finally {
+            foreach ($removed as $source) {
+                Assert::assertTrue($auth->addChild($source, $permission));
+            }
+            $auth->invalidateCache();
+            $app->user->setIdentity($manager);
+        }
+        Assert::assertTrue($app->user->can($name, [], false), $name);
+    };
     foreach ($modules as $route => $name) {
         $I->comment('Restore boundary: ' . $route);
         $url = Url::to(['/' . $route . '/restore', 'id' => $missing[$route]]);
@@ -100,29 +129,12 @@ try {
         $I->seeResponseCodeIs(400);
         Assert::assertSame($before, $snapshot());
         $module = lcfirst($name);
-        $auth = $app->authManager;
-        $role = $auth->getRole(User::ROLE_MANAGER);
-        foreach (['index', 'view'] as $action) {
-            $permission = $auth->getPermission($module . '.' . $action);
-            Assert::assertTrue($auth->removeChild($role, $permission));
-            try {
-                $auth->invalidateCache();
-                $app->user->setIdentity($manager);
-                Assert::assertFalse($app->user->can($module . '.' . $action));
-                if ($action === 'index') {
-                    $I->amOnPage(Url::to(['/' . $route . '/index', 'visibility' => 'deleted']));
-                    $I->seeResponseCodeIs(403);
-                } else {
-                    // Use an existing archived record when checking model-aware view authorization below.
-                    Assert::assertTrue($app->user->can($module . '.viewDeleted'));
-                }
-                Assert::assertSame($before, $snapshot());
-            } finally {
-                Assert::assertTrue($auth->addChild($role, $permission));
-                $auth->invalidateCache();
-                $app->user->setIdentity($manager);
-            }
-        }
+        $withoutPermission($module . '.index', static function () use ($I, $route, $app, $module, $before, $snapshot): void {
+            Assert::assertTrue($app->user->can($module . '.viewDeleted', [], false));
+            $I->amOnPage(Url::to(['/' . $route . '/index', 'visibility' => 'deleted']));
+            $I->seeResponseCodeIs(403);
+            Assert::assertSame($before, $snapshot());
+        });
     }
     foreach ([[$religion, 'religion'], [$resident, 'resident']] as [$record, $route]) {
         $url = Url::to(['/' . $route . '/restore', 'id' => $record->id]);
@@ -131,19 +143,12 @@ try {
             $I->seeResponseCodeIs(400);
             Assert::assertSame($before, $snapshot());
         }
-        $permission = $auth->getPermission($route . '.view');
-        Assert::assertTrue($auth->removeChild($role, $permission));
-        try {
-            $auth->invalidateCache();
-            $app->user->setIdentity($manager);
+        $withoutPermission($route . '.view', static function () use ($I, $route, $record, $app, $before, $snapshot): void {
+            Assert::assertTrue($app->user->can($route . '.viewDeleted', [], false));
             $I->amOnPage(Url::to(['/' . $route . '/view', 'id' => $record->id, 'visibility' => 'deleted']));
             $I->seeResponseCodeIs(403);
             Assert::assertSame($before, $snapshot());
-        } finally {
-            Assert::assertTrue($auth->addChild($role, $permission));
-            $auth->invalidateCache();
-            $app->user->setIdentity($manager);
-        }
+        });
     }
 } finally {
     $app->off(Application::EVENT_BEFORE_REQUEST, $enableCsrf);
