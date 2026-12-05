@@ -57,13 +57,20 @@ define('YII_ENV', 'prod');
 require 'vendor/autoload.php';
 require 'vendor/yiisoft/yii2/Yii.php';
 Yii::setAlias('@console', getcwd() . '/console');
-$controller = new console\controllers\ProjectDummyMigrateController('dummy', new yii\base\Module('test'));
+// Bootstrap the real console route without loading environment or database configuration.
+$app = new yii\console\Application(require 'console/config/console.php');
+if ($app->has('db')) {
+    fwrite(STDERR, "The production guard test must not configure a database.\n");
+    exit(3);
+}
 foreach (['up', 'down', 'history', 'new', 'fresh'] as $id) {
     try {
-        $controller->beforeAction(new yii\base\Action($id, $controller));
+        $app->runAction('project-dummy-migrate/' . $id);
+        fwrite(STDERR, "Production action was not rejected: $id\n");
         exit(1);
     } catch (yii\console\Exception $exception) {
         if (!str_contains($exception->getMessage(), 'only in dev or test')) {
+            fwrite(STDERR, $exception->getMessage() . "\n");
             exit(2);
         }
     }

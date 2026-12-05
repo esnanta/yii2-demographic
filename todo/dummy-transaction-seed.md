@@ -27,6 +27,10 @@ Controller configuration, fixed migration path/history, dev/test environment gua
 
 Owner reported all three PHP lint checks and console help/bootstrap passed. Both console test runs stopped before assertions (3 errors each): tests/config/console/unit.php required nonexistent tests/config/unit.php. Remove only that stale require; preserve the existing suite configuration and TEST_DB_* override. Native Yii 2.0.55 help enumerates inherited public action methods by reflection, so blocked actions remain visible; retain the execution allowlist rather than customize global help. Runtime rerun and migration history/discovery verification remain pending.
 
+### ES.1 production guard test correction
+
+Owner rerun: console unit config lint passed; configuration isolation and unsafe action/override tests passed. Both runs reported 3 tests / 46 assertions / 1 failure. The production subprocess lacked a Yii application, so Controller::init() could not resolve the request component (exit 255 before exercising the guard). Reviewed tests/README.md, tests/AGENTS.md, ConsoleGeneratorTest, existing common suite bootstrap and tests/bin/yii. Correct only the subprocess: initialize a minimal native console application from the actual console route configuration, without loading environment or DB configuration, and exercise the real routes. Assert no DB component is configured. No further suite/bootstrap/application configuration changes; existing assertions and production guard preserved. Owner rerun and migration stream verification pending.
+
 ## 2. ES.2 — Deterministic dataset and resident migration
 
 - [ ] Design family profiles in memory before inserting residents; proposed 50 families, varied sizes, one-person and multigenerational households, male/female heads.
