@@ -49,7 +49,7 @@ class DummyHouseholdSeedTest extends Unit
             $this->assertFalse($migration->up());
             $this->assertSame($collision, $snapshot());
             $db->createCommand()->delete('{{%family}}', ['uuid' => 'f7d20261-2050-4d00-8000-990000000001'])->execute();
-            $this->assertNull($migration->up());
+            $this->assertMigrationSucceeds($migration, 'up');
             $residentIds = array_column($data['resident'], 'uuid');
             $residents = Resident::find()->andWhere(['uuid' => $residentIds])->all();
             $this->assertCount(200, $residents);
@@ -89,10 +89,21 @@ class DummyHouseholdSeedTest extends Unit
             $this->assertFalse($migration->down());
             $this->assertSame($changed, $snapshot());
             $db->createCommand()->update('{{%resident}}', ['notes' => $resident->notes], ['id' => $resident->id])->execute();
-            $this->assertNull($migration->down());
+            $this->assertMigrationSucceeds($migration, 'down');
             $this->assertSame($before, $snapshot());
         } finally {
             $transaction->rollBack();
         }
+    }
+    /** Yii catches migration exceptions and prints them instead of propagating them. */
+    private function assertMigrationSucceeds(\yii\db\Migration $migration, string $direction): void
+    {
+        ob_start();
+        try {
+            $result = $migration->$direction();
+        } finally {
+            $output = ob_get_clean();
+        }
+        $this->assertNull($result, 'Migration ' . $direction . ' failed: ' . $output);
     }
 }

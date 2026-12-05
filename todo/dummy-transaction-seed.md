@@ -57,6 +57,10 @@ Owner reported lint passed and targeted/full console unit suite each passed 3 te
 
 One atomic household migration is used instead of separate resident/family migrations, to avoid partial household state. Fixed reference date and local Mt19937 generator; stable UUIDs and family-slot numbering, 200 residents/50 families/200 current memberships, 10 WNA spouses, 45 paired households, 15 extra parents. Initial life status alive, marital status NULL pending legal events. Direct migration writes keep schema history independent of mutable ActiveRecord; common unit test validates persisted rows through actual models. Rollback compares expected business fields and refuses missing/changed/deleted rows; resident version may advance through later status migrations and is not reset. A business change that has been reverted exactly is not distinguished by this preflight; external FK references block deletion. Reference resolution must remain valid. Runtime and DB verification pending; no new suite/config changes.
 
+### ES.2–ES.3 owner verification and diagnostic correction
+
+Owner reported both PHP lint checks passed and all 62 existing common tests passed; new household test failed on successful-up assertion (line 52, false rather than null). Targeted --debug confirmed dedicated test DB but did not expose native migration exception output. Capture output locally around expected-success up/down and include it in assertion failure, preserving native return and transaction contracts. No migration/config changes; root cause remains unverified pending diagnostic rerun.
+
 ## 4. ES.4 — Resident disability
 
 - [ ] Select exactly 20 unique seeded residents deterministically; assign one random active disability reference per resident. No new master rows or duplicate pairs.
