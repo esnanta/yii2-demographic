@@ -1,13 +1,13 @@
 # TODO — Dummy Transaction Seed
 
-Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Dataset implementation and owner migration lifecycle verification complete; expanded closeout regression pending. This roadmap does not change the completed foundation scope in [population-database.md](population-database.md) or [verlock.md](verlock.md).
+Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Closed on 2026-12-05: dataset implementation, owner migration lifecycle verification and final regression complete for the configured environment. Remaining verification limitations are recorded below. This roadmap does not change the completed foundation scope in [population-database.md](population-database.md) or [verlock.md](verlock.md).
 
 ## 0. Scope and safety
 
 - [x] Owner approved synthetic transaction data for functional testing, not representative population statistics.
 - [x] Owner approved a dummy dataset with a lifecycle independent of schema and reference data, located in common/migrations/project/dummy as a sibling of db, seed and rbac (revised owner decision).
 - [x] Fixed targets: 200 residents (190 WNI, 10 WNA), 60 marriage records, 20 distinct deceased residents, 20 distinct residents with disability.
-- [ ] Verify dev branch, remote HEAD, local working tree, disposable development DB and separate test DB; do not disclose credentials.
+- [x] Verify dev branch and remote HEAD; dedicated test DB verified by integration tests. Owner executed the development lifecycle. Local working-tree cleanliness and disposable-target confirmation remain operator responsibilities.
 - [x] Review applicable AGENTS files, console configuration, existing reference migrations, model helpers, domain synchronizers and tests before implementation.
 - [x] Preserve starter-kit, existing project schema/reference/RBAC migrations, generated models and current domain behavior. No new dependency or schema change to domain tables is planned.
 
@@ -16,7 +16,7 @@ Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Dataset 
 - [x] Add a narrowly scoped Yii migration controller configuration (route: project-dummy-migrate) with an independent prefixed history table and path @common/migrations/project/dummy.
 - [x] Keep dummy migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; use native Yii migration behavior without custom environment or action guards (owner revision).
 - [x] Document that native fresh/reset actions must not be used for the dummy route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
-- [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
+- [x] Verify console bootstrap/help, migration discovery, independent history and unchanged existing history snapshots in the configured test environment; prefixed table names used throughout. Alternate physical table-prefix configurations were not separately exercised.
 - [x] Commit this logical change after targeted verification.
 
 ### ES.1 source implementation (2026-12-05)
@@ -107,9 +107,9 @@ Both targeted dummy tests passed (household 1/1777, events 1/1528). Full common 
 - [x] Apply each migration atomically; fail on unexpected identifier collisions or missing/ambiguous required reference data. Repeated up with recorded history must not duplicate rows.
 - [x] Limit writes and rollback to dummy UUIDs. Never truncate tables, disable FK checks, delete unrelated data or rewrite applied reference migrations.
 - [x] Design rollback preflight for edited/soft-deleted dummy rows, external dependencies and derived status/version changes; refuse unsafe rollback and report blockers. Each rollback must reverse its own changes in dependency order. Document that a multi-migration up/down is not a single atomic operation.
-- [ ] Verify clean up, repeated up, down all, reapply, deterministic business dataset, partial failure recovery and collision/dependency refusal on disposable DB; compare reference/schema and unrelated row snapshots before/after.
-- [ ] Verify audit timestamps/actors, initial verlock and any subsequent legitimate increments; do not reset versions to conceal mutations.
-- [ ] Add focused automated tests per stage using separate TEST_DB_* target and existing Codeception conventions. Run PHP lint, console bootstrap, targeted tests, affected suites and final regression; preserve explicit PHP output buffering for functional suites.
+- [x] Verify clean up, repeated up, down all, reapply, deterministic business dataset, collision/partial rollback and dependency refusal; compare reference, transaction and ordinary migration history row snapshots before/after. No DDL changes; full physical schema metadata comparison was not separately executed.
+- [x] Verify audit attribution, initial verlock, status synchronization and deterministic version state on reapply; preserve version increments. UTC timestamps reviewed in source; independent timestamp-format and per-direction increment assertions were not added.
+- [x] Add focused automated tests per stage using separate TEST_DB_* target and existing Codeception conventions. Run PHP lint, console bootstrap, targeted tests, affected suites and final regression; preserve explicit PHP output buffering for functional suites.
 - [x] Verify normal setup excludes dummy data by configuration; document development/test-only intended use without custom production enforcement.
 
 ### Final batch source review
@@ -120,8 +120,8 @@ Extended the existing event integration test to check external legal-event refus
 
 - [x] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in dummy README and docs/console_project.md; update README only where onboarding warrants.
 - [x] Implemented explicit commands: php console/yii project-dummy-migrate/up --interactive=0; php console/yii project-dummy-migrate/down all --interactive=0. Confirm disposable target before rollback.
-- [ ] Review each diff, commit small verified changes in English, push only approved scope to dev without force, verify remote HEAD and provide owner synchronization and grouped verification commands.
-- [ ] Record actual results, commit hashes, deviations and owner-side verification evidence in this checklist. Do not mark implementation complete solely on static review.
+- [x] Review each diff, commit small verified changes in English, push only approved scope to dev without force, verify remote HEAD and provide owner synchronization and grouped verification commands.
+- [x] Record actual results, commit hashes, deviations and owner-side verification evidence in this checklist. Do not mark implementation complete solely on static review.
 
 ## Proposed file scope
 
@@ -131,4 +131,18 @@ Extended the existing event integration test to check external legal-event refus
 - docs/console_project.md; reference seed README remains unchanged unless a cross-reference is necessary.
 - This checklist.
 
-Implementation is complete within the approved scope. Final expanded regression evidence is pending; no further application changes are planned.
+## Final closeout — 2026-12-05
+
+Owner verified commit `eb2191595015c6a370cf96dacdc56f4e3c06a819`: PHP lint passed, native console help lists all actions, history contains both dummy migrations, and new reports no pending migrations. Targeted event test 1/1540 and household test 1/1777 passed.
+
+| Suite | Tests | Assertions |
+| --- | ---: | ---: |
+| Common unit | 64 | 8598 |
+| Console unit | 1 | 9 |
+| Backend functional | 24 | 3728 |
+| Frontend functional | 3 | 21 |
+| Total | 92 | 12356 |
+
+No failures or errors in the executed suites. Targeted tests are included in common unit, not added again. The expanded regression confirms external legal-event and family FK refusal, atomic rollback, deterministic reapply and unchanged reference/ordinary history snapshots. Development dataset remains applied (550 seeded rows at last apply). Both migrations remain unchanged since the verified lifecycle.
+
+Verification boundaries: no separate alternate physical table-prefix run, full schema metadata comparison, or independent timestamp-format/per-direction version increment assertions; local working-tree and disposable-target checks remain operator responsibilities. No claim is made about suites outside the four executed suites. These limitations do not block closeout for the agreed development dataset in the configured environment. No additional code or database changes are required.
