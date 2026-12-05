@@ -445,9 +445,9 @@ Use Perkawinan for marriage records and Kematian for the death module, but Menin
 
 - [x] Detail layout for all 16 modules and project CRUD template: acb5877, e675d14. Owner requires vertical page scrolling, fixed table layout within available width and wrapping long text; supersedes horizontal detail scrolling in 0da7b0a. Owner verified 17 lint checks, generator 1/1159, translation 2/1012 and backend functional 21/3597.
 - [x] Master listing column widths, pager spacing and permission-aware Cancel actions: 2c04a79, b7c2e23. Owner verified 18 lint checks and the same targeted suites (24 tests / 5768 assertions).
-- [ ] Long unbroken listing text wrapping and layout regression coverage in all 16 existing and generated views: d16ce8a, 519df19. Implementation committed; local lint and regression pending. Listing grids may scroll horizontally when their combined minimum column widths exceed the viewport; detail tables should not.
+- [x] Long unbroken listing text wrapping and layout regression coverage in all 16 existing and generated views: d16ce8a, 519df19. Owner verified 18 lint checks, generator 1/1287, translation 2/1012 and full regression (common unit 57/5028, backend functional 21/3597, frontend functional 3/21). Listing grids may scroll horizontally when their combined minimum column widths exceed the viewport; detail tables should not.
 - [x] Search presentation reviewed: preserve compact inline master filters and responsive advanced transaction search, rather than duplicate search controls.
-- [ ] Close Batch 2 after automated verification. Owner explicitly deferred manual browser verification; address reported visual defects separately. No CRUD regeneration, schema, permission or business workflow changes.
+- [x] Batch 2 closed after automated verification: 81 tests / 8646 assertions, excluding duplicated targeted runs. Owner explicitly deferred manual browser verification; address reported visual defects separately. No CRUD regeneration, schema, permission or business workflow changes.
 
 ## Repository implementation rules
 
