@@ -18,7 +18,8 @@ final class ActiveReferenceGuard
     {
         $db = $record::getDb();
         $attributes = $record->captureAttributeState();
-        $old = $record->getOldAttributes();
+        // Yii returns an empty array for new records; restoring it would mark the record as persisted.
+        $old = $record->getIsNewRecord() ? null : $record->getOldAttributes();
         $transaction = $db->beginTransaction();
         try {
             $result = $write();
