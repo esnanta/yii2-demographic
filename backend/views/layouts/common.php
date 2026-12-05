@@ -127,7 +127,7 @@ if ($canAccessSystem) {
                         <!-- Menu Footer-->
                         <li class="user-footer">
                             <div class="float-left">
-                                '.($canAccessSystem ? Html::a(Yii::t('backend', 'Profile'), ['/sign-in/profile'], ['class' => 'btn btn-default btn-flat']) : '').'
+                                '.Html::a(Yii::t('backend', 'Profile'), ['/sign-in/profile'], ['class' => 'btn btn-default btn-flat']).'
                             </div>
                             <div class="float-left">
                                 '.($canAccessSystem ? Html::a(Yii::t('backend', 'Account'), ['/sign-in/account'], ['class' => 'btn btn-default btn-flat']) : '').'
@@ -207,6 +207,11 @@ if ($canAccessSystem) {
                         [
                             'label' => Yii::t('backend', 'Main'),
                             'options' => ['class' => 'nav-header'],
+                        ],
+                        [
+                            'label' => Yii::t('backend', 'Profile'),
+                            'icon' => FAS::icon('user-circle', ['class' => ['nav-icon']]),
+                            'url' => ['/sign-in/profile'],
                         ],
                         [
                             'label' => Yii::t('backend', 'Timeline'),
