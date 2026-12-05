@@ -6,6 +6,7 @@ use common\models\base\Family as BaseFamily;
 use common\models\query\FamilyMemberQuery;
 use Yii;
 use common\components\FamilyMembershipSynchronizer;
+use common\components\ActiveReferenceGuard;
 use yii\db\ActiveQuery;
 
 /**
@@ -13,6 +14,13 @@ use yii\db\ActiveQuery;
  */
 class Family extends BaseFamily
 {
+    private const ACTIVE_REFERENCES = [
+        'province_id' => Province::class,
+        'regency_id' => Regency::class,
+        'district_id' => District::class,
+        'village_id' => Village::class,
+    ];
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [
@@ -100,13 +108,18 @@ class Family extends BaseFamily
 
     public function insert($runValidation = true, $attributes = null)
     {
-        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => FamilyMembershipSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes)));
     }
 
     public function update($runValidation = true, $attributeNames = null)
     {
-        return FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames),
+        $write = fn () => FamilyMembershipSynchronizer::mutate($this, fn () => parent::update($runValidation, $attributeNames),
             static fn () => throw new \yii\db\StaleObjectException('The object being updated is outdated.'));
+        if (!ActiveReferenceGuard::changesReferences($this, self::ACTIVE_REFERENCES, $attributeNames)) {
+            return $write();
+        }
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES, $write);
     }
 
     public function softDelete(): bool
@@ -115,6 +128,12 @@ class Family extends BaseFamily
     }
 
     public function restore(): bool
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => $this->restorePersistedReferences());
+    }
+
+    private function restorePersistedReferences(): bool
     {
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;

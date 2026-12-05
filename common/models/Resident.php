@@ -9,6 +9,7 @@ use common\helpers\SexCodeHelper;
 use common\models\base\Resident as BaseResident;
 use Yii;
 use common\components\ResidentStatusSynchronizer;
+use common\components\ActiveReferenceGuard;
 use yii\db\ActiveQuery;
 
 /**
@@ -16,6 +17,29 @@ use yii\db\ActiveQuery;
  */
 class Resident extends BaseResident
 {
+    private const ACTIVE_REFERENCES = [
+        'education_id' => Education::class,
+        'income_id' => Income::class,
+        'nationality_id' => Nationality::class,
+        'occupation_id' => Occupation::class,
+        'religion_id' => Religion::class,
+    ];
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        if (!ActiveReferenceGuard::changesReferences($this, self::ACTIVE_REFERENCES, $attributeNames)) {
+            return parent::update($runValidation, $attributeNames);
+        }
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::update($runValidation, $attributeNames));
+    }
+
     public function softDelete(): bool
     {
         if ($this->getIsNewRecord() || (bool) $this->getOldAttribute('is_deleted')) {
@@ -36,6 +60,12 @@ class Resident extends BaseResident
     }
 
     public function restore(): bool
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => $this->restorePersistedReferences());
+    }
+
+    private function restorePersistedReferences(): bool
     {
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;
