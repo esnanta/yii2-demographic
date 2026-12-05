@@ -112,7 +112,7 @@ After confirming the disposable target and reviewing dependencies, remove dummy 
 php console/yii project-dummy-migrate/down all --interactive=0
 ```
 
-Roll back dummy migrations before project schema/reference rollback. The controller preserves all native Yii migration actions and options. Never use project-dummy-migrate/fresh: it can drop the entire schema, not only dummy data. Do not override the configured path, history or DB connection in routine use. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
+Roll back dummy migrations before project schema/reference rollback. The controller preserves all native Yii migration actions and options. Never use project-dummy-migrate/fresh: it can drop the entire schema, not only dummy data. Do not override the configured path, history or DB connection in routine use. Each migration is atomic, but up/down across both migrations is not a single transaction. If an operation stops partway, inspect dummy history and resolve the reported dependency or prerequisite before retrying. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
 
 ## Project RBAC migration workflow
 

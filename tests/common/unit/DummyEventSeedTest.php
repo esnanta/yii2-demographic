@@ -34,11 +34,12 @@ class DummyEventSeedTest extends Unit
             }
             $snapshot = static function () use ($db): array {
                 $result = [];
-                foreach (['resident', 'family', 'family_member', 'resident_disability', 'marriage', 'deceased', 'disability'] as $table) {
-                    $result[$table] = (new Query())->from('{{%' . $table . '}}')->orderBy('id')->all($db);
+                foreach (['resident', 'family', 'family_member', 'resident_disability', 'marriage', 'deceased', 'disability', 'religion', 'education', 'occupation', 'income', 'nationality', 'province', 'regency', 'district', 'village', 'system_db_migration', 'system_project_migration', 'system_rbac_migration', 'system_project_rbac_migration'] as $table) {
+                    $result[$table] = (new Query())->from('{{%' . $table . '}}')->orderBy(str_ends_with($table, '_migration') ? 'version' : 'id')->all($db);
                 }
                 return $result;
             };
+            // Include every ordinary migration history and the reference catalogue in the snapshot.
             $before = $snapshot();
             $this->assertMigration($households, 'up');
             $baseline = $snapshot();
@@ -87,17 +88,78 @@ class DummyEventSeedTest extends Unit
             $this->assertMigration($events, 'down', 'Modified dummy event');
             $this->assertSame($changed, $snapshot());
             $db->createCommand()->update('{{%deceased}}', ['notes' => $death->notes], ['id' => $death->id])->execute();
+            // A legal event created outside the seed must block event rollback.
+            $external = 'f7d20261-2050-4d00-8000-990000000002';
+            $db->createCommand()->insert('{{%marriage}}', [
+                'groom_id' => $residents[0]->id,
+                'groom_name' => $residents[0]->resident_name,
+                'bride_name' => 'External rollback fixture',
+                'created_at' => gmdate('Y-m-d H:i:s'),
+                'uuid' => $external,
+            ])->execute();
+            $blocked = $snapshot();
+            $this->assertMigration($events, 'down', 'External legal event references dummy residents');
+            $this->assertSame($blocked, $snapshot());
+            $db->createCommand()->delete('{{%marriage}}', ['uuid' => $external])->execute();
             $this->assertMigration($events, 'down');
             foreach ($residents as $resident) {
                 $this->assertTrue($resident->refresh());
                 $this->assertSame(1, (int) $resident->life_status);
                 $this->assertNull($resident->marital_status);
             }
+            // A non-owned family referencing a seeded resident must block household rollback.
+            $externalFamily = 'f7d20261-2050-4d00-8000-990000000003';
+            $db->createCommand()->insert('{{%family}}', [
+                'head_id' => $residents[0]->id,
+                'created_at' => gmdate('Y-m-d H:i:s'),
+                'uuid' => $externalFamily,
+            ])->execute();
+            $blocked = $snapshot();
+            $this->assertMigration($households, 'down', 'fk_family_head_id');
+            $this->assertSame($blocked, $snapshot());
+            $db->createCommand()->delete('{{%family}}', ['uuid' => $externalFamily])->execute();
+            $this->assertMigration($households, 'down');
+            $this->assertSame($before, $snapshot());
+
+            // Reapply: compare business data by UUID, not regenerated surrogate IDs or audit times.
+            $this->assertMigration($households, 'up');
+            $this->assertMigration($events, 'up');
+            $this->assertSame($this->businessDataset($seeded), $this->businessDataset($snapshot()));
+            $this->assertMigration($events, 'down');
             $this->assertMigration($households, 'down');
             $this->assertSame($before, $snapshot());
         } finally {
             $transaction->rollBack();
         }
+    }
+
+    private function businessDataset(array $snapshot): array
+    {
+        $result = [];
+        $relations = [
+            'head_id' => 'resident', 'resident_id' => 'resident',
+            'groom_id' => 'resident', 'bride_id' => 'resident', 'family_id' => 'family',
+        ];
+        $ids = [];
+        foreach (['resident', 'family'] as $table) {
+            $ids[$table] = array_column($snapshot[$table], 'uuid', 'id');
+        }
+        foreach (['resident', 'family', 'family_member', 'resident_disability', 'marriage', 'deceased'] as $table) {
+            foreach ($snapshot[$table] as $row) {
+                if (!str_starts_with($row['uuid'], 'f7d20261-2050-4d00-8000-')) {
+                    continue;
+                }
+                unset($row['id'], $row['created_at'], $row['updated_at'], $row['deleted_at']);
+                foreach ($relations as $column => $target) {
+                    if (isset($row[$column])) {
+                        $row[$column] = $ids[$target][$row[$column]];
+                    }
+                }
+                $result[$table][$row['uuid']] = $row;
+            }
+            ksort($result[$table]);
+        }
+        return $result;
     }
 
     private function assertMigration(Migration $migration, string $direction, ?string $failure = null): void
