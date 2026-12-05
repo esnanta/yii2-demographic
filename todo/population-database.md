@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the next work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs.
+Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -147,7 +147,29 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
     - [x] Stage 17.7.5.4.1: death lifecycle rollback after source writes and partial resident status synchronization. Test-only commit a3d2460; owner verified lint, ResidentStatusSynchronizerTest 5/255, DeceasedTest 4/203, MarriageDivorceTest 4/197, FamilyHeadSuccessionTest 2/116 and common unit 42/2728, all passed.
     - [x] Stage 17.7.5.4.2: independent-connection concurrency verification. Test-only commit 841775a; owner verified lint, DeathConcurrencyTest 1/105, MarriageConcurrencyTest 1/72, ResidentStatusSynchronizerTest 5/255, DeceasedTest 4/203 and common unit 43/2833, all passed. Six deterministic InnoDB lock wait timeouts (1205), unchanged snapshots on both connections, retry, stale correction and sequential duplicate rejection verified. Actual deadlock (1213), simultaneous duplicate-insert races and all transaction interleavings are not established by these tests.
   - [x] Stage 17.7.5.5: final regression and closeout. Owner reported all 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869 and frontend functional 3/21 (63 tests / 4723 assertions). Additional backend acceptance initially stopped before assertions with cURL error 7 (HTTP server at 127.0.0.1:8080 unreachable); the subsequent run passed 1/4. Combined final successful suites: 64 tests / 4727 assertions, zero errors or failures. No production changes were needed for closeout. Browser JavaScript interaction, actual deadlocks, simultaneous duplicate-insert races, all transaction interleavings and raw/bulk persistence are not claimed verified by these suites. Preserve the existing death lifecycle, immutable identity, chronology and family history contract.
-- [ ] Stage 17.7.6 (next work): soft delete/restore workflows. Stage 17.8 internationalization and responsive review; finish local master regeneration/verification. Stage 19 targeted transaction and RBAC tests.
+- [ ] Stage 17.7.6 (active): soft delete/restore workflows.
+  - [x] Stage 17.7.6.1: technical review and lifecycle inventory of all 16 demographic models and controllers. BaseActiveRecord provides atomic versioned lifecycle writes; BaseQuery defaults to non-deleted rows. Ten master models and Resident protect active dependents on deletion; Family/FamilyMember and Marriage/Deceased use their existing synchronizers. Only ResidentDisability and Deceased expose implicit restore via Create with Create + Update authorization; no dedicated restore actions or permissions. Static review identified unvalidated geographic parent, income range and resident reference restoration, dependency-check races, and inconsistent restored instance state. These require focused verification; no claim of reproduced races. Owner approved the incremental roadmap; dedicated restore permission policy remains a separate decision.
+  - [ ] Stage 17.7.6.2: master reference integrity.
+    - [ ] Stage 17.7.6.2.1 (active): geographic hierarchy restore protection using persisted parent references.
+    - [ ] Stage 17.7.6.2.2: income range restore protection.
+    - [ ] Stage 17.7.6.2.3: master dependency protection regression.
+  - [ ] Stage 17.7.6.3: resident and disability lifecycle.
+    - [ ] Stage 17.7.6.3.1: resident restore reference integrity.
+    - [ ] Stage 17.7.6.3.2: ResidentDisability lifecycle consistency.
+  - [ ] Stage 17.7.6.4: family history.
+    - [ ] Stage 17.7.6.4.1: family deletion/restoration integrity.
+    - [ ] Stage 17.7.6.4.2: family membership history restoration.
+  - [ ] Stage 17.7.6.5: Marriage and Deceased lifecycle consistency; reuse verified evidence.
+  - [ ] Stage 17.7.6.6: HTTP and authorization.
+    - [ ] Stage 17.7.6.6.1: deleted-record visibility and restore policy.
+    - [ ] Stage 17.7.6.6.2: dedicated restore authorization.
+    - [ ] Stage 17.7.6.6.3: backend restore workflows.
+    - [ ] Stage 17.7.6.6.4: HTTP methods, CSRF and malformed input.
+  - [ ] Stage 17.7.6.7: persistence consistency.
+    - [ ] Stage 17.7.6.7.1: reference dependency concurrency.
+    - [ ] Stage 17.7.6.7.2: restore object state, audit and verlock.
+  - [ ] Stage 17.7.6.8: final regression and closeout.
+- [ ] Stage 17.8 internationalization and responsive review; finish local master regeneration/verification. Stage 19 targeted transaction and RBAC tests.
 - [ ] Test marriage, proposal-only, divorce, remarriage, spouse death, external spouse, unknown history, duplicate deceased record, corrections, soft delete/restore, concurrency, multiple disabilities, income boundaries, membership and RBAC. Run targeted then broader Codeception tests on separate test DB.
 - [ ] Review diffs, commit each verified logical change, update documentation and resume remaining prior phases. Birth and migration remain future work; divorce is represented in marriage for now.
 
