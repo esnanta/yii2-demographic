@@ -39,11 +39,17 @@ class DistrictSearch extends District
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params): ActiveDataProvider
+    public function search(array $params, string $visibility = 'active'): ActiveDataProvider
     {
         $query = District::find()->with(array (
   0 => 'regency',
 ));
+
+        if ($visibility === 'deleted') {
+            $query->deleted();
+        } elseif ($visibility === 'all') {
+            $query->withDeleted();
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
