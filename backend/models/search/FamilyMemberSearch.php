@@ -51,12 +51,18 @@ class FamilyMemberSearch extends FamilyMember
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params): ActiveDataProvider
+    public function search(array $params, string $visibility = 'active'): ActiveDataProvider
     {
         $query = FamilyMember::find()->with(array (
   0 => 'family',
   1 => 'resident',
 ));
+
+        if ($visibility === 'deleted') {
+            $query->deleted();
+        } elseif ($visibility === 'all') {
+            $query->withDeleted();
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
