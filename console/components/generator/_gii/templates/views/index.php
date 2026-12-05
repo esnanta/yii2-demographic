@@ -35,7 +35,7 @@ $buildGridColumn = static function (string $name, string $format = 'text') use (
 
     $contentStyle = ($isDateColumn || $isIdColumn || $isForeignKey) && !$isWrapColumn
         ? 'white-space: nowrap;'
-        : 'white-space: normal; word-break: break-word;';
+        : 'white-space: normal; overflow-wrap: anywhere;';
 
     $result = "[\n";
     $result .= "    'attribute' => '{$name}',\n";

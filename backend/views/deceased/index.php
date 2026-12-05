@@ -59,22 +59,22 @@ $this->params['breadcrumbs'][] = $this->title;
                         'attribute' => 'resident_id',
                         'value' => static fn ($model) => $model->resident?->resident_name,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'death_date',
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'burial_date',
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'burial_place',
                         'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),

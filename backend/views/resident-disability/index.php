@@ -59,13 +59,13 @@ $this->params['breadcrumbs'][] = $this->title;
                         'attribute' => 'resident_id',
                         'value' => static fn ($model) => $model->resident?->resident_name,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'disability_id',
                         'value' => static fn ($model) => $model->disability?->title,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),

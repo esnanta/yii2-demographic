@@ -56,23 +56,23 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
     'attribute' => 'title',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'description',
     'format' => 'ntext',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'min_amount',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'max_amount',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     
                     [

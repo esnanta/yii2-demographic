@@ -56,20 +56,20 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
     'attribute' => 'title',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'description',
     'format' => 'ntext',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'district_id',
     'value' => static fn ($model) => $model->district?->title,
     'filter' => $options['district_id'],
     'options' => ['style' => 'min-width: 12ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     
                     [
