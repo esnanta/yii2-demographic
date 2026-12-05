@@ -69,6 +69,10 @@ Owner reported both PHP lint checks passed and all 62 existing common tests pass
 
 Owner verified revised native dummy console controller lint/help and console unit 1 test / 9 assertions passed. Household diagnostic identified missing user ID 1 in dedicated test DB. Existing tests/common/fixtures/data/user.php provides webmaster ID 1. Insert only that existing fixture row if absent inside the household test's outer rollback transaction; do not load the entire fixture table, change configuration, grant RBAC roles or alter production migration attribution. Assert expected failure reasons so missing prerequisites cannot masquerade as collision/rollback coverage. Owner rerun pending.
 
+### ES.2–ES.3 owner verification
+
+Owner confirmed lint passed, targeted household test 1 test / 1777 assertions passed, full common unit 63 tests / 7058 assertions passed. No regression failures. Physical console history/discovery remains pending; proceed to approved next batch.
+
 ## 4. ES.4 — Resident disability
 
 - [ ] Select exactly 20 unique seeded residents deterministically; assign one random active disability reference per resident. No new master rows or duplicate pairs.
@@ -89,6 +93,10 @@ Owner verified revised native dummy console controller lint/help and console uni
 - [ ] Reconcile final life status (180 alive, 20 deceased), surviving spouse widowhood and historical marital status with existing synchronizer semantics.
 - [ ] Preserve valid family membership state and distinguish death from soft deletion.
 - [ ] Verify final marriage distribution, death uniqueness, derived statuses and safe rollback to intermediate state.
+
+### ES.4–ES.6 event batch implementation
+
+One atomic event migration implements all three dependent datasets; 20 unique disability links, 60 marriages (35 ongoing, 10 ending by death, 10 divorces, five pending), 20 deceased. Death selection deviates from proposed 5 elderly/3 adult split: eight older parents, two children and ten spouses, no heads. Five single heads each have two sequential divorces and a pending external-party proposal. Direct SQL frozen scenario transitions avoid mutable application model dependencies; canonical synchronizer verification checks exact derived states and unchanged versions. Rollback refuses changed event rows or external legal events, restores baseline statuses with incremented versions and leaves membership unchanged. Common unit integration test follows existing household transaction/fixture and diagnostic conventions. Runtime verification pending.
 
 ## 7. ES.7 — Ownership, rollback and regression
 
