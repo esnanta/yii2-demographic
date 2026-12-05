@@ -114,15 +114,19 @@ try {
     };
     $app->on(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
     try {
-        $I->amOnPage(Url::to(['/family/create']));
+        // Obtain the token from a normal HTML GET before sending AJAX requests.
+        // A previous JSON request must not determine the token source.
+        $I->amOnPage(Url::to(['/family/index']));
         $I->seeResponseCodeIs(200);
-        $param = Yii::$app->request->csrfParam;
+        Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
         $crawler = new \Symfony\Component\DomCrawler\Crawler($I->grabPageSource());
-        $input = $crawler->filter('.family-form form input[type="hidden"]')->reduce(
-            static fn ($node): bool => $node->attr('name') === $param
-        );
-        Assert::assertCount(1, $input);
-        $token = $input->attr('value');
+        $paramTag = $crawler->filter('meta[name="csrf-param"]');
+        $tokenTag = $crawler->filter('meta[name="csrf-token"]');
+        Assert::assertCount(1, $paramTag, 'Expected CSRF parameter in backend layout');
+        Assert::assertCount(1, $tokenTag, 'Expected CSRF token in backend layout');
+        $param = $paramTag->attr('content');
+        $token = $tokenTag->attr('content');
+        Assert::assertSame(Yii::$app->request->csrfParam, $param);
         Assert::assertNotEmpty($token);
         foreach (['regency', 'district', 'village'] as $index => $module) {
             $parent = $chains[0][$index];
