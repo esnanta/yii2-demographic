@@ -2,6 +2,7 @@
 
 use common\models\UserProfile;
 use yii\helpers\Html;
+use yii\web\JsExpression;
 use yii\bootstrap4\ActiveForm;
 use rmrevin\yii\fontawesome\FAS;
 
@@ -17,7 +18,9 @@ $this->title = Yii::t('backend', 'Edit profile')
     <div class="card-body">
 
         <?php echo $form->field($model, 'picture')->widget(\trntv\filekit\widget\Upload::class, [
-            'url'=>['avatar-upload']
+            'url' => ['avatar-upload'],
+            'maxFileSize' => 5000000,
+            'acceptFileTypes' => new JsExpression('/(\\.|\\/)(gif|jpe?g|png)$/i')
         ]) ?>
 
         <?php echo $form->field($model, 'firstname')->textInput(['maxlength' => 255]) ?>
