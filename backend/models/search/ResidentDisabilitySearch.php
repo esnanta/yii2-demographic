@@ -39,9 +39,15 @@ class ResidentDisabilitySearch extends ResidentDisability
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params): ActiveDataProvider
+    public function search(array $params, string $visibility = 'active'): ActiveDataProvider
     {
         $query = ResidentDisability::find()->with(['resident', 'disability']);
+
+        if ($visibility === 'deleted') {
+            $query->deleted();
+        } elseif ($visibility === 'all') {
+            $query->withDeleted();
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

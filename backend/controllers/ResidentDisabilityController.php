@@ -28,6 +28,7 @@ class ResidentDisabilityController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                 ],
             ],
         ];
@@ -42,12 +43,20 @@ class ResidentDisabilityController extends BaseController
     {
         $this->checkAccess('residentDisability.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('residentDisability.viewDeleted');
+        }
         $searchModel = new ResidentDisabilitySearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -62,7 +71,17 @@ class ResidentDisabilityController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('residentDisability.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('residentDisability.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('residentDisability.view', $model);
 
         return $this->render('view', [
@@ -177,6 +196,31 @@ class ResidentDisabilityController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('residentDisability.viewDeleted');
+        $this->checkAccess('residentDisability.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('residentDisability.viewDeleted', $model);
+        $this->checkAccess('residentDisability.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        if (!$model->restore()) {
+            throw new ConflictHttpException(array_values($model->getFirstErrors())[0]
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): ResidentDisability
+    {
+        $model = ResidentDisability::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
     }
 
     private function savePair(ResidentDisability $model): bool
