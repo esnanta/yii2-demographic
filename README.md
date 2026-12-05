@@ -106,6 +106,7 @@ Each stream uses a separate migration history.
 - Settings editor backed by the key-value storage component
 - [File manager](https://github.com/MihailDev/yii2-elfinder) and file storage
 - Users and RBAC management
+- Self-service backend profile editing with avatar upload and personal name display
 - Events timeline
 - Log viewer and system information
 - Translation manager
