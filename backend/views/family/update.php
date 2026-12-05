@@ -7,7 +7,7 @@
  */
 
 $this->title = Yii::t('backend', 'Update {modelClass}: ', [
-    'modelClass' => 'Family',
+    'modelClass' => Yii::t('backend', 'Family'),
 ]) . ' ' . $model->family_register_number;
 $this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Families'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = ['label' => $model->family_register_number, 'url' => ['view', 'id' => $model->id]];
