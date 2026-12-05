@@ -112,7 +112,7 @@ After confirming the disposable target and reviewing dependencies, remove dummy 
 php console/yii project-dummy-migrate/down all --interactive=0
 ```
 
-Roll back dummy migrations before project schema/reference rollback. Only up, down, history and new are allowed; fresh, mark and other actions are rejected. CLI overrides of the migration path, namespaces, history table and DB connection are disabled. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
+Roll back dummy migrations before project schema/reference rollback. Only up, down, history and new are allowed; fresh, mark and other actions are rejected before migration execution. Native Yii help may still list inherited actions; listing does not grant execution permission. CLI overrides of the migration path, namespaces, history table and DB connection are disabled. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
 
 ## Project RBAC migration workflow
 

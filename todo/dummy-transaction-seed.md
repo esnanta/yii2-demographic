@@ -5,7 +5,7 @@ Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Implemen
 ## 0. Scope and safety
 
 - [x] Owner approved synthetic transaction data for functional testing, not representative population statistics.
-- [x] Owner approved an dummy dataset with a lifecycle independent of schema and reference data, located in common/migrations/project/dummy as a sibling of db, seed and rbac (revised owner decision).
+- [x] Owner approved a dummy dataset with a lifecycle independent of schema and reference data, located in common/migrations/project/dummy as a sibling of db, seed and rbac (revised owner decision).
 - [x] Fixed targets: 200 residents (190 WNI, 10 WNA), 60 marriage records, 20 distinct deceased residents, 20 distinct residents with disability.
 - [ ] Verify dev branch, remote HEAD, local working tree, disposable development DB and separate test DB; do not disclose credentials.
 - [ ] Review applicable AGENTS files, console configuration, existing reference migrations, model helpers, domain synchronizers and tests before implementation.
@@ -22,6 +22,10 @@ Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Implemen
 ### ES.1 source implementation (2026-12-05)
 
 Controller configuration, fixed migration path/history, dev/test environment guard, action allowlist, CLI override restrictions, documentation and focused console tests are included in this batch. Dataset migrations are not yet present. Static review pending remote diff confirmation; local PHP lint, console bootstrap, test execution and database history/discovery verification require owner-side environment. Keep ES.1 unchecked until runtime evidence is available.
+
+### ES.1 owner verification and bootstrap correction
+
+Owner reported all three PHP lint checks and console help/bootstrap passed. Both console test runs stopped before assertions (3 errors each): tests/config/console/unit.php required nonexistent tests/config/unit.php. Remove only that stale require; preserve the existing suite configuration and TEST_DB_* override. Native Yii 2.0.55 help enumerates inherited public action methods by reflection, so blocked actions remain visible; retain the execution allowlist rather than customize global help. Runtime rerun and migration history/discovery verification remain pending.
 
 ## 2. ES.2 — Deterministic dataset and resident migration
 
