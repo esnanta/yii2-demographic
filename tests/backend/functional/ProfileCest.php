@@ -21,7 +21,7 @@ class ProfileCest
         $I->amOnRoute('sign-in/profile', ['id' => 2, 'user_id' => 2]);
         $I->seeResponseCodeIs(200);
         $I->seeLink('Profile');
-        $I->submitForm('form', [
+        $I->submitForm('#profile-form', [
             'UserProfile[firstname]' => 'ProfileTest',
             'UserProfile[lastname]' => 'Owner',
             'UserProfile[locale]' => 'en-US',
