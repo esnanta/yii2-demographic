@@ -93,4 +93,68 @@ class DemographicSearchTest extends Unit
             $transaction->rollBack();
         }
     }
+    public function testMasterFiltersAndResidentDisability(): void
+    {
+        $transaction = Resident::getDb()->beginTransaction();
+        try {
+            $tag = 'Synthetic master search ' . bin2hex(random_bytes(5));
+            $save = function ($record) {
+                $this->assertTrue($record->save(), json_encode($record->getErrors()));
+                return $record;
+            };
+            $check = function ($search, array $filters, array $ids, string $visibility = 'active'): void {
+                $provider = $search->search([$search->formName() => $filters], $visibility);
+                $this->assertSame($ids, array_map(static fn ($row) => (int) $row->id, $provider->getModels()), $search->formName());
+                $this->assertSame(count($ids), $provider->getTotalCount());
+                $this->assertSame([1, 100], $provider->pagination->pageSizeLimit);
+            };
+            foreach (['Religion', 'Education', 'Occupation', 'Nationality', 'Disability', 'Province'] as $name) {
+                $model = 'common\\models\\' . $name;
+                $search = 'backend\\models\\search\\' . $name . 'Search';
+                $active = $save(new $model(['title' => $tag . ' A']));
+                $deleted = $save(new $model(['title' => $tag . ' B']));
+                $this->assertTrue($deleted->softDelete());
+                $check(new $search(), ['title' => $tag], [(int) $active->id]);
+                $check(new $search(), ['title' => $tag], [(int) $deleted->id], 'deleted');
+                $check(new $search(), ['title' => $tag], [(int) $active->id, (int) $deleted->id], 'all');
+                $check(new $search(), ['title' => ['invalid']], []);
+            }
+            $province = $save(new \common\models\Province(['title' => $tag . ' parent']));
+            $other = $save(new \common\models\Province(['title' => $tag . ' alternate']));
+            foreach (['Regency' => 'province_id', 'District' => 'regency_id', 'Village' => 'district_id'] as $name => $field) {
+                $model = 'common\\models\\' . $name;
+                $search = 'backend\\models\\search\\' . $name . 'Search';
+                $first = $save(new $model(['title' => $tag . ' A', $field => $province->id]));
+                $second = $save(new $model(['title' => $tag . ' B', $field => $other->id]));
+                $check(new $search(), ['title' => $tag, $field => $province->id], [(int) $first->id]);
+                $check(new $search(), ['title' => $tag, $field => $other->id], [(int) $second->id]);
+                $check(new $search(), [$field => -1], []);
+                $province = $first;
+                $other = $second;
+            }
+
+            // Use existing income ranges rather than creating an overlapping range.
+            $income = \common\models\Income::find()->orderBy('id')->one();
+            $this->assertNotNull($income);
+            $provider = (new \backend\models\search\IncomeSearch())->search(['IncomeSearch' => ['min_amount' => $income->min_amount]]);
+            $this->assertContains((int) $income->id, array_map(static fn ($row) => (int) $row->id, $provider->getModels()));
+            foreach ($provider->getModels() as $row) {
+                $this->assertSame((string) $income->min_amount, (string) $row->min_amount);
+            }
+            $check(new \backend\models\search\IncomeSearch(), ['min_amount' => -1], []);
+
+            $resident = $save(new Resident(['resident_name' => $tag]));
+            $disability = $save(new \common\models\Disability(['title' => $tag . ' disability']));
+            $record = $save(new \common\models\ResidentDisability(['resident_id' => $resident->id, 'disability_id' => $disability->id]));
+            $filters = ['resident_id' => $resident->id, 'disability_id' => $disability->id];
+            $check(new \backend\models\search\ResidentDisabilitySearch(), $filters, [(int) $record->id]);
+            $this->assertTrue($record->softDelete());
+            $check(new \backend\models\search\ResidentDisabilitySearch(), $filters, []);
+            $check(new \backend\models\search\ResidentDisabilitySearch(), $filters, [(int) $record->id], 'deleted');
+            $check(new \backend\models\search\ResidentDisabilitySearch(), ['resident_id' => -1], []);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
 }
