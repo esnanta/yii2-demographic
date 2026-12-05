@@ -13,7 +13,7 @@ use rmrevin\yii\fontawesome\FAS;
 $this->title = Yii::t('backend', 'Edit profile')
 ?>
 
-<?php $form = ActiveForm::begin() ?>
+<?php $form = ActiveForm::begin(['id' => 'profile-form']) ?>
 <div class="user-profile-form card">
     <div class="card-body">
 
