@@ -139,4 +139,96 @@ class FamilyMemberTransferTest extends Unit
             $transaction->rollBack();
         }
     }
+
+    public function testRestorePreservesMembershipHistory(): void
+    {
+        $transaction = Family::getDb()->beginTransaction();
+        try {
+            $resident = new Resident(['resident_name' => 'Membership restore original']);
+            $alternate = new Resident(['resident_name' => 'Membership restore alternate']);
+            $family = new Family();
+            $other = new Family();
+            foreach ([$resident, $alternate, $family, $other] as $model) {
+                $this->assertTrue($model->save(), json_encode($model->getErrors()));
+            }
+            $member = new FamilyMember([
+                'family_id' => $family->id, 'resident_id' => $resident->id,
+                'family_relationship' => FamilyRelationshipHelper::CHILD,
+                'start_date' => '2020-01-01', 'end_date' => '2021-01-01',
+                'notes' => 'Original history',
+            ]);
+            $this->assertTrue($member->save());
+            $this->assertTrue($member->refresh());
+            $this->assertTrue($member->softDelete());
+            $this->assertTrue($family->softDelete());
+            $this->assertTrue($resident->softDelete());
+            $snapshot = static fn (): array => [
+                Family::find()->withDeleted()->andWhere(['id' => [$family->id, $other->id]])
+                    ->orderBy('id')->asArray()->all(),
+                Resident::find()->withDeleted()->andWhere(['id' => [$resident->id, $alternate->id]])
+                    ->orderBy('id')->asArray()->all(),
+                FamilyMember::find()->withDeleted()->andWhere(['family_id' => [$family->id, $other->id]])
+                    ->orderBy('id')->asArray()->all(),
+            ];
+            $member->family_id = $other->id;
+            $member->resident_id = $alternate->id;
+            $member->family_relationship = FamilyRelationshipHelper::OTHER;
+            $member->start_date = '2010-01-01';
+            $member->end_date = '2011-01-01';
+            $member->notes = 'Unsaved history';
+            $state = $member->captureAttributeState();
+            $old = $member->getOldAttributes();
+            $before = $snapshot();
+            $this->assertFalse($member->restore());
+            $this->assertTrue($member->hasErrors('family_id'));
+            $this->assertTrue($member->hasErrors('resident_id'));
+            $this->assertSame($before, $snapshot());
+            $this->assertSame($state, $member->captureAttributeState());
+            $this->assertSame($old, $member->getOldAttributes());
+            $this->assertTrue($family->restore());
+            $before = $snapshot();
+            $this->assertFalse($member->restore());
+            $this->assertTrue($member->hasErrors('resident_id'));
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($resident->restore());
+
+            $conflict = new FamilyMember([
+                'family_id' => $other->id, 'resident_id' => $resident->id,
+                'family_relationship' => FamilyRelationshipHelper::OTHER,
+                'start_date' => '2020-06-01', 'end_date' => '2021-06-01',
+            ]);
+            $this->assertTrue($conflict->save());
+            $before = $snapshot();
+            $this->assertFalse($member->restore());
+            $this->assertTrue($member->hasErrors('resident_id'));
+            $this->assertSame($before, $snapshot());
+            $this->assertSame($state, $member->captureAttributeState());
+            $this->assertTrue($conflict->softDelete());
+            $stale = FamilyMember::find()->deleted()->byId($member->id)->one();
+            $this->assertNotNull($stale);
+            $previous = $stale->getAttributes();
+            $before = $snapshot();
+            $this->assertTrue($member->restore(), json_encode($member->getErrors()));
+            $this->assertFalse($member->hasErrors());
+            foreach (['id', 'uuid', 'family_id', 'resident_id', 'family_relationship',
+                'start_date', 'end_date', 'notes', 'created_at', 'created_by'] as $field) {
+                $this->assertSame($previous[$field], $member->$field);
+            }
+            $this->assertSame((int) $previous['verlock'] + 1, (int) $member->verlock);
+            $this->assertSame(0, (int) $member->is_deleted);
+            $this->assertNull($member->deleted_at);
+            $this->assertNull($member->deleted_by);
+            $this->assertSame([], $member->getDirtyAttributes());
+            $this->assertSame($member->getAttributes(), FamilyMember::findOne($member->id)->getAttributes());
+            $this->assertSame(array_slice($before, 0, 2), array_slice($snapshot(), 0, 2));
+            $this->assertFalse($member->restore());
+            $this->assertTrue($member->softDelete());
+            $before = $snapshot();
+            $this->assertFalse($stale->restore());
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($member->restore());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
 }

@@ -171,6 +171,7 @@ class FamilyMember extends BaseFamilyMember
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;
         }
+        $this->clearErrors();
         return FamilyMembershipSynchronizer::mutate($this, function () {
             $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
             if ($record === null || !$record->validate()) {
@@ -179,7 +180,10 @@ class FamilyMember extends BaseFamilyMember
                 }
                 return false;
             }
-            return parent::restore();
+            if (!parent::restore()) {
+                return false;
+            }
+            return $this->refresh();
         });
     }
 
