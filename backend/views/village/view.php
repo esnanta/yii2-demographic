@@ -39,7 +39,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?php endif; ?>
             </div>
         <?php endif; ?>
-        <div class="card-body">
+        <div class="card-body table-responsive">
             <?php echo DetailView::widget([
                 'model' => $model,
                 'attributes' => [
