@@ -38,38 +38,30 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo GridView::widget([
                 'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'table-responsive'],
+                    'class' => ['gridview', 'grid-wrap'],
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
                 'filterModel' => $searchModel,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 6%;'],
                     ],
 
                     [
     'attribute' => 'title',
-    'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'description',
     'format' => 'ntext',
-    'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'province_id',
     'value' => static fn ($model) => $model->province?->title,
     'filter' => $options['province_id'],
-    'options' => ['style' => 'min-width: 12ch'],
-    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     
                     [
@@ -112,8 +104,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('regency.update', ['model' => $model]),
                             'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('regency.delete', ['model' => $model]),
                         ],
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 12%;'],
                     ],
                 ],
             ]); ?>

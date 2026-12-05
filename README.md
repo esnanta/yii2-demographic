@@ -102,6 +102,7 @@ Each stream uses a separate migration history.
 
 ### Backend
 - [AdminLTE 3](https://adminlte.io/themes/v3/) dashboard theme
+- Backend CRUD index grids fit the content area and wrap long values instead of scrolling horizontally. Both CRUD templates use the shared `grid-wrap` style; rebuild assets with `npm run build` after changing the backend stylesheet.
 - Content management: articles, categories, static pages, menus, carousels and text blocks
 - Settings editor backed by the key-value storage component
 - [File manager](https://github.com/MihailDev/yii2-elfinder) and file storage

@@ -41,52 +41,38 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo GridView::widget([
                 'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'table-responsive'],
+                    'class' => ['gridview', 'grid-wrap'],
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 6%;'],
                     ],
 
                     [
                         'attribute' => 'resident_name',
-                        'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'identity_number',
-                        'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'sex_code',
                         'value' => static fn ($model) => $model->sex_code === null ? null : \common\helpers\SexCodeHelper::getLabel((int) $model->sex_code),
-                        'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'birth_date',
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'marital_status',
                         'value' => static fn ($model) => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int) $model->marital_status),
-                        'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'life_status',
                         'value' => static fn ($model) => \common\helpers\LifeStatusHelper::getLabel((int) $model->life_status),
-                        'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),
@@ -128,8 +114,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('resident.update', ['model' => $model]),
                             'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('resident.delete', ['model' => $model]),
                         ],
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 12%;'],
                     ],
                 ],
             ]); ?>

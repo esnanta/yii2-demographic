@@ -45,7 +45,7 @@ body {
   .sort-numerical a.desc:after {
     content: @fa-var-sort-numeric-down-alt;
   }
-  .grid-view th {
+  .grid-view:not(.grid-wrap) th {
     white-space: nowrap;
   }
   .hint-block {
@@ -80,5 +80,71 @@ body {
 
   button {
     margin-top: 1rem;
+  }
+}
+
+/* Index grids grow vertically instead of widening the content area. */
+.grid-wrap {
+  min-width: 0;
+  max-width: 100%;
+
+  > table {
+    width: 100%;
+    table-layout: fixed;
+
+    > thead > tr > th,
+    > thead > tr > td,
+    > tbody > tr > th,
+    > tbody > tr > td,
+    > tfoot > tr > td {
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      a, .btn, pre {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+      }
+
+      pre {
+        white-space: pre-wrap;
+      }
+
+      img, input, select, textarea {
+        max-width: 100%;
+        min-width: 0;
+      }
+
+      .input-group {
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        margin-bottom: 2px;
+      }
+    }
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .grid-wrap > table {
+    > colgroup > col {
+      width: auto !important;
+    }
+
+    > thead > tr > th,
+    > thead > tr > td,
+    > tbody > tr > td {
+      padding: .2rem;
+
+      .btn {
+        padding-left: .15rem;
+        padding-right: .15rem;
+      }
+    }
   }
 }

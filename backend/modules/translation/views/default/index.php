@@ -49,7 +49,7 @@ echo GridView::widget([
     'dataProvider' => $dataProvider,
     'filterModel' => $searchModel,
     'options' => [
-        'class' => 'grid-view table-responsive',
+        'class' => 'grid-view grid-wrap',
     ],
     'columns' => ArrayHelper::merge([
         [

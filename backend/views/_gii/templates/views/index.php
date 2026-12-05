@@ -41,10 +41,10 @@ $this->params['breadcrumbs'][] = $this->title;
         <?php echo "<?php echo " ?>GridView::widget([
                 'layout' => "{items}\n{pager}",
                 'options' => [
-                    'class' => ['gridview', 'table-responsive'],
+                    'class' => ['gridview', 'grid-wrap'],
                 ],
                 'tableOptions' => [
-                    'class' => ['table', 'text-nowrap', 'table-striped', 'table-bordered', 'mb-0'],
+                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0'],
                 ],
                 'dataProvider' => $dataProvider,
                 <?php echo !empty($generator->searchModelClass) ? "'filterModel' => \$searchModel,\n                'columns' => [\n" : "'columns' => [\n"; ?>

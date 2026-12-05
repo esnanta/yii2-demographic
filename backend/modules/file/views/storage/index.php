@@ -49,7 +49,7 @@ $this->params['breadcrumbs'][] = $this->title;
             'filterModel' => $searchModel,
             'layout' => "{items}\n{pager}",
             'options' => [
-                'class' => ['gridview', 'table-responsive'],
+                'class' => ['gridview', 'grid-wrap'],
             ],
             'tableOptions' => [
                 'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],

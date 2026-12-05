@@ -20,6 +20,7 @@ $this->params['breadcrumbs'][] = $this->title;
         </div>
         <div class="card-body">
             <?php echo GridView::widget([
+                'options' => ['class' => ['grid-view', 'grid-wrap']],
                 'dataProvider' => $dataProvider,
                 'columns' => [
                     'name',

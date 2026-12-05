@@ -41,47 +41,35 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo GridView::widget([
                 'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'table-responsive'],
+                    'class' => ['gridview', 'grid-wrap'],
                 ],
                 'tableOptions' => [
                     'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: auto;',
                 ],
                 'dataProvider' => $dataProvider,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 6%;'],
                     ],
 
                     [
                         'attribute' => 'family_id',
                         'value' => static fn ($model) => ($model->family?->family_register_number ?: '#'.$model->family_id),
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'resident_id',
                         'value' => static fn ($model) => $model->resident?->resident_name,
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'family_relationship',
                         'value' => static fn ($model) => $model->family_relationship === null ? null : \common\helpers\FamilyRelationshipHelper::getLabel((int) $model->family_relationship),
-                        'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'start_date',
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'end_date',
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'membershipStatus',
@@ -133,8 +121,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('familyMember.update', ['model' => $model]),
                             'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('familyMember.delete', ['model' => $model]),
                         ],
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 12%;'],
                     ],
                 ],
             ]); ?>
