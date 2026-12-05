@@ -94,6 +94,26 @@ Do not use `project-migrate/fresh`. Yii's `fresh` action drops the database sche
 
 Seed migrations are stored under `common/migrations/project/seed/`, with small reference datasets defined directly in PHP. `project-migrate/up` discovers schema and seed migrations through both configured paths and applies them in timestamp order using the same history table; the seed directory is not a separate migration stream. New schema migrations created by the default `project-migrate/create` command use the first configured path (`db/`). To create a seed migration, use `project-migrate/create NAME --migrationPath=@common/migrations/project/seed`. See [seed documentation](../common/migrations/project/seed/README.md) for dataset scope and rollback constraints.
 
+## Optional experimental transaction migrations
+
+Experimental migrations live under `common/migrations/project/experimental/`, separate from schema and reference seed paths. The `project-experimental-migrate` route uses its own prefixed history table (`{{%system_project_experimental_migration}}`) and is excluded from ordinary setup. Only dev and test environments are accepted; always verify the actual database is disposable before invoking the route. Use the test console entry point for the dedicated test database.
+
+After normal setup, explicitly apply or inspect the optional stream:
+
+```bash
+php console/yii project-experimental-migrate/up --interactive=0
+php console/yii project-experimental-migrate/history
+php console/yii project-experimental-migrate/new
+```
+
+After confirming the disposable target and reviewing dependencies, remove experimental data with:
+
+```bash
+php console/yii project-experimental-migrate/down all --interactive=0
+```
+
+Roll back experimental migrations before project schema/reference rollback. Only up, down, history and new are allowed; fresh, mark and other actions are rejected. CLI overrides of the migration path, namespaces, history table and DB connection are disabled. The history table may be initialized even when no dataset migrations exist. See [experimental migration documentation](../common/migrations/project/experimental/README.md).
+
 ## Project RBAC migration workflow
 
 Apply after project database migrations:
@@ -173,6 +193,6 @@ When adding or modifying migrations:
 - verify reversible RBAC migrations with `rbac-migrate/down` followed by `rbac-migrate/up`;
 - use `migrate/fresh` only when a destructive full development reset is intended;
 - never use `project-migrate/fresh` or `project-rbac-migrate/fresh`;
-- keep all four migration streams separate and use `{{%table_name}}` with the configured `DB_TABLE_PREFIX`.
+- keep the four normal migration streams and the optional experimental stream separate and use `{{%table_name}}` with the configured `DB_TABLE_PREFIX`.
 
 For general Yii2 console commands, continue to use [`docs/console.md`](console.md).

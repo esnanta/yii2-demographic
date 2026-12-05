@@ -19,6 +19,10 @@ Status: independent experimental seed lifecycle approved by owner, 2026-12-05. I
 - [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
 - [ ] Commit this logical change after targeted verification.
 
+### ES.1 source implementation (2026-12-05)
+
+Controller configuration, fixed migration path/history, dev/test environment guard, action allowlist, CLI override restrictions, documentation and focused console tests are included in this batch. Dataset migrations are not yet present. Static review pending remote diff confirmation; local PHP lint, console bootstrap, test execution and database history/discovery verification require owner-side environment. Keep ES.1 unchecked until runtime evidence is available.
+
 ## 2. ES.2 — Deterministic dataset and resident migration
 
 - [ ] Design family profiles in memory before inserting residents; proposed 50 families, varied sizes, one-person and multigenerational households, male/female heads.
