@@ -156,6 +156,61 @@ class DeceasedTest extends Unit
         }
     }
 
+    public function testInvalidCalendarDatesAreRejectedBeforePersistence(): void
+    {
+        $transaction = Deceased::getDb()->beginTransaction();
+        try {
+            $resident = new Resident(['resident_name' => 'Death calendar regression resident']);
+            $this->assertTrue($resident->save());
+            $snapshot = static fn (): array => [
+                Resident::findOne($resident->id)->getAttributes(),
+                Deceased::find()->withDeleted()->byResident((int) $resident->id)->asArray()->all(),
+            ];
+            $dates = ['2022-02-30', '2023-02-29', '2022-13-01', '2022-00-01', '0000-01-01'];
+            $before = $snapshot();
+            $level = $transaction->getLevel();
+            foreach ($dates as $date) {
+                foreach ([true, false] as $validate) {
+                    $death = new Deceased(['resident_id' => $resident->id, 'death_date' => $date]);
+                    $this->assertFalse($death->save($validate));
+                    $this->assertTrue($death->hasErrors('death_date'));
+                    $this->assertTrue($death->getIsNewRecord());
+                    $this->assertSame($before, $snapshot());
+                    $this->assertSame($level, $transaction->getLevel());
+                }
+            }
+
+            $death = new Deceased(['resident_id' => $resident->id, 'death_date' => '2024-02-29']);
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame('2024-02-29', Deceased::findOne($death->id)->death_date);
+            $this->assertSame(LifeStatusHelper::DECEASED, (int) Resident::findOne($resident->id)->life_status);
+            $before = $snapshot();
+            foreach ($dates as $date) {
+                foreach ([true, false] as $validate) {
+                    $death->death_date = $date;
+                    $death->notes = 'Rejected calendar correction';
+                    $state = $death->captureAttributeState();
+                    $old = $death->getOldAttributes();
+                    $this->assertFalse($death->save($validate));
+                    $this->assertTrue($death->hasErrors('death_date'));
+                    $this->assertSame($state, $death->captureAttributeState());
+                    $this->assertSame($old, $death->getOldAttributes());
+                    $this->assertSame($before, $snapshot());
+                    $this->assertSame($level, $transaction->getLevel());
+                    $this->assertTrue($death->refresh());
+                }
+            }
+
+            $death->death_date = '2024-03-01';
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame('2024-03-01', Deceased::findOne($death->id)->death_date);
+            $this->assertSame((int) $before[1][0]['verlock'] + 1, (int) $death->verlock);
+            $this->assertSame($level, $transaction->getLevel());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testInvalidDeathPeriod(): void
     {
         $this->expectException(\InvalidArgumentException::class);

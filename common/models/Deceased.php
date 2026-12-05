@@ -127,10 +127,17 @@ class Deceased extends BaseDeceased
      */
     private function validateMarriageChronology(mixed $residentId, mixed $deathDate): bool
     {
-        // Ordinary schema/date validators handle malformed inputs.
+        // Validate the calendar date before passing it to a SQL DATE comparison.
+        $parsed = is_string($deathDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $deathDate)
+            ? \DateTimeImmutable::createFromFormat('!Y-m-d', $deathDate) : false;
+        if (!$parsed || $parsed->format('Y-m-d') !== $deathDate || $deathDate < '1000-01-01') {
+            $this->addError('death_date', Yii::t('common', 'Death date must be a valid date.'));
+            return false;
+        }
+
+        // Ordinary resident validators handle malformed identities.
         $id = filter_var($residentId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if ($id === false || !is_string($deathDate)
-            || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $deathDate)) {
+        if ($id === false) {
             return true;
         }
 
