@@ -28,6 +28,7 @@ class MarriageController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                     'divorce' => ['get', 'head', 'post'],
                 ],
             ],
@@ -43,12 +44,20 @@ class MarriageController extends BaseController
     {
         $this->checkAccess('marriage.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('marriage.viewDeleted');
+        }
         $searchModel = new MarriageSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -63,7 +72,17 @@ class MarriageController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('marriage.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('marriage.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('marriage.view', $model);
 
         return $this->render('view', [
@@ -251,6 +270,42 @@ class MarriageController extends BaseController
             $model->addError('marriage_date', Yii::t('common', 'The record is being changed by another operation. Reload and try again.'));
             return false;
         }
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('marriage.viewDeleted');
+        $this->checkAccess('marriage.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('marriage.viewDeleted', $model);
+        $this->checkAccess('marriage.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $restored = $model->restore();
+        } catch (StaleObjectException $exception) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        } catch (Exception $exception) {
+            if (!in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true)) {
+                throw $exception;
+            }
+            Yii::warning('Marriage restore lock conflict.', __METHOD__);
+            throw new ConflictHttpException(Yii::t('common', 'The record is being changed by another operation. Reload and try again.'));
+        }
+        if (!$restored) {
+            throw new ConflictHttpException(array_values($model->getFirstErrors())[0]
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): Marriage
+    {
+        $model = Marriage::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
     }
 
     private function referenceOptions(Marriage $model): array

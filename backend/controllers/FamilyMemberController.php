@@ -27,6 +27,7 @@ class FamilyMemberController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                     'transfer' => ['get', 'head', 'post'],
                 ],
             ],
@@ -42,12 +43,20 @@ class FamilyMemberController extends BaseController
     {
         $this->checkAccess('familyMember.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('familyMember.viewDeleted');
+        }
         $searchModel = new FamilyMemberSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -62,7 +71,17 @@ class FamilyMemberController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('familyMember.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('familyMember.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('familyMember.view', $model);
 
         return $this->render('view', [
@@ -220,6 +239,31 @@ class FamilyMemberController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('familyMember.viewDeleted');
+        $this->checkAccess('familyMember.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('familyMember.viewDeleted', $model);
+        $this->checkAccess('familyMember.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        if (!$model->restore()) {
+            throw new ConflictHttpException(array_values($model->getFirstErrors())[0]
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): FamilyMember
+    {
+        $model = FamilyMember::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
     }
 
     private function referenceOptions(FamilyMember $model): array

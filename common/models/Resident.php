@@ -9,6 +9,7 @@ use common\helpers\SexCodeHelper;
 use common\models\base\Resident as BaseResident;
 use Yii;
 use common\components\ResidentStatusSynchronizer;
+use common\components\ActiveReferenceGuard;
 use yii\db\ActiveQuery;
 
 /**
@@ -16,23 +17,94 @@ use yii\db\ActiveQuery;
  */
 class Resident extends BaseResident
 {
+    private const ACTIVE_REFERENCES = [
+        'education_id' => Education::class,
+        'income_id' => Income::class,
+        'nationality_id' => Nationality::class,
+        'occupation_id' => Occupation::class,
+        'religion_id' => Religion::class,
+    ];
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        if (!ActiveReferenceGuard::changesReferences($this, self::ACTIVE_REFERENCES, $attributeNames)) {
+            return parent::update($runValidation, $attributeNames);
+        }
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::update($runValidation, $attributeNames));
+    }
+
     public function softDelete(): bool
     {
         if ($this->getIsNewRecord() || (bool) $this->getOldAttribute('is_deleted')) {
             return false;
         }
-        $id = $this->getOldPrimaryKey();
-        $record = static::find()->byId($id)->one();
+        $db = static::getDb();
+        $transaction = $db->beginTransaction();
+        try {
+            $query = static::find()->byId($this->getOldPrimaryKey());
+            $row = $db->createCommand($query->createCommand($db)->getRawSql() . ' FOR UPDATE')->queryOne();
+            if ($row === false || !$this->matchesLockVersion($row['verlock'])) {
+                $transaction->rollBack();
+                return false;
+            }
+            $record = new static();
+            static::populateRecord($record, $row);
+            foreach (['headedFamilies', 'familyMembers', 'residentDisabilities', 'marriagesAsBride', 'marriagesAsGroom', 'deceased'] as $relation) {
+                $query = $record->getRelation($relation)->limit(1);
+                if ($db->createCommand($query->createCommand($db)->getRawSql() . ' FOR UPDATE')->queryOne() !== false) {
+                    $this->addError('resident_name', Yii::t('common', 'This resident is still referenced by active records and cannot be deleted.'));
+                    $transaction->rollBack();
+                    return false;
+                }
+            }
+            if (!parent::softDelete()) {
+                $transaction->rollBack();
+                return false;
+            }
+            $transaction->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($transaction->getIsActive()) {
+                $transaction->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function restore(): bool
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => $this->restorePersistedReferences());
+    }
+
+    private function restorePersistedReferences(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+
+        $this->clearErrors();
+        // Validate persisted references and attributes, not unsaved corrections.
+        $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
         if ($record === null) {
             return false;
         }
-        foreach (['headedFamilies', 'familyMembers', 'residentDisabilities', 'marriagesAsBride', 'marriagesAsGroom', 'deceased'] as $relation) {
-            if ($record->getRelation($relation)->exists()) {
-                $this->addError('resident_name', Yii::t('common', 'This resident is still referenced by active records and cannot be deleted.'));
-                return false;
-            }
+        if (!$record->validate()) {
+            $this->addErrors($record->getErrors());
+            return false;
         }
-        return parent::softDelete();
+
+        if (!parent::restore()) {
+            return false;
+        }
+        return $this->refresh();
     }
 
     public function rules(): array

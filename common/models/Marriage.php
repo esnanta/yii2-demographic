@@ -172,7 +172,16 @@ class Marriage extends BaseMarriage
 
     public function insert($runValidation = true, $attributes = null)
     {
-        return ResidentStatusSynchronizer::mutate($this, fn () => parent::insert($runValidation, $attributes));
+        return ResidentStatusSynchronizer::mutate($this, function () use ($runValidation, $attributes) {
+            if ($runValidation && !$this->validate($attributes)) {
+                return false;
+            }
+            $values = $this->getAttributes($attributes);
+            if (!$this->validateDeathChronology($values)) {
+                return false;
+            }
+            return parent::insert(false, $attributes);
+        });
     }
 
     public function update($runValidation = true, $attributeNames = null)
@@ -216,12 +225,43 @@ class Marriage extends BaseMarriage
             if ($runValidation && !$this->validate()) {
                 return false;
             }
+            if (!$this->validateDeathChronology($this->getAttributes())) {
+                return false;
+            }
             return parent::update(false, array_merge($write, ['updated_at', 'updated_by']));
         }, function (): bool {
             $this->clearErrors();
             $this->addError('marriage_date', Yii::t('common', 'The marriage record has changed. Reload and try again.'));
             return false;
         });
+    }
+
+    /** Check legal event dates against current deaths inside the status transaction. */
+    private function validateDeathChronology(array $values): bool
+    {
+        $valid = true;
+        foreach (['groom_id', 'bride_id'] as $party) {
+            $id = filter_var($values[$party] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false) {
+                continue;
+            }
+            $death = ResidentStatusSynchronizer::deathDate($id);
+            if ($death === null) {
+                continue;
+            }
+            foreach ([
+                'marriage_date' => 'Legal marriage date cannot follow the recorded death of a marriage party.',
+                'divorce_date' => 'Divorce date cannot follow the recorded death of a marriage party.',
+            ] as $attribute => $message) {
+                $date = $values[$attribute] ?? null;
+                if (is_string($date) && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', $date)
+                    && $date > $death) {
+                    $this->addError($attribute, Yii::t('common', $message));
+                    $valid = false;
+                }
+            }
+        }
+        return $valid;
     }
 
     private static function sameHistoryValue(string $attribute, mixed $value, mixed $persisted): bool
@@ -249,7 +289,11 @@ class Marriage extends BaseMarriage
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;
         }
-        return ResidentStatusSynchronizer::mutate($this, function () {
+        $this->clearErrors();
+        return ResidentStatusSynchronizer::mutate($this, function (?array $before) {
+            if ($before === null || !$this->validateDeathChronology($before)) {
+                return false;
+            }
             $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
             if ($record === null) {
                 return false;
@@ -258,7 +302,10 @@ class Marriage extends BaseMarriage
                 $this->addErrors($record->getErrors());
                 return false;
             }
-            return parent::restore();
+            if (!parent::restore()) {
+                return false;
+            }
+            return $this->refresh();
         });
     }
 }

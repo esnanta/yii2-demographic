@@ -59,6 +59,24 @@ try {
         $expected = (int) $input->attr('value');
         Assert::assertSame(0, $expected);
         $before = $snapshot();
+        if ($class === Deceased::class) {
+            Assert::assertCount(0, $page->filter('[name="Deceased[resident_id]"]'));
+            $otherBefore = Resident::findOne($resident->id)->getAttributes();
+            foreach ([$resident->id, null, ['invalid']] as $forgedId) {
+                $I->sendAjaxPostRequest($update, [$name => [
+                    'verlock' => $expected, 'resident_id' => $forgedId, 'notes' => 'Forged identity',
+                ]]);
+                $I->seeResponseCodeIs(200);
+                Assert::assertSame($before, $snapshot());
+                Assert::assertSame($otherBefore, Resident::findOne($resident->id)->getAttributes());
+                $response = new Crawler($I->grabPageSource());
+                Assert::assertCount(0, $response->filter('[name="Deceased[resident_id]"]'));
+                Assert::assertStringContainsString(
+                    Yii::t('common', 'The resident of a recorded death cannot be changed.'),
+                    $response->filter('.alert-danger')->text()
+                );
+            }
+        }
         $I->sendAjaxPostRequest($update, [$name => ['notes' => 'Missing version']]);
         $I->seeResponseCodeIs(400);
         Assert::assertSame($before, $snapshot());

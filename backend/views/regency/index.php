@@ -9,6 +9,7 @@ use yii\grid\GridView;
  * @var backend\models\search\RegencySearch $searchModel
  * @var yii\data\ActiveDataProvider $dataProvider
  * @var array $options
+ * @var string $visibility
  */
 
 $this->title = Yii::t('backend', 'Regencies');
@@ -22,6 +23,15 @@ $this->params['breadcrumbs'][] = $this->title;
 ]), ['create'], ['class' => 'btn btn-success']); ?>
             <?php endif; ?>        </div>
 
+        <?php if (Yii::$app->user->can('regency.viewDeleted')): ?>
+            <div class="card-header">
+                <?php foreach (['active' => 'Active records', 'deleted' => 'Deleted records', 'all' => 'All records'] as $scope => $label): ?>
+                    <?= Html::a(Yii::t('common', $label), ['index', 'visibility' => $scope], [
+                        'class' => 'btn ' . ($visibility === $scope ? 'btn-primary' : 'btn-outline-secondary'),
+                    ]) ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
         <div class="card-body p-0">
             <?php // echo $this->render('_search', ['model' => $searchModel, 'options' => $options]); ?>
     
@@ -63,8 +73,26 @@ $this->params['breadcrumbs'][] = $this->title;
 ],
                     
                     [
+                        'label' => Yii::t('common', 'Record status'),
+                        'value' => static fn ($model) => Yii::t('common', (bool) $model->is_deleted ? 'Deleted records' : 'Active records'),
+                        'visible' => $visibility !== 'active',
+                    ],
+                    [
                         'class' => \common\widgets\ActionColumn::class,
+                        'template' => '{view} {update} {delete} {restore}',
+                        'urlCreator' => static fn ($action, $model) => \yii\helpers\Url::to(
+                            $action === 'view' && (bool) $model->is_deleted
+                                ? ['view', 'id' => $model->id, 'visibility' => 'deleted']
+                                : [$action, 'id' => $model->id]
+                        ),
                         'buttons' => [
+                            'restore' => static fn ($url, $model) => Html::a(Yii::t('common', 'Restore'), $url, [
+                                'class' => 'btn btn-success btn-xs',
+                                'data-pjax' => '0',
+                                'data-method' => 'post',
+                                'data-confirm' => Yii::t('common', 'Restore this record?'),
+                                'data-params' => ['verlock' => $model->verlock],
+                            ]),
                             'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]), $url, [
                                 'class' => ['btn', 'btn-danger', 'btn-xs'],
                                 'title' => Yii::t('yii', 'Delete'),
@@ -76,9 +104,13 @@ $this->params['breadcrumbs'][] = $this->title;
                             ]),
                         ],
                         'visibleButtons' => [
-                            'view' => static fn ($model) => Yii::$app->user->can('regency.view', ['model' => $model]),
-                            'update' => static fn ($model) => Yii::$app->user->can('regency.update', ['model' => $model]),
-                            'delete' => static fn ($model) => Yii::$app->user->can('regency.delete', ['model' => $model]),
+                            'view' => static fn ($model) => Yii::$app->user->can('regency.view', ['model' => $model])
+                                && (!(bool) $model->is_deleted || Yii::$app->user->can('regency.viewDeleted', ['model' => $model])),
+                            'restore' => static fn ($model) => (bool) $model->is_deleted
+                                && Yii::$app->user->can('regency.viewDeleted', ['model' => $model])
+                                && Yii::$app->user->can('regency.restore', ['model' => $model]),
+                            'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('regency.update', ['model' => $model]),
+                            'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('regency.delete', ['model' => $model]),
                         ],
                         'options' => ['style' => 'width: 5%'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],

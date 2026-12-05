@@ -40,9 +40,14 @@ class IncomeSearch extends Income
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params): ActiveDataProvider
+    public function search(array $params, string $visibility = 'active'): ActiveDataProvider
     {
         $query = Income::find();
+        if ($visibility === 'deleted') {
+            $query->deleted();
+        } elseif ($visibility === 'all') {
+            $query->withDeleted();
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,

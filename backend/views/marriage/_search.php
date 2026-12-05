@@ -7,6 +7,7 @@ use yii\bootstrap4\ActiveForm;
  * @var yii\web\View $this
  * @var common\models\Marriage $model
  * @var array $options
+ * @var string $visibility
  * @var yii\bootstrap4\ActiveForm $form
  */
 ?>
@@ -18,6 +19,7 @@ use yii\bootstrap4\ActiveForm;
         'method' => 'get',
     ]); ?>
 
+    <?= Html::hiddenInput('visibility', $visibility) ?>
     <?php echo $form->errorSummary($model) ?>
     <div class="row">
         <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'recordStage')->label(Yii::t('common', 'Recorded event'))->dropDownList(\backend\models\search\MarriageSearch::recordStages(), ['prompt' => '']) ?></div>
@@ -39,7 +41,7 @@ use yii\bootstrap4\ActiveForm;
 
     <div class="form-group">
         <?php echo Html::submitButton(Yii::t('backend', 'Search'), ['class' => 'btn btn-primary']) ?>
-        <?php echo Html::a(Yii::t('backend', 'Reset'), ['index'], ['class' => 'btn btn-secondary']) ?>
+        <?php echo Html::a(Yii::t('backend', 'Reset'), ['index', 'visibility' => $visibility], ['class' => 'btn btn-secondary']) ?>
     </div>
 
     <?php ActiveForm::end(); ?>

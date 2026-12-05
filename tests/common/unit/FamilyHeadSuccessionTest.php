@@ -4,6 +4,7 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\helpers\FamilyRelationshipHelper;
+use common\helpers\LifeStatusHelper;
 use common\models\Deceased;
 use common\models\Family;
 use common\models\FamilyMember;
@@ -11,6 +12,90 @@ use common\models\Resident;
 
 class FamilyHeadSuccessionTest extends Unit
 {
+    public function testDeathLifecyclePreservesFamilyHistory(): void
+    {
+        $transaction = Family::getDb()->beginTransaction();
+        try {
+            $head = new Resident(['resident_name' => 'Death history head']);
+            $successor = new Resident(['resident_name' => 'Death history successor']);
+            $ordinary = new Resident(['resident_name' => 'Death history member']);
+            foreach ([$head, $successor, $ordinary] as $resident) {
+                $this->assertTrue($resident->save());
+            }
+            $family = new Family(['head_id' => $head->id]);
+            $this->assertTrue($family->save());
+            $headMember = FamilyMember::find()->byFamily((int) $family->id)->current()->one();
+            $this->assertNotNull($headMember);
+            // Seed an earlier head period, as in the existing succession regression.
+            $this->assertSame(1, FamilyMember::updateAll(
+                ['start_date' => '2020-01-01'], ['id' => $headMember->id]
+            ));
+            foreach ([$successor, $ordinary] as $resident) {
+                $member = new FamilyMember([
+                    'family_id' => $family->id, 'resident_id' => $resident->id,
+                    'family_relationship' => FamilyRelationshipHelper::CHILD,
+                    'start_date' => '2020-01-01',
+                ]);
+                $this->assertTrue($member->save(), json_encode($member->getErrors()));
+            }
+            $snapshot = static fn (): array => [
+                Family::find()->withDeleted()->byId($family->id)->asArray()->one(),
+                FamilyMember::find()->withDeleted()->byFamily((int) $family->id)
+                    ->orderBy('id')->asArray()->all(),
+            ];
+            $assertLife = function (Resident $resident, int $status): void {
+                $row = Resident::findOne($resident->id);
+                $this->assertNotNull($row);
+                $this->assertSame($status, (int) $row->life_status);
+                $this->assertSame(0, (int) $row->is_deleted);
+            };
+            $before = $snapshot();
+            $this->assertCount(3, $before[1]);
+            foreach ([$ordinary, $head] as $resident) {
+                $death = new Deceased(['resident_id' => $resident->id, 'death_date' => '2022-01-01']);
+                $this->assertTrue($death->save(), json_encode($death->getErrors()));
+                $assertLife($resident, LifeStatusHelper::DECEASED);
+                $this->assertSame($before, $snapshot());
+
+                $death->death_date = '2023-01-01';
+                $this->assertTrue($death->save(), json_encode($death->getErrors()));
+                $this->assertSame('2023-01-01', Deceased::findOne($death->id)->death_date);
+                $assertLife($resident, LifeStatusHelper::DECEASED);
+                $this->assertSame($before, $snapshot());
+
+                $this->assertTrue($death->softDelete());
+                $assertLife($resident, LifeStatusHelper::ALIVE);
+                $this->assertSame($before, $snapshot());
+                $this->assertTrue($death->restore(), json_encode($death->getErrors()));
+                $assertLife($resident, LifeStatusHelper::DECEASED);
+                $this->assertSame($before, $snapshot());
+            }
+
+            // Only the explicit succession operation may change the family history.
+            $this->assertTrue($family->changeHead((int) $successor->id), json_encode($family->getErrors()));
+            $after = $snapshot();
+            $this->assertSame((int) $successor->id, (int) $after[0]['head_id']);
+            $this->assertSame((int) $before[0]['verlock'] + 1, (int) $after[0]['verlock']);
+            $this->assertSame(date('Y-m-d'), FamilyMember::findOne($headMember->id)->end_date);
+            $this->assertCount(4, $after[1]);
+
+            // Correcting or cancelling the former head's death must not undo succession.
+            $death->death_date = '2024-01-01';
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame($after, $snapshot());
+            $this->assertTrue($death->softDelete());
+            $assertLife($head, LifeStatusHelper::ALIVE);
+            $this->assertSame($after, $snapshot());
+            $this->assertTrue($death->restore(), json_encode($death->getErrors()));
+            $assertLife($head, LifeStatusHelper::DECEASED);
+            $this->assertSame($after, $snapshot());
+            $assertLife($ordinary, LifeStatusHelper::DECEASED);
+            $assertLife($successor, LifeStatusHelper::ALIVE);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testSuccessionPreservesEarlierPeriodsAndRejectsInvalidHeads(): void
     {
         $transaction = Family::getDb()->beginTransaction();

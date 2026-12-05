@@ -69,4 +69,79 @@ class ResidentDisabilityTest extends Unit
             $transaction->rollBack();
         }
     }
+
+    public function testRestorePreservesPersistedPairAndLifecycleState(): void
+    {
+        $transaction = ResidentDisability::getDb()->beginTransaction();
+        try {
+            $resident = new Resident(['resident_name' => 'Disability lifecycle resident']);
+            $alternate = new Resident(['resident_name' => 'Disability lifecycle alternate']);
+            $disability = new Disability(['title' => 'Disability lifecycle original']);
+            $other = new Disability(['title' => 'Disability lifecycle alternate']);
+            foreach ([$resident, $alternate, $disability, $other] as $model) {
+                $this->assertTrue($model->save(), json_encode($model->getErrors()));
+            }
+            $pair = new ResidentDisability([
+                'resident_id' => $resident->id, 'disability_id' => $disability->id,
+                'notes' => 'Original lifecycle notes',
+            ]);
+            $this->assertTrue($pair->save());
+            $this->assertTrue($pair->refresh());
+            $records = [$resident, $alternate, $disability, $other, $pair];
+            $snapshot = static fn (): array => array_map(static fn ($model) =>
+                $model::find()->withDeleted()->byId($model->id)->asArray()->one(), $records);
+            $before = $snapshot();
+            $this->assertFalse($resident->softDelete());
+            $this->assertFalse($disability->softDelete());
+            $this->assertSame($before, $snapshot());
+
+            $this->assertTrue($pair->softDelete());
+            $this->assertTrue($resident->softDelete());
+            $this->assertTrue($disability->softDelete());
+            $pair->resident_id = $alternate->id;
+            $pair->disability_id = $other->id;
+            $pair->notes = 'Unsaved replacement';
+            $state = $pair->captureAttributeState();
+            $old = $pair->getOldAttributes();
+            $before = $snapshot();
+            $this->assertFalse($pair->restore());
+            $this->assertTrue($pair->hasErrors('resident_id'));
+            $this->assertTrue($pair->hasErrors('disability_id'));
+            $this->assertSame($before, $snapshot());
+            $this->assertSame($state, $pair->captureAttributeState());
+            $this->assertSame($old, $pair->getOldAttributes());
+
+            $this->assertTrue($resident->restore());
+            $before = $snapshot();
+            $this->assertFalse($pair->restore());
+            $this->assertFalse($pair->hasErrors('resident_id'));
+            $this->assertTrue($pair->hasErrors('disability_id'));
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($disability->restore());
+
+            $stale = ResidentDisability::find()->deleted()->byId($pair->id)->one();
+            $this->assertNotNull($stale);
+            $previous = $stale->getAttributes();
+            $this->assertTrue($pair->restore(), json_encode($pair->getErrors()));
+            $this->assertFalse($pair->hasErrors());
+            foreach (['id', 'uuid', 'resident_id', 'disability_id', 'notes', 'created_at', 'created_by'] as $field) {
+                $this->assertSame($previous[$field], $pair->$field);
+            }
+            $this->assertSame((int) $previous['verlock'] + 1, (int) $pair->verlock);
+            $this->assertSame(0, (int) $pair->is_deleted);
+            $this->assertNull($pair->deleted_at);
+            $this->assertNull($pair->deleted_by);
+            $this->assertSame([], $pair->getDirtyAttributes());
+            $this->assertSame($pair->getAttributes(), ResidentDisability::findOne($pair->id)->getAttributes());
+            $this->assertSame(1, (int) ResidentDisability::find()->withDeleted()
+                ->byResident((int) $resident->id)->byDisability((int) $disability->id)->count());
+            $this->assertTrue($pair->softDelete());
+            $before = $snapshot();
+            $this->assertFalse($stale->restore());
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($pair->restore());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
 }

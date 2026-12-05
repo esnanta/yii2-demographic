@@ -57,6 +57,19 @@ final class ResidentStatusSynchronizer
             if ($after === null) {
                 throw new \RuntimeException('Status source disappeared during mutation.');
             }
+            // The earlier resident locks prevent deletion until this source commits.
+            // Check the actual saved references against current rows, not a stale snapshot.
+            if (!(bool) $after['is_deleted']) {
+                $columns = $record instanceof Marriage ? ['groom_id', 'bride_id'] : ['resident_id'];
+                foreach ($columns as $column) {
+                    if ($after[$column] !== null && self::rows(Resident::find()->byId($after[$column])) === []) {
+                        $record->addError($column, \Yii::t('common', 'The resident is not active.'));
+                        $transaction->rollBack();
+                        $record->restoreAttributeState($attributes, $oldAttributes);
+                        return false;
+                    }
+                }
+            }
             $ids = self::partyIds($record, $before ?? [], $after);
             if ($record instanceof Deceased) {
                 $ids = self::withSpouses($ids);

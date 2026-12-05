@@ -50,8 +50,35 @@ class ResidentStatusSynchronizerTest extends Unit
             $this->assertTrue($death->restore());
             $this->assertStatus($a, MaritalStatusHelper::WIDOWED, LifeStatusHelper::ALIVE);
 
+            // An existing death cannot be reassigned, even to a resident without a death record.
+            $snapshot = static fn (): array => [
+                Deceased::find()->withDeleted()->byId($death->id)->asArray()->one(),
+                Resident::find()->andWhere(['id' => [$a->id, $b->id, $c->id]])->orderBy('id')->asArray()->all(),
+            ];
+            $before = $snapshot();
+            foreach ([$b->id, null, ['invalid']] as $residentId) {
+                foreach ([true, false] as $validate) {
+                    $death->resident_id = $residentId;
+                    $death->notes = 'Forged correction';
+                    $this->assertFalse($death->save($validate));
+                    $this->assertTrue($death->hasErrors('resident_id'));
+                    $this->assertSame($before, $snapshot());
+                    $this->assertTrue($death->refresh());
+                }
+            }
             $death->resident_id = $b->id;
-            $this->assertTrue($death->save());
+            $death->notes = 'Restricted forged correction';
+            $this->assertFalse($death->save(false, ['notes']));
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($death->refresh());
+            $death->resident_id = (string) $c->id;
+            $death->notes = 'Legitimate correction';
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame('Legitimate correction', Deceased::findOne($death->id)->notes);
+            $this->assertSame((int) $c->id, (int) Deceased::findOne($death->id)->resident_id);
+            $this->assertTrue($death->softDelete());
+            $replacement = new Deceased(['resident_id' => $b->id, 'death_date' => '2022-01-01']);
+            $this->assertTrue($replacement->save());
             $this->assertStatus($a, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
             $this->assertStatus($c, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
             $this->assertStatus($b, null, LifeStatusHelper::DECEASED);
@@ -97,6 +124,123 @@ class ResidentStatusSynchronizerTest extends Unit
             $marriage->off(ActiveRecord::EVENT_AFTER_INSERT, $failure);
             $this->assertTrue($marriage->save());
             $this->assertStatus($a, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
+    public function testDeathLifecycleRollsBackAfterDerivedStatusWrite(): void
+    {
+        $transaction = Resident::getDb()->beginTransaction();
+        try {
+            $survivor = $this->resident('Death rollback survivor');
+            $person = $this->resident('Death rollback person');
+            $marriage = new Marriage([
+                'groom_id' => $survivor->id, 'bride_id' => $person->id,
+                'groom_name' => $survivor->resident_name, 'bride_name' => $person->resident_name,
+                'marriage_date' => '2020-01-01',
+            ]);
+            $this->assertTrue($marriage->save(), json_encode($marriage->getErrors()));
+            $death = new Deceased(['resident_id' => $person->id, 'death_date' => '2022-01-01']);
+            $snapshot = static fn (): array => [
+                Deceased::find()->withDeleted()->byResident((int) $person->id)->asArray()->all(),
+                Resident::find()->withDeleted()->andWhere(['id' => [$survivor->id, $person->id]])
+                    ->orderBy('id')->asArray()->all(),
+                Marriage::findOne($marriage->id)->getAttributes(),
+            ];
+
+            // Fail after the first affected resident is written, while the second is untouched.
+            $this->assertLessThan((int) $person->id, (int) $survivor->id);
+            $assertRollback = function (callable $operation, bool $deleted, bool $new) use (
+                $death, $person, $survivor, $snapshot, $transaction
+            ): void {
+                $before = $snapshot();
+                $state = $death->captureAttributeState();
+                $old = $death->getOldAttributes();
+                $level = $transaction->getLevel();
+                $observed = false;
+                $failure = function (\yii\base\Event $event) use (
+                    $person, $survivor, $snapshot, $before, $deleted, &$observed
+                ): void {
+                    if ((int) $event->sender->id !== (int) $survivor->id) {
+                        return;
+                    }
+                    $during = $snapshot();
+                    $this->assertCount(1, $during[0]);
+                    $this->assertSame((int) $person->id, (int) $during[0][0]['resident_id']);
+                    $this->assertSame($deleted, (bool) $during[0][0]['is_deleted']);
+                    $this->assertNotSame($before[0], $during[0]);
+                    $this->assertSame((int) $before[1][0]['verlock'] + 1, (int) $during[1][0]['verlock']);
+                    $this->assertSame($deleted ? MaritalStatusHelper::MARRIED : MaritalStatusHelper::WIDOWED,
+                        (int) $during[1][0]['marital_status']);
+                    $this->assertSame($before[1][1], $during[1][1]);
+                    $observed = true;
+                    throw new \RuntimeException('Injected death status synchronization failure');
+                };
+                \yii\base\Event::on(Resident::class, ActiveRecord::EVENT_AFTER_UPDATE, $failure);
+                try {
+                    $operation();
+                    $this->fail('Expected the death transaction to fail.');
+                } catch (\RuntimeException $exception) {
+                    $this->assertSame('Injected death status synchronization failure', $exception->getMessage());
+                } finally {
+                    \yii\base\Event::off(Resident::class, ActiveRecord::EVENT_AFTER_UPDATE, $failure);
+                }
+                $this->assertTrue($observed);
+                $this->assertTrue($transaction->getIsActive());
+                $this->assertSame($level, $transaction->getLevel());
+                $this->assertSame($before, $snapshot());
+                $this->assertSame($state, $death->captureAttributeState());
+                $this->assertSame($old, $death->getOldAttributes());
+                $this->assertSame($new, $death->getIsNewRecord());
+            };
+
+            $assertRollback(fn () => $death->save(), false, true);
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertStatus($survivor, MaritalStatusHelper::WIDOWED, LifeStatusHelper::ALIVE);
+            $this->assertStatus($person, MaritalStatusHelper::MARRIED, LifeStatusHelper::DECEASED);
+
+            // Corrections that leave derived statuses unchanged still roll back after source persistence.
+            $death->notes = 'Corrected death annotation';
+            $before = $snapshot();
+            $state = $death->captureAttributeState();
+            $old = $death->getOldAttributes();
+            $level = $transaction->getLevel();
+            $failure = function () use ($snapshot, $before): void {
+                $during = $snapshot();
+                $this->assertSame('Corrected death annotation', $during[0][0]['notes']);
+                $this->assertSame((int) $before[0][0]['verlock'] + 1, (int) $during[0][0]['verlock']);
+                $this->assertSame($before[1], $during[1]);
+                throw new \RuntimeException('Injected death correction failure');
+            };
+            $death->on(ActiveRecord::EVENT_AFTER_UPDATE, $failure);
+            try {
+                $death->save();
+                $this->fail('Expected the death correction to fail.');
+            } catch (\RuntimeException $exception) {
+                $this->assertSame('Injected death correction failure', $exception->getMessage());
+            } finally {
+                $death->off(ActiveRecord::EVENT_AFTER_UPDATE, $failure);
+            }
+            $this->assertTrue($transaction->getIsActive());
+            $this->assertSame($level, $transaction->getLevel());
+            $this->assertSame($before, $snapshot());
+            $this->assertSame($state, $death->captureAttributeState());
+            $this->assertSame($old, $death->getOldAttributes());
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame('Corrected death annotation', Deceased::findOne($death->id)->notes);
+
+            $assertRollback(fn () => $death->softDelete(), true, false);
+            $this->assertTrue($death->softDelete());
+            $this->assertStatus($survivor, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
+            $this->assertStatus($person, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
+
+            $death->notes = 'Unsaved restore annotation';
+            $assertRollback(fn () => $death->restore(), false, false);
+            $this->assertTrue($death->restore(), json_encode($death->getErrors()));
+            $this->assertSame('Corrected death annotation', $death->notes);
+            $this->assertStatus($survivor, MaritalStatusHelper::WIDOWED, LifeStatusHelper::ALIVE);
+            $this->assertStatus($person, MaritalStatusHelper::MARRIED, LifeStatusHelper::DECEASED);
         } finally {
             $transaction->rollBack();
         }

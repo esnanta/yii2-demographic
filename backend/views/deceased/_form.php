@@ -20,9 +20,17 @@ use yii\bootstrap4\ActiveForm;
                     <?php echo Html::activeHiddenInput($model, 'verlock'); ?>
                 <?php endif; ?>
 
-                <?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?>
                 <?php if ($model->isNewRecord): ?>
+                    <?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?>
                     <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'A previously deleted death record will be restored with its original details.')) ?></p>
+                <?php else: ?>
+                    <?= \yii\widgets\DetailView::widget([
+                        'model' => $model,
+                        'attributes' => [
+                            ['attribute' => 'resident_id', 'value' => $options['resident_id'][$model->getOldAttribute('resident_id')] ?? '#' . $model->getOldAttribute('resident_id')],
+                        ],
+                    ]) ?>
+                    <p class="text-muted"><?= Html::encode(Yii::t('common', 'The resident of a recorded death cannot be changed.')) ?></p>
                 <?php endif; ?>
                 <?php echo $form->field($model, 'death_date')->input('date', ['max' => date('Y-m-d')]) ?>
                 <?php echo $form->field($model, 'burial_date')->input('date') ?>

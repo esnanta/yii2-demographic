@@ -9,6 +9,7 @@ use common\base\BaseController;
 use yii\db\Exception;
 use yii\db\StaleObjectException;
 use yii\web\ConflictHttpException;
+use yii\web\BadRequestHttpException;
 use yii\db\IntegrityException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -28,6 +29,7 @@ class DeceasedController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                 ],
             ],
         ];
@@ -42,12 +44,20 @@ class DeceasedController extends BaseController
     {
         $this->checkAccess('deceased.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('deceased.viewDeleted');
+        }
         $searchModel = new DeceasedSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -62,7 +72,17 @@ class DeceasedController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('deceased.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('deceased.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('deceased.view', $model);
 
         return $this->render('view', [
@@ -83,6 +103,9 @@ class DeceasedController extends BaseController
 
         $model = new Deceased();
 
+        if (Yii::$app->request->isPost) {
+            $this->requireDeathInput($model);
+        }
         if (Yii::$app->request->isPost && $model->loadSafely(Yii::$app->request->post())) {
             $deleted = $model->findDeletedRecord();
             if ($deleted !== null) {
@@ -129,6 +152,7 @@ class DeceasedController extends BaseController
         if (Yii::$app->request->isPost) {
             $input = Yii::$app->request->post($model->formName());
             $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            $this->requireDeathInput($model);
             try {
                 if ($model->loadSafely(Yii::$app->request->post()) && $this->persistDeath($model)) {
                     // Native Yii may skip SQL for a clean instance; check its persisted version.
@@ -143,6 +167,8 @@ class DeceasedController extends BaseController
             }
         }
 
+        // Keep the original resident visible after rejecting a forged identity change.
+        $model->resident_id = $model->getOldAttribute('resident_id');
         $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,
@@ -174,6 +200,56 @@ class DeceasedController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('deceased.viewDeleted');
+        $this->checkAccess('deceased.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('deceased.viewDeleted', $model);
+        $this->checkAccess('deceased.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $restored = $this->persistDeath($model, true);
+        } catch (StaleObjectException $exception) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$restored) {
+            throw new ConflictHttpException(array_values($model->getFirstErrors())[0]
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): Deceased
+    {
+        $model = Deceased::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
+    }
+
+    /** Reject non-form payloads before loading attributes or resolving an implicit restore. */
+    private function requireDeathInput(Deceased $model): void
+    {
+        $input = Yii::$app->request->post($model->formName());
+        if (!is_array($input) || $input === []) {
+            throw new BadRequestHttpException();
+        }
+        $fields = ['death_date', 'burial_date', 'burial_place', 'notes'];
+        if ($model->getIsNewRecord()) {
+            $fields[] = 'resident_id';
+        }
+        // Existing identities are checked by the locked domain guard, including forged arrays.
+        foreach ($fields as $field) {
+            if (array_key_exists($field, $input) && $input[$field] !== null
+                && !is_scalar($input[$field])) {
+                throw new BadRequestHttpException();
+            }
+        }
     }
 
     private function persistDeath(Deceased $model, bool $restore = false): bool
