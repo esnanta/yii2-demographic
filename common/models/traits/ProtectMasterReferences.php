@@ -9,6 +9,17 @@ trait ProtectMasterReferences
 {
     abstract protected function dependentRelations(): array;
 
+    public function restore(): bool
+    {
+        $this->clearErrors();
+        if (!parent::restore()) {
+            return false;
+        }
+
+        // Discard unsaved edits; restoration changes lifecycle metadata only.
+        return $this->refresh();
+    }
+
     public function softDelete(): bool
     {
         if ($this->getIsNewRecord() || (bool) $this->getOldAttribute('is_deleted')) {

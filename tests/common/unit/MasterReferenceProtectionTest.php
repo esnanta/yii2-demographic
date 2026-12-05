@@ -154,4 +154,51 @@ class MasterReferenceProtectionTest extends Unit
             $transaction->rollBack();
         }
     }
+
+    public function testSimpleMasterRestoreDiscardsUnsavedEdits(): void
+    {
+        $transaction = \common\models\Religion::getDb()->beginTransaction();
+        try {
+            foreach ([
+                \common\models\Religion::class, \common\models\Education::class,
+                \common\models\Occupation::class, \common\models\Nationality::class,
+                \common\models\Disability::class, \common\models\Province::class,
+            ] as $class) {
+                $record = new $class(['title' => 'Original restore state', 'description' => 'Original description']);
+                $this->assertTrue($record->save(), json_encode($record->getErrors()));
+                $this->assertTrue($record->refresh());
+                $this->assertTrue($record->softDelete());
+                $stale = $class::find()->deleted()->byId($record->id)->one();
+                $before = $stale->getAttributes();
+                $record->title = 'Unsaved correction';
+                $record->description = null;
+                $record->addError('title', 'Previous error');
+                $this->assertTrue($record->restore());
+                $this->assertFalse($record->hasErrors());
+                $this->assertSame([], $record->getDirtyAttributes());
+                $this->assertSame($record->getAttributes(), $class::findOne($record->id)->getAttributes());
+                foreach ($before as $field => $value) {
+                    if (!in_array($field, ['is_deleted', 'deleted_at', 'deleted_by', 'updated_at', 'updated_by', 'verlock'], true)) {
+                        $this->assertSame($value, $record->$field);
+                    }
+                }
+                $this->assertSame((int) $before['verlock'] + 1, (int) $record->verlock);
+                $this->assertSame(0, (int) $record->is_deleted);
+                $this->assertNull($record->deleted_at);
+                $this->assertNull($record->deleted_by);
+                $this->assertTrue($record->softDelete());
+                $snapshot = $class::find()->deleted()->byId($record->id)->asArray()->one();
+                $stale->title = 'Stale correction';
+                $state = $stale->captureAttributeState();
+                $old = $stale->getOldAttributes();
+                $this->assertFalse($stale->restore());
+                $this->assertSame($state, $stale->captureAttributeState());
+                $this->assertSame($old, $stale->getOldAttributes());
+                $this->assertSame($snapshot, $class::find()->deleted()->byId($record->id)->asArray()->one());
+            }
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
 }
