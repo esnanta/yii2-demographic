@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.2.1 regression: common unit 44/2930 and backend functional 17/1869, both passed.
+Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.2.2 regression: common unit 45/3058 and backend functional 17/1869, both passed.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -151,10 +151,10 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
   - [x] Stage 17.7.6.1: technical review and lifecycle inventory of all 16 demographic models and controllers. BaseActiveRecord provides atomic versioned lifecycle writes; BaseQuery defaults to non-deleted rows. Ten master models and Resident protect active dependents on deletion; Family/FamilyMember and Marriage/Deceased use their existing synchronizers. Only ResidentDisability and Deceased expose implicit restore via Create with Create + Update authorization; no dedicated restore actions or permissions. Static review identified unvalidated geographic parent, income range and resident reference restoration, dependency-check races, and inconsistent restored instance state. These require focused verification; no claim of reproduced races. Owner approved the incremental roadmap; dedicated restore permission policy remains a separate decision.
   - [ ] Stage 17.7.6.2: master reference integrity.
     - [x] Stage 17.7.6.2.1: geographic hierarchy restore protection using persisted parent references. Commit aa440cd adds direct guards to Regency, District and Village, rejects inactive parents and stale versions, and refreshes restored instances. Owner verified five lint checks, GeographicReferenceTest 2/119, MasterReferenceProtectionTest 1/8, BaseActiveRecordTest 7/187, common unit 44/2930 and backend functional 17/1869, all passed. Reference concurrency remains Stage 17.7.6.7.1.
-    - [ ] Stage 17.7.6.2.2 (active): income range restore protection.
-    - [ ] Stage 17.7.6.2.3: master dependency protection regression.
+    - [x] Stage 17.7.6.2.2: income range restore protection. Commit 5511b79 validates the persisted range before restoration and refreshes the restored instance. Owner verified two lint checks, IncomeTest 1/128, MasterReferenceProtectionTest 1/8, BaseActiveRecordTest 7/187, GeographicReferenceTest 2/119, MasterOptimisticLockCept 1/217, common unit 45/3058 and backend functional 17/1869, all passed. Concurrent overlap prevention remains Stage 17.7.6.7.1.
+    - [ ] Stage 17.7.6.2.3 (active batch): master dependency protection regression.
   - [ ] Stage 17.7.6.3: resident and disability lifecycle.
-    - [ ] Stage 17.7.6.3.1: resident restore reference integrity.
+    - [ ] Stage 17.7.6.3.1 (active batch): resident restore reference integrity.
     - [ ] Stage 17.7.6.3.2: ResidentDisability lifecycle consistency.
   - [ ] Stage 17.7.6.4: family history.
     - [ ] Stage 17.7.6.4.1: family deletion/restoration integrity.
