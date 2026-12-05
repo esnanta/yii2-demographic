@@ -184,6 +184,12 @@ return [
     'The disability reference is not active.' => 'Referensi disabilitas tidak aktif.',
     'The parent geographic reference is not active.' => 'Referensi wilayah induk tidak aktif.',
     'The existing disability record has been restored. Its original notes were retained.' => 'Data disabilitas sebelumnya dipulihkan. Catatan lama tetap dipertahankan.',
+    'Active records' => 'Data aktif',
+    'Deleted records' => 'Data terhapus',
+    'All records' => 'Semua data',
+    'Record status' => 'Status data',
+    'Restore' => 'Pulihkan',
+    'Restore this record?' => 'Pulihkan data ini?',
     'Unable to restore the record. Reload and try again.' => 'Data tidak dapat dipulihkan. Muat ulang dan coba lagi.',
     'The disability record already exists. Reload and try again.' => 'Data disabilitas sudah tersedia. Muat ulang dan coba lagi.',
 
