@@ -16,7 +16,7 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="family-view">
     <div class="card">
         <div class="card-header">
-            <?php if (Yii::$app->user->can('family.update', ['model' => $model])
+            <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('family.update', ['model' => $model])
                 && Yii::$app->user->can('familyMember.create')
                 && Yii::$app->user->can('familyMember.update')
                 && Yii::$app->user->can('resident.index')): ?>
@@ -25,8 +25,8 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php if (Yii::$app->user->can('family.index')): ?>
                 <?= Html::a(Yii::t('yii', 'Back'), ['index'], ['class' => 'btn btn-secondary']) ?>
             <?php endif; ?>
-            <?php if (Yii::$app->user->can('family.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
-            <?php endif; ?>            <?php if (Yii::$app->user->can('family.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
+            <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('family.update', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Update'), ['update', 'id' => $model->id], ['class' => 'btn btn-primary']) ?>
+            <?php endif; ?>            <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('family.delete', ['model' => $model])): ?>            <?php echo Html::a(Yii::t('backend', 'Delete'), ['delete', 'id' => $model->id], [
                 'class' => 'btn btn-danger',
                 'data' => [
                     'confirm' => Yii::t('backend', 'Are you sure you want to delete this item?'),
@@ -35,6 +35,20 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) ?>
             <?php endif; ?>        </div>
+        <?php if ((bool) $model->is_deleted): ?>
+            <div class="card-header">
+                <?= Html::encode(Yii::t('common', 'Deleted records')) ?>
+                <?php if (Yii::$app->user->can('family.viewDeleted', ['model' => $model])
+                    && Yii::$app->user->can('family.restore', ['model' => $model])): ?>
+                    <?= Html::a(Yii::t('common', 'Restore'), ['restore', 'id' => $model->id], [
+                        'class' => 'btn btn-success',
+                        'data-method' => 'post',
+                        'data-confirm' => Yii::t('common', 'Restore this record?'),
+                        'data-params' => ['verlock' => $model->verlock],
+                    ]) ?>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
         <div class="card-body table-responsive">
             <?php echo DetailView::widget([
                 'model' => $model,
@@ -61,7 +75,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <div class="card-header">
                 <h3 class="card-title"><?php echo Html::encode(Yii::t('common', 'Family membership history')) ?></h3>
                 <div class="card-tools">
-                    <?php if (Yii::$app->user->can('familyMember.create')): ?>
+                    <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('familyMember.create')): ?>
                         <?php echo Html::a(Yii::t('backend', 'Add New {modelClass}', ['modelClass' => 'Family Member']), ['/family-member/create', 'familyId' => $model->id], ['class' => 'btn btn-success btn-sm']) ?>
                     <?php endif; ?>
                 </div>

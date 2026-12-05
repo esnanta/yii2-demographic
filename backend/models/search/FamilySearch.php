@@ -48,7 +48,7 @@ class FamilySearch extends Family
      *
      * @return ActiveDataProvider
      */
-    public function search(array $params): ActiveDataProvider
+    public function search(array $params, string $visibility = 'active'): ActiveDataProvider
     {
         $query = Family::find()->with(array (
   0 => 'head',
@@ -57,6 +57,12 @@ class FamilySearch extends Family
   3 => 'district',
   4 => 'village',
 ));
+
+        if ($visibility === 'deleted') {
+            $query->deleted();
+        } elseif ($visibility === 'all') {
+            $query->withDeleted();
+        }
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
