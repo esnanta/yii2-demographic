@@ -4,6 +4,11 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use common\models\Deceased;
+use common\models\Education;
+use common\models\Income;
+use common\models\Nationality;
+use common\models\Occupation;
+use common\models\Religion;
 use common\models\Resident;
 
 class ResidentIntegrityTest extends Unit
@@ -32,6 +37,87 @@ class ResidentIntegrityTest extends Unit
             $this->assertSame($before, Resident::findOne($resident->id)->getAttributes());
             $this->assertTrue($resident->refresh());
             $this->assertTrue($resident->softDelete());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
+    public function testRestoreRequiresPersistedActiveMasterReferences(): void
+    {
+        $transaction = Resident::getDb()->beginTransaction();
+        try {
+            // Isolate income fixtures from existing seed ranges in this rollback-only transaction.
+            foreach (Income::find()->all() as $row) {
+                Income::updateAll(['is_deleted' => 1], ['id' => $row->id]);
+            }
+            $masters = [
+                'religion_id' => new Religion(['title' => 'Resident restore religion']),
+                'education_id' => new Education(['title' => 'Resident restore education']),
+                'occupation_id' => new Occupation(['title' => 'Resident restore occupation']),
+                'nationality_id' => new Nationality(['title' => 'Resident restore nationality']),
+                'income_id' => new Income(['title' => 'Resident restore income', 'min_amount' => 10, 'max_amount' => 20]),
+            ];
+            $attributes = ['resident_name' => 'Resident restore original', 'birth_date' => '1950-01-01'];
+            foreach ($masters as $field => $master) {
+                $this->assertTrue($master->save(), json_encode($master->getErrors()));
+                $attributes[$field] = $master->id;
+            }
+            $resident = new Resident($attributes);
+            $this->assertTrue($resident->save(), json_encode($resident->getErrors()));
+            $this->assertTrue($resident->refresh());
+            $this->assertTrue($resident->softDelete());
+
+            $records = array_merge([$resident], array_values($masters));
+            $snapshot = static function () use ($records): array {
+                return array_map(static fn ($record) =>
+                    $record::find()->withDeleted()->byId($record->id)->asArray()->one(), $records);
+            };
+            foreach ($masters as $field => $master) {
+                $this->assertTrue($master->softDelete());
+                $before = $snapshot();
+                $resident->$field = null;
+                $resident->resident_name = 'Unsaved resident correction';
+                $state = $resident->captureAttributeState();
+                $old = $resident->getOldAttributes();
+                $this->assertFalse($resident->restore());
+                $this->assertTrue($resident->hasErrors($field));
+                $this->assertSame($before, $snapshot());
+                $this->assertSame($state, $resident->captureAttributeState());
+                $this->assertSame($old, $resident->getOldAttributes());
+                $this->assertTrue($master->restore(), json_encode($master->getErrors()));
+            }
+
+            $stale = Resident::find()->deleted()->byId($resident->id)->one();
+            $this->assertNotNull($stale);
+            $previous = $stale->getAttributes();
+            $this->assertTrue($resident->restore(), json_encode($resident->getErrors()));
+            $this->assertFalse($resident->hasErrors());
+            foreach ($attributes as $field => $value) {
+                $this->assertSame((string) $value, (string) $resident->$field);
+            }
+            foreach (['id', 'uuid', 'created_at', 'created_by', 'life_status', 'marital_status'] as $field) {
+                $this->assertSame($previous[$field], $resident->$field);
+            }
+            $this->assertSame((int) $previous['verlock'] + 1, (int) $resident->verlock);
+            $this->assertSame(0, (int) $resident->is_deleted);
+            $this->assertNull($resident->deleted_at);
+            $this->assertNull($resident->deleted_by);
+            $this->assertSame([], $resident->getDirtyAttributes());
+            $this->assertSame($resident->getAttributes(), Resident::findOne($resident->id)->getAttributes());
+
+            $this->assertTrue($resident->softDelete());
+            $before = $snapshot();
+            $this->assertFalse($stale->restore());
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($resident->restore());
+
+            $optional = new Resident(['resident_name' => 'Resident without master references']);
+            $this->assertTrue($optional->save());
+            $this->assertTrue($optional->softDelete());
+            $this->assertTrue($optional->restore(), json_encode($optional->getErrors()));
+            foreach (array_keys($masters) as $field) {
+                $this->assertNull($optional->$field);
+            }
         } finally {
             $transaction->rollBack();
         }

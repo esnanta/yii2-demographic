@@ -35,6 +35,29 @@ class Resident extends BaseResident
         return parent::softDelete();
     }
 
+    public function restore(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+
+        $this->clearErrors();
+        // Validate persisted references and attributes, not unsaved corrections.
+        $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+        if ($record === null) {
+            return false;
+        }
+        if (!$record->validate()) {
+            $this->addErrors($record->getErrors());
+            return false;
+        }
+
+        if (!parent::restore()) {
+            return false;
+        }
+        return $this->refresh();
+    }
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [
