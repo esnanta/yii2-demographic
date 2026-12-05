@@ -9,6 +9,7 @@ use common\base\BaseController;
 use yii\db\Exception;
 use yii\db\StaleObjectException;
 use yii\web\ConflictHttpException;
+use yii\web\BadRequestHttpException;
 use yii\db\IntegrityException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -83,6 +84,9 @@ class DeceasedController extends BaseController
 
         $model = new Deceased();
 
+        if (Yii::$app->request->isPost) {
+            $this->requireDeathInput($model);
+        }
         if (Yii::$app->request->isPost && $model->loadSafely(Yii::$app->request->post())) {
             $deleted = $model->findDeletedRecord();
             if ($deleted !== null) {
@@ -129,6 +133,7 @@ class DeceasedController extends BaseController
         if (Yii::$app->request->isPost) {
             $input = Yii::$app->request->post($model->formName());
             $version = $this->requireExpectedVersion($model, is_array($input) ? ($input['verlock'] ?? null) : null);
+            $this->requireDeathInput($model);
             try {
                 if ($model->loadSafely(Yii::$app->request->post()) && $this->persistDeath($model)) {
                     // Native Yii may skip SQL for a clean instance; check its persisted version.
@@ -176,6 +181,26 @@ class DeceasedController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    /** Reject non-form payloads before loading attributes or resolving an implicit restore. */
+    private function requireDeathInput(Deceased $model): void
+    {
+        $input = Yii::$app->request->post($model->formName());
+        if (!is_array($input) || $input === []) {
+            throw new BadRequestHttpException();
+        }
+        $fields = ['death_date', 'burial_date', 'burial_place', 'notes'];
+        if ($model->getIsNewRecord()) {
+            $fields[] = 'resident_id';
+        }
+        // Existing identities are checked by the locked domain guard, including forged arrays.
+        foreach ($fields as $field) {
+            if (array_key_exists($field, $input) && $input[$field] !== null
+                && !is_scalar($input[$field])) {
+                throw new BadRequestHttpException();
+            }
+        }
     }
 
     private function persistDeath(Deceased $model, bool $restore = false): bool
