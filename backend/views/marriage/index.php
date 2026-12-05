@@ -9,6 +9,7 @@ use yii\grid\GridView;
  * @var backend\models\search\MarriageSearch $searchModel
  * @var yii\data\ActiveDataProvider $dataProvider
  * @var array $options
+ * @var string $visibility
  */
 
 $this->title = Yii::t('backend', 'Marriages');
@@ -22,10 +23,19 @@ $this->params['breadcrumbs'][] = $this->title;
 ]), ['create'], ['class' => 'btn btn-success']); ?>
             <?php endif; ?>        </div>
 
+        <?php if (Yii::$app->user->can('marriage.viewDeleted')): ?>
+            <div class="card-header">
+                <?php foreach (['active' => 'Active records', 'deleted' => 'Deleted records', 'all' => 'All records'] as $scope => $label): ?>
+                    <?= Html::a(Yii::t('common', $label), ['index', 'visibility' => $scope], [
+                        'class' => 'btn ' . ($visibility === $scope ? 'btn-primary' : 'btn-outline-secondary'),
+                    ]) ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
         <div class="card-body p-0">
             <details class="p-3" <?= Yii::$app->request->get($searchModel->formName()) !== null ? 'open' : '' ?>>
                 <summary><?= Html::encode(Yii::t('backend', 'Search')) ?></summary>
-                <?= $this->render('_search', ['model' => $searchModel, 'options' => $options]) ?>
+                <?= $this->render('_search', ['model' => $searchModel, 'options' => $options, 'visibility' => $visibility]) ?>
             </details>
     
             <?php echo GridView::widget([
@@ -86,8 +96,26 @@ $this->params['breadcrumbs'][] = $this->title;
                         'value' => static fn ($model) => \backend\models\search\MarriageSearch::partyTypes()[$model->groom_id === null || $model->bride_id === null ? 'external' : 'registered'],
                     ],
                     [
+                        'label' => Yii::t('common', 'Record status'),
+                        'value' => static fn ($model) => Yii::t('common', (bool) $model->is_deleted ? 'Deleted records' : 'Active records'),
+                        'visible' => $visibility !== 'active',
+                    ],
+                    [
                         'class' => \common\widgets\ActionColumn::class,
+                        'template' => '{view} {update} {delete} {restore}',
+                        'urlCreator' => static fn ($action, $model) => \yii\helpers\Url::to(
+                            $action === 'view' && (bool) $model->is_deleted
+                                ? ['view', 'id' => $model->id, 'visibility' => 'deleted']
+                                : [$action, 'id' => $model->id]
+                        ),
                         'buttons' => [
+                            'restore' => static fn ($url, $model) => Html::a(Yii::t('common', 'Restore'), $url, [
+                                'class' => 'btn btn-success btn-xs',
+                                'data-pjax' => '0',
+                                'data-method' => 'post',
+                                'data-confirm' => Yii::t('common', 'Restore this record?'),
+                                'data-params' => ['verlock' => $model->verlock],
+                            ]),
                             'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]), $url, [
                                 'class' => ['btn', 'btn-danger', 'btn-xs'],
                                 'title' => Yii::t('yii', 'Delete'),
@@ -99,9 +127,13 @@ $this->params['breadcrumbs'][] = $this->title;
                             ]),
                         ],
                         'visibleButtons' => [
-                            'view' => static fn ($model) => Yii::$app->user->can('marriage.view', ['model' => $model]),
-                            'update' => static fn ($model) => Yii::$app->user->can('marriage.update', ['model' => $model]),
-                            'delete' => static fn ($model) => Yii::$app->user->can('marriage.delete', ['model' => $model]),
+                            'view' => static fn ($model) => Yii::$app->user->can('marriage.view', ['model' => $model])
+                                && (!(bool) $model->is_deleted || Yii::$app->user->can('marriage.viewDeleted', ['model' => $model])),
+                            'restore' => static fn ($model) => (bool) $model->is_deleted
+                                && Yii::$app->user->can('marriage.viewDeleted', ['model' => $model])
+                                && Yii::$app->user->can('marriage.restore', ['model' => $model]),
+                            'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('marriage.update', ['model' => $model]),
+                            'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('marriage.delete', ['model' => $model]),
                         ],
                         'options' => ['style' => 'width: 1%; white-space: nowrap;'],
                         'contentOptions' => ['style' => 'white-space: nowrap;'],
