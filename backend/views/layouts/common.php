@@ -208,17 +208,17 @@ if ($canAccessSystem) {
                             'label' => Yii::t('backend', 'Main'),
                             'options' => ['class' => 'nav-header'],
                         ],
+//                        [
+//                            'label' => Yii::t('backend', 'Timeline'),
+//                            'icon' => FAS::icon('stream', ['class' => ['nav-icon']]),
+//                            'url' => ['/timeline-event/index'],
+//                            'badge' => $canAccessSystem ? TimelineEvent::find()->today()->count() : 0,
+//                            'badgeBgClass' => 'badge-success',
+//                        ],
                         [
                             'label' => Yii::t('backend', 'Profile'),
                             'icon' => FAS::icon('user-circle', ['class' => ['nav-icon']]),
                             'url' => ['/user-profile/index'],
-                        ],
-                        [
-                            'label' => Yii::t('backend', 'Timeline'),
-                            'icon' => FAS::icon('stream', ['class' => ['nav-icon']]),
-                            'url' => ['/timeline-event/index'],
-                            'badge' => $canAccessSystem ? TimelineEvent::find()->today()->count() : 0,
-                            'badgeBgClass' => 'badge-success',
                         ],
                         [
                             'label' => Yii::t('backend', 'Users'),
