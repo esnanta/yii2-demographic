@@ -29,6 +29,7 @@ class DeceasedController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                 ],
             ],
         ];
@@ -43,12 +44,20 @@ class DeceasedController extends BaseController
     {
         $this->checkAccess('deceased.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('deceased.viewDeleted');
+        }
         $searchModel = new DeceasedSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = $this->referenceOptions($searchModel);
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -63,7 +72,17 @@ class DeceasedController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('deceased.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('deceased.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('deceased.view', $model);
 
         return $this->render('view', [
@@ -181,6 +200,36 @@ class DeceasedController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('deceased.viewDeleted');
+        $this->checkAccess('deceased.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('deceased.viewDeleted', $model);
+        $this->checkAccess('deceased.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        try {
+            $restored = $this->persistDeath($model, true);
+        } catch (StaleObjectException $exception) {
+            throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+        }
+        if (!$restored) {
+            throw new ConflictHttpException(array_values($model->getFirstErrors())[0]
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): Deceased
+    {
+        $model = Deceased::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
     }
 
     /** Reject non-form payloads before loading attributes or resolving an implicit restore. */
