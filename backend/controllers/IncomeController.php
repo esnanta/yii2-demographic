@@ -27,6 +27,7 @@ class IncomeController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                 ],
             ],
         ];
@@ -41,12 +42,20 @@ class IncomeController extends BaseController
     {
         $this->checkAccess('income.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('income.viewDeleted');
+        }
         $searchModel = new IncomeSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = [];
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -61,7 +70,17 @@ class IncomeController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('income.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('income.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('income.view', $model);
 
         return $this->render('view', [
@@ -160,6 +179,31 @@ class IncomeController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('income.viewDeleted');
+        $this->checkAccess('income.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('income.viewDeleted', $model);
+        $this->checkAccess('income.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        if (!$model->restore()) {
+            throw new ConflictHttpException(array_values($model->getFirstErrors())[0]
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): Income
+    {
+        $model = Income::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
     }
 
     /**
