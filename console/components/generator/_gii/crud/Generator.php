@@ -32,6 +32,19 @@ class Generator extends NativeGenerator
     public array $fieldHints = [];
     public array $defaultOrders = [];
 
+    /** Generate a runtime-translated model name within an action label. */
+    public function generateModelActionLabel(string $message): string
+    {
+        $name = \yii\helpers\Inflector::camel2words(\yii\helpers\StringHelper::basename($this->modelClass));
+        if (!$this->enableI18N) {
+            return $this->generateString($message, ['modelClass' => $name]);
+        }
+
+        return 'Yii::t(' . var_export($this->messageCategory, true) . ', '
+            . var_export($message, true) . ", ['modelClass' => "
+            . $this->generateString($name) . '])';
+    }
+
     public function getColumnNames()
     {
         return array_values(array_diff(parent::getColumnNames(), self::INTERNAL));
