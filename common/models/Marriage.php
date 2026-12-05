@@ -302,7 +302,10 @@ class Marriage extends BaseMarriage
                 $this->addErrors($record->getErrors());
                 return false;
             }
-            return parent::restore();
+            if (!parent::restore()) {
+                return false;
+            }
+            return $this->refresh();
         });
     }
 }

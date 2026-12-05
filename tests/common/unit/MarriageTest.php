@@ -161,4 +161,74 @@ class MarriageTest extends Unit
             $transaction->rollBack();
         }
     }
+
+    public function testRestorePreservesPersistedMarriageHistory(): void
+    {
+        $transaction = Marriage::getDb()->beginTransaction();
+        try {
+            $groom = new Resident(['resident_name' => 'Marriage restore groom']);
+            $bride = new Resident(['resident_name' => 'Marriage restore bride']);
+            $alternate = new Resident(['resident_name' => 'Marriage restore alternate']);
+            foreach ([$groom, $bride, $alternate] as $resident) {
+                $this->assertTrue($resident->save());
+            }
+            $marriage = new Marriage([
+                'groom_id' => $groom->id, 'bride_id' => $bride->id,
+                'groom_name' => 'Original groom', 'bride_name' => 'Original bride',
+                'marriage_date' => '2020-01-01', 'notes' => 'Original marriage history',
+            ]);
+            $this->assertTrue($marriage->save(), json_encode($marriage->getErrors()));
+            $this->assertTrue($marriage->refresh());
+            $this->assertTrue($marriage->softDelete());
+            $this->assertTrue($bride->refresh());
+            $this->assertTrue($bride->softDelete());
+            $snapshot = static fn (): array => [
+                Marriage::find()->withDeleted()->byId($marriage->id)->asArray()->one(),
+                Resident::find()->withDeleted()->andWhere(['id' => [$groom->id, $bride->id, $alternate->id]])
+                    ->orderBy('id')->asArray()->all(),
+            ];
+            $marriage->bride_id = $alternate->id;
+            $marriage->bride_name = 'Unsaved bride';
+            $marriage->marriage_date = '2021-01-01';
+            $marriage->notes = 'Unsaved history';
+            $before = $snapshot();
+            $state = $marriage->captureAttributeState();
+            $old = $marriage->getOldAttributes();
+            $this->assertFalse($marriage->restore());
+            $this->assertTrue($marriage->hasErrors('bride_id'));
+            $this->assertSame($before, $snapshot());
+            $this->assertSame($state, $marriage->captureAttributeState());
+            $this->assertSame($old, $marriage->getOldAttributes());
+            $this->assertTrue($bride->restore());
+
+            $stale = Marriage::find()->deleted()->byId($marriage->id)->one();
+            $this->assertNotNull($stale);
+            $previous = $stale->getAttributes();
+            $alternateBefore = Resident::findOne($alternate->id)->getAttributes();
+            $this->assertTrue($marriage->restore(), json_encode($marriage->getErrors()));
+            $this->assertFalse($marriage->hasErrors());
+            foreach (['id', 'uuid', 'groom_id', 'bride_id', 'groom_name', 'bride_name',
+                'marriage_date', 'divorce_date', 'notes', 'created_at', 'created_by'] as $field) {
+                $this->assertSame($previous[$field], $marriage->$field);
+            }
+            $this->assertSame((int) $previous['verlock'] + 1, (int) $marriage->verlock);
+            $this->assertSame(0, (int) $marriage->is_deleted);
+            $this->assertNull($marriage->deleted_at);
+            $this->assertNull($marriage->deleted_by);
+            $this->assertSame([], $marriage->getDirtyAttributes());
+            $this->assertSame($marriage->getAttributes(), Marriage::findOne($marriage->id)->getAttributes());
+            foreach ([$groom, $bride] as $resident) {
+                $this->assertSame(\common\helpers\MaritalStatusHelper::MARRIED,
+                    (int) Resident::findOne($resident->id)->marital_status);
+            }
+            $this->assertSame($alternateBefore, Resident::findOne($alternate->id)->getAttributes());
+            $this->assertTrue($marriage->softDelete());
+            $before = $snapshot();
+            $this->assertFalse($stale->restore());
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($marriage->restore());
+        } finally {
+            $transaction->rollBack();
+        }
+    }
 }
