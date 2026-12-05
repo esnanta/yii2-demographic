@@ -119,6 +119,7 @@ class Family extends BaseFamily
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;
         }
+        $this->clearErrors();
         return FamilyMembershipSynchronizer::mutate($this, function () {
             $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
             if ($record === null || !$record->validate()) {
@@ -127,7 +128,11 @@ class Family extends BaseFamily
                 }
                 return false;
             }
-            return parent::restore();
+            if (!parent::restore()) {
+                return false;
+            }
+            // Rehydrate the restored header inside the transaction before reconciliation.
+            return $this->refresh();
         });
     }
 
