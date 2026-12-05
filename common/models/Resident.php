@@ -203,9 +203,17 @@ class Resident extends BaseResident
 
     public static function referenceOptions(): array
     {
-        return static::find()->select(['resident_name', 'id'])
-            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
-            ->indexBy('id')->column();
+        return \yii\helpers\ArrayHelper::map(
+            static::find()->select(['id', 'resident_name', 'identity_number'])
+                ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])->asArray()->all(),
+            'id',
+            static fn ($row) => self::referenceLabel($row)
+        );
+    }
+
+    private static function referenceLabel(array $row): string
+    {
+        return $row['resident_name'] . ($row['identity_number'] ? ' (' . $row['identity_number'] . ')' : '');
     }
 
     /** Selected active reference only; never load the entire option list. */
@@ -214,8 +222,8 @@ class Resident extends BaseResident
         if ((!is_int($id) && !is_string($id)) || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
             return [];
         }
-        $row = static::find()->byId((int) $id)->select(['id', 'resident_name'])->asArray()->one();
-        return $row === null ? [] : [$row['id'] => $row['resident_name']];
+        $row = static::find()->byId((int) $id)->select(['id', 'resident_name', 'identity_number'])->asArray()->one();
+        return $row === null ? [] : [$row['id'] => self::referenceLabel($row)];
     }
 
     /** Bounded reference lookup; returns only identifiers and display labels. */
@@ -225,14 +233,14 @@ class Resident extends BaseResident
         if (mb_strlen($term) < 2 || mb_strlen($term) > 100 || $page < 1 || $page > 1000) {
             return ['results' => [], 'pagination' => ['more' => false]];
         }
-        $query = static::find()->select(['id', 'resident_name']);
-        $query->andWhere(['like', 'resident_name', $term]);
+        $query = static::find()->select(['id', 'resident_name', 'identity_number']);
+        $query->andWhere(['or', ['like', 'resident_name', $term], ['like', 'identity_number', $term]]);
         $rows = $query->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
             ->offset(($page - 1) * 20)->limit(21)->asArray()->all();
         return [
             'results' => array_map(static fn ($row) => [
                 'id' => (string) $row['id'],
-                'text' => $row['resident_name'],
+                'text' => self::referenceLabel($row),
             ], array_slice($rows, 0, 20)),
             'pagination' => ['more' => $page < 1000 && count($rows) > 20],
         ];

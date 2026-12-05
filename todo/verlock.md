@@ -1,6 +1,8 @@
 # TODO — Project Native Optimistic Locking (verlock)
 
-Status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract regression verified; VL.3 model/search and CRUD template preview/regression verified; owner-side base regeneration and diff review pending. End-to-end version integration remains pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
+Status: approved native optimistic locking revision closed for the implemented and verified foundation scope, 2026-12-05. The final owner-run regression at d0acd7b is common unit 62/5281, backend functional 22/3720 and frontend functional 3/21 (87 tests / 9022 assertions). Death and soft-delete/restore stages and Batches 1–3 are complete for their tested scope; see [the foundation closeout in population-database.md](population-database.md#batch-6--foundation-documentation-and-closeout-2026-12-05). Additional physical schema/rollback checks and performance evaluation are excluded by owner decision; manual browser review is deferred. Historical unchecked entries below preserve earlier evidence and limitations, not a mandate to repeat verified work.
+
+Historical status: owner-approved architecture revision, 2026-12-04. VL.2 initial native model contract regression verified; VL.3 model/search and CRUD template preview/regression verified; owner-side base regeneration and diff review pending. End-to-end version integration remains pending. VL.1 source, owner-reported lint/migration up and regression suites passed; physical schema/seed checks and complete rollback evidence pending. This checklist supersedes the no-verlock decision and the custom expected-business-state approach for Stage 17.7.4.4.2. Preserve prior roadmap and verified results in [population-database.md](population-database.md).
 
 ## 0. Scope and safety
 
@@ -275,3 +277,9 @@ Owner reported all five lint checks and ConsoleGeneratorTest 1/625 passed after 
 - [ ] Verify generator dry run and custom file preservation; review diff for unrelated changes and starter-kit/RBAC/schema regressions. Manual browser verification remains distinct.
 - [ ] Update relevant documentation with implemented behavior only; mark checklist items complete only with evidence and commit hashes. Keep commits small and reversible on dev; verify remote HEAD after approved pushes.
 - [ ] Reconcile the original roadmap and resume death registration / soft delete and restore work only after this revision and relevant regressions are verified.
+
+### Foundation closeout — Batch 6 (2026-12-05)
+
+- [x] Record the latest regression baseline and link the consolidated population roadmap. Earlier VL.7 evidence and subsequent verified transaction stages remain applicable to their respective scopes.
+- [x] Record owner-approved exclusions: additional physical database verification and performance evaluation are not required for this closeout; browser verification remains deferred. Do not mark these checks as passed.
+- [x] Preserve the approved native verlock contract and existing custom MVC. No application changes, regeneration or new runtime tests are required for the documentation-only closeout.

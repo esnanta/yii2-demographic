@@ -1,6 +1,8 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is complete for the verified scope; Stage 17.8 is next. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Final owner-reported Stage 17.7.6 regression: common unit 55/3824, backend functional 21/3597, frontend functional 3/21 and backend acceptance 1/4 (80 tests / 7446 assertions), all passed across the final test-only and preceding application revisions.
+Status: foundation closed for the owner-approved scope on 2026-12-05. The latest verified baseline is application/test revision d0acd7b506a057aba985986b2fe6f02f50e7f989: common unit 62/5281, backend functional 22/3720, frontend functional 3/21 (87 tests / 9022 assertions, excluding repeated targeted runs), all passed. Batches 1–3 and 6 are closed; Batches 4–5 are excluded by owner decision, not verified. The current status and remaining feature work are defined in the Batch 6 section below. Earlier phase checklists and historical counts are retained as evidence, not as a current work queue. Prior approved decisions remain applicable unless superseded explicitly.
+
+Historical status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is complete for the verified scope; Stage 17.8 is next. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Final owner-reported Stage 17.7.6 regression: common unit 55/3824, backend functional 21/3597, frontend functional 3/21 and backend acceptance 1/4 (80 tests / 7446 assertions), all passed across the final test-only and preceding application revisions.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -430,6 +432,42 @@ One family may have many source documents; the card number alone is not unique i
 - [ ] Test demographic events without treating them as deletion.
 - [ ] Integrate frontend dashboard.
 - [ ] Update documentation and mark each completed, verified task.
+
+## Batch 1 — Demographic translation completeness and terminology (2026-12-05)
+
+- [x] Indonesian navigation for all 16 modules: abee7f1; owner verified five new translations, PHP lint and backend functional 21/3597.
+- [x] Shared model labels and list/create/update action titles: e597759, 3e47230, 098745a, f8700e7, 3230305. Owner verified 50 PHP lint checks and full regression (common unit 55/3824, backend functional 21/3597, frontend functional 3/21).
+- [x] Validation and notification messages, family selection, detail action and membership search label: dbbae90, 40013ad, 6e2ccf9. Owner verified four PHP lint checks and full regression (79 tests / 7442 assertions).
+- [x] Generator action labels and translation regression coverage: 36e51e9, ab442ef, bbc878d. Owner verified six PHP lint checks, DemographicTranslationTest 2/1012, ConsoleGeneratorTest 1/1159, common unit 57/4900, backend functional 21/3597 and frontend functional 3/21. No CRUD regeneration.
+- [x] Batch 1 closed for the implemented translation scope: owner verified 81 tests / 8518 assertions, excluding duplicate targeted runs; repeated regression passed. Literal common/backend message coverage does not prove complete dynamic-message, framework, JavaScript or browser rendering coverage. Manual browser review remains distinct under Stage 17.8.
+
+Use Perkawinan for marriage records and Kematian for the death module, but Meninggal for resident life status. Preserve established demographic helper codes. No schema, RBAC or business workflow changes in this batch.
+
+## Batch 2 — Demographic presentation consistency (2026-12-05)
+
+- [x] Detail layout for all 16 modules and project CRUD template: acb5877, e675d14. Owner requires vertical page scrolling, fixed table layout within available width and wrapping long text; supersedes horizontal detail scrolling in 0da7b0a. Owner verified 17 lint checks, generator 1/1159, translation 2/1012 and backend functional 21/3597.
+- [x] Master listing column widths, pager spacing and permission-aware Cancel actions: 2c04a79, b7c2e23. Owner verified 18 lint checks and the same targeted suites (24 tests / 5768 assertions).
+- [x] Long unbroken listing text wrapping and layout regression coverage in all 16 existing and generated views: d16ce8a, 519df19. Owner verified 18 lint checks, generator 1/1287, translation 2/1012 and full regression (common unit 57/5028, backend functional 21/3597, frontend functional 3/21). Listing grids may scroll horizontally when their combined minimum column widths exceed the viewport; detail tables should not.
+- [x] Search presentation reviewed: preserve compact inline master filters and responsive advanced transaction search, rather than duplicate search controls.
+- [x] Batch 2 closed after automated verification: 81 tests / 8646 assertions, excluding duplicated targeted runs. Owner explicitly deferred manual browser verification; address reported visual defects separately. No CRUD regeneration, schema, permission or business workflow changes.
+
+## Batch 3 — Demographic search and reference lookup (2026-12-05)
+
+- [x] Resident reference lookup by name or NIK, with name (NIK) labels in selected, asynchronous and full reference options; retain name-only labels when NIK is absent. Preserve reference identifiers and existing authorization. Commit c3683ef.
+- [x] Stages 3.1–3.5: reference lookup pagination, active scope, geographic hierarchy, representative transaction search filters, request validation and permission boundaries (26445ed, cf77105, 1071b95). Owner verified four PHP lint checks, reference search 2/72, geographic reference 2/119, demographic search 2/34, reference lookup functional 1/96; full regression common unit 61/5134, backend functional 22/3693, frontend functional 3/21 (86 tests / 8848 assertions excluding duplicate targeted runs).
+- [x] Stage 3.6: extend representative search coverage to all 16 modules and explicitly verify geographic endpoint CSRF rejection/acceptance (f3705d8, d6ee479). CSRF test token acquisition corrected in 7674b64 and d0acd7b; the final test uses the native request token before JSON access scenarios. Owner verified PHP lint, demographic search 3/181 and reference lookup functional 1/123. No production code changes in this stage.
+- [x] Stage 3.7: Batch 3 closed after owner verification: common unit 62/5281, backend functional 22/3720, frontend functional 3/21 (87 tests / 9022 assertions, excluding duplicate targeted runs). Representative search coverage does not exhaust every filter combination or establish performance at production scale. Browser review deferred at owner's direction.
+
+## Batch 6 — Foundation documentation and closeout (2026-12-05)
+
+- [x] Consolidate the verified baseline for all 16 demographic modules (10 master, 6 transaction): native optimistic locking, domain integrity, family membership history, marriage/divorce/death workflows, soft deletion/restoration, RBAC, translation, presentation and bounded reference lookup. See the dedicated verlock checklist and Batches 1–3 for evidence and scope.
+- [x] Record final owner-run regression at d0acd7b: common unit 62/5281, backend functional 22/3720, frontend functional 3/21; total 87 tests / 9022 assertions. Targeted ReferenceLookupCept 1/123 and DemographicSearchTest 3/181 also passed; do not add duplicate targeted counts to the total.
+- [x] Record owner decision: Batch 4 (additional physical schema/index/FK verification) and Batch 5 (query performance and production-scale evaluation) are excluded from foundation closeout. No physical metadata audit, rollback/reapply, benchmark, EXPLAIN or index tuning is claimed. Manual browser verification remains deferred; reported defects may be addressed individually.
+- [x] Close the foundation documentation without production code, schema, permission, dependency or generator changes. No additional regression is required for this documentation-only change.
+- [x] Reconcile historical roadmap status: old unchecked entries may be superseded, partially evidenced or deferred; they are not an instruction to repeat completed stages or regenerate application-owned MVC. The standalone family_card table was removed by the approved revision; earlier 17-table/85-permission references are historical. Current CRUD baseline is 16 modules/80 CRUD permissions, with 32 additional deleted-view/restore permissions for administrator and manager as implemented. Preserve existing role policy.
+- Future development requires separately approved scope: dashboard statistics (current frontend dashboard is a placeholder), demographic reports, KK import/integrated entry, birth and population migration events, and any finer-grained sensitive-data authorization. These are not part of foundation completion. Official reference datasets and any new production-readiness requirements remain separate decisions.
+
+Foundation closeout means the agreed implementation and automated regression scope is complete, not a certification of production readiness, exhaustive security, browser behavior or performance.
 
 ## Repository implementation rules
 

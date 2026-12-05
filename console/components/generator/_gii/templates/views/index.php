@@ -35,7 +35,7 @@ $buildGridColumn = static function (string $name, string $format = 'text') use (
 
     $contentStyle = ($isDateColumn || $isIdColumn || $isForeignKey) && !$isWrapColumn
         ? 'white-space: nowrap;'
-        : 'white-space: normal; word-break: break-word;';
+        : 'white-space: normal; overflow-wrap: anywhere;';
 
     $result = "[\n";
     $result .= "    'attribute' => '{$name}',\n";
@@ -79,7 +79,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-header">
             <?= "<?php if (Yii::\$app->user->can('{$permission}.create')): ?>" ?>
-            <?php echo "<?php echo " ?>Html::a(FAS::icon('user-plus').' '.<?php echo $generator->generateString('Add New {modelClass}', ['modelClass' => Inflector::camel2words(StringHelper::basename($generator->modelClass))]) ?>, ['create'], ['class' => 'btn btn-success']); ?>
+            <?php echo "<?php echo " ?>Html::a(FAS::icon('user-plus').' '.<?php echo $generator->generateModelActionLabel('Add New {modelClass}') ?>, ['create'], ['class' => 'btn btn-success']); ?>
             <?= '<?php endif; ?>' ?>
         </div>
 

@@ -19,7 +19,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-header">
             <?php if (Yii::$app->user->can('family.create')): ?>            <?php echo Html::a(FAS::icon('user-plus').' '.Yii::t('backend', 'Add New {modelClass}', [
-    'modelClass' => 'Family',
+    'modelClass' => Yii::t('backend', 'Family'),
 ]), ['create'], ['class' => 'btn btn-success']); ?>
             <?php endif; ?>        </div>
 
@@ -58,25 +58,25 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
                         'attribute' => 'family_register_number',
                         'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'head_id',
                         'value' => static fn ($model) => $model->head?->resident_name,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'address',
                         'format' => 'ntext',
                         'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'village_id',
                         'value' => static fn ($model) => $model->village?->title,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),

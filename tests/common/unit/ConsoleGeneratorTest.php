@@ -67,6 +67,24 @@ class ConsoleGeneratorTest extends Unit
                 $rendered[basename($file->path)] = $file->content;
                 $this->assertSame('', (string) $this->syntaxError($file->content), $file->path);
             }
+            $modelLabel = \yii\helpers\Inflector::camel2words($name);
+            $translations = require Yii::getAlias('@common/messages/id/backend.php');
+            $this->assertNotEmpty($translations[$modelLabel] ?? null, $modelLabel);
+            foreach (['index.php', 'create.php', 'update.php'] as $page) {
+                $this->assertStringContainsString(
+                    "'modelClass' => Yii::t('backend', " . var_export($modelLabel, true) . ")",
+                    $rendered[$page],
+                    $table . ': ' . $page
+                );
+            }
+            foreach ([$rendered['view.php'], file_get_contents($viewPath . '/view.php')] as $detail) {
+                $this->assertStringContainsString('table-layout: fixed; white-space: normal; overflow-wrap: anywhere;', $detail);
+                $this->assertStringContainsString('<div class="card-body">', $detail);
+            }
+            foreach ([$rendered['index.php'], file_get_contents($viewPath . '/index.php')] as $listing) {
+                $this->assertStringContainsString('table-layout: auto;', $listing);
+                $this->assertStringContainsString('overflow-wrap: anywhere;', $listing);
+            }
             $controller = $rendered[$name . 'Controller.php'];
             // Full CRUD previews must preserve all existing application-owned files.
             foreach ($full as $file) {

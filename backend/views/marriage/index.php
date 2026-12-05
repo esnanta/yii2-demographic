@@ -19,7 +19,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-header">
             <?php if (Yii::$app->user->can('marriage.create')): ?>            <?php echo Html::a(FAS::icon('user-plus').' '.Yii::t('backend', 'Add New {modelClass}', [
-    'modelClass' => 'Marriage',
+    'modelClass' => Yii::t('backend', 'Marriage'),
 ]), ['create'], ['class' => 'btn btn-success']); ?>
             <?php endif; ?>        </div>
 
@@ -58,22 +58,22 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
                         'attribute' => 'groom_name',
                         'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'bride_name',
                         'options' => ['style' => 'min-width: 25ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'marriage_date',
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'divorce_date',
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'recordStage',

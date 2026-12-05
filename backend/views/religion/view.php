@@ -42,9 +42,13 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?php endif; ?>
             </div>
         <?php endif; ?>
-        <div class="card-body table-responsive">
+        <div class="card-body">
             <?php echo DetailView::widget([
                 'model' => $model,
+                'options' => [
+                    'class' => 'table table-striped table-bordered detail-view',
+                    'style' => 'width: 100%; table-layout: fixed; white-space: normal; overflow-wrap: anywhere;',
+                ],
                 'attributes' => [
                     'title',
                     'description:ntext',

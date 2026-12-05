@@ -49,9 +49,13 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?php endif; ?>
             </div>
         <?php endif; ?>
-        <div class="card-body table-responsive">
+        <div class="card-body">
             <?php echo DetailView::widget([
                 'model' => $model,
+                'options' => [
+                    'class' => 'table table-striped table-bordered detail-view',
+                    'style' => 'width: 100%; table-layout: fixed; white-space: normal; overflow-wrap: anywhere;',
+                ],
                 'attributes' => [
                     ['attribute' => 'head_id', 'value' => $model->head?->resident_name],
                     'family_register_number',
@@ -76,7 +80,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 <h3 class="card-title"><?php echo Html::encode(Yii::t('common', 'Family membership history')) ?></h3>
                 <div class="card-tools">
                     <?php if (!(bool) $model->is_deleted && Yii::$app->user->can('familyMember.create')): ?>
-                        <?php echo Html::a(Yii::t('backend', 'Add New {modelClass}', ['modelClass' => 'Family Member']), ['/family-member/create', 'familyId' => $model->id], ['class' => 'btn btn-success btn-sm']) ?>
+                        <?php echo Html::a(Yii::t('backend', 'Add New {modelClass}', ['modelClass' => Yii::t('backend', 'Family Member')]), ['/family-member/create', 'familyId' => $model->id], ['class' => 'btn btn-success btn-sm']) ?>
                     <?php endif; ?>
                 </div>
             </div>

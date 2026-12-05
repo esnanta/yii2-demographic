@@ -19,7 +19,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-header">
             <?php if (Yii::$app->user->can('religion.create')): ?>            <?php echo Html::a(FAS::icon('user-plus').' '.Yii::t('backend', 'Add New {modelClass}', [
-    'modelClass' => 'Religion',
+    'modelClass' => Yii::t('backend', 'Religion'),
 ]), ['create'], ['class' => 'btn btn-success']); ?>
             <?php endif; ?>        </div>
 
@@ -56,13 +56,13 @@ $this->params['breadcrumbs'][] = $this->title;
                     [
     'attribute' => 'title',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     [
     'attribute' => 'description',
     'format' => 'ntext',
     'options' => ['style' => 'min-width: 25ch'],
-    'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+    'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
 ],
                     
                     [

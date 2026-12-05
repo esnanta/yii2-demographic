@@ -19,7 +19,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-header">
             <?php if (Yii::$app->user->can('residentDisability.create')): ?>            <?php echo Html::a(FAS::icon('user-plus').' '.Yii::t('backend', 'Add New {modelClass}', [
-    'modelClass' => 'Resident Disability',
+    'modelClass' => Yii::t('backend', 'Resident Disability'),
 ]), ['create'], ['class' => 'btn btn-success']); ?>
             <?php endif; ?>        </div>
 
@@ -59,13 +59,13 @@ $this->params['breadcrumbs'][] = $this->title;
                         'attribute' => 'resident_id',
                         'value' => static fn ($model) => $model->resident?->resident_name,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'disability_id',
                         'value' => static fn ($model) => $model->disability?->title,
                         'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; word-break: break-word;'],
+                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),

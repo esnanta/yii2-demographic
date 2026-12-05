@@ -28,6 +28,9 @@ use yii\bootstrap4\ActiveForm;
             </div>
             <div class="card-footer">
                 <?php echo Html::submitButton($model->isNewRecord ? Yii::t('backend', 'Create') : Yii::t('backend', 'Update'), ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']) ?>
+                <?php if (Yii::$app->user->can('income.index')): ?>
+                    <?php echo Html::a(Yii::t('yii', 'Cancel'), ['index'], ['class' => 'btn btn-secondary ml-2']) ?>
+                <?php endif; ?>
             </div>
         </div>
     <?php ActiveForm::end(); ?>

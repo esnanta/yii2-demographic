@@ -27,7 +27,7 @@ use yii\bootstrap4\ActiveForm;
         <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'family_relationship')->dropDownList(\common\helpers\FamilyRelationshipHelper::getList(), ['prompt' => '']) ?></div>
         <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'start_date')->input('date') ?></div>
         <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'end_date')->input('date') ?></div>
-        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'membershipStatus')->dropDownList(\backend\models\search\FamilyMemberSearch::membershipStatuses(), ['prompt' => '']) ?></div>
+        <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'membershipStatus')->label(Yii::t('common', 'Membership status'))->dropDownList(\backend\models\search\FamilyMemberSearch::membershipStatuses(), ['prompt' => '']) ?></div>
         <div class="col-12 col-md-6 col-xl-4"><?php echo $form->field($model, 'notes') ?></div>
     </div>
 
