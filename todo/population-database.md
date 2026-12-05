@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is the active next work. Current owner-reported regression baseline after Stage 17.7.5.3.2: common unit 41/2640, backend functional 17/1869, zero errors or failures. Frontend functional 3/21 previously passed during Stage 17.7.5.2.1. Backend acceptance 1/4 was previously verified, not rerun in this baseline.
+Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is the active next work. Current owner-reported regression baseline after Stage 17.7.5.4.1: common unit 42/2728, zero errors or failures. Backend functional 17/1869 previously passed during Stage 17.7.5.3.2 and was not rerun for the test-only rollback change. Frontend functional 3/21 previously passed during Stage 17.7.5.2.1. Backend acceptance 1/4 was previously verified, not rerun in this baseline.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -144,8 +144,8 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
     - [x] Stage 17.7.5.3.1: HTTP access, methods, role permissions and implicit restore authorization. Test-only commit 386a263; owner verified lint, DeathWorkflowAccessCept 1/276, DisabilityDeathOptimisticLockCept 1/100, DemographicAccessCept 1/14 and backend functional 16/1707, all passed.
     - [x] Stage 17.7.5.3.2: CSRF and malformed input verification. HTTP form boundary and dedicated CSRF test in 1d49c31; exposed MySQL error 1525 for an impossible calendar date before model validation. Calendar guard and persistence regression in 5f9f204. Owner verified three lint checks, DeceasedTest 4/203, MarriageTest 2/71, ResidentStatusSynchronizerTest 4/167, DeathWorkflowCsrfCept 1/162, common unit 41/2640 and backend functional 17/1869, all passed.
   - [ ] Stage 17.7.5.4: rollback and independent-connection concurrency verification.
-    - [ ] Stage 17.7.5.4.1 (active): death lifecycle rollback after source writes and partial resident status synchronization.
-    - [ ] Stage 17.7.5.4.2: independent-connection concurrency verification.
+    - [x] Stage 17.7.5.4.1: death lifecycle rollback after source writes and partial resident status synchronization. Test-only commit a3d2460; owner verified lint, ResidentStatusSynchronizerTest 5/255, DeceasedTest 4/203, MarriageDivorceTest 4/197, FamilyHeadSuccessionTest 2/116 and common unit 42/2728, all passed.
+    - [ ] Stage 17.7.5.4.2 (active): independent-connection concurrency verification.
   - [ ] Stage 17.7.5.5: regression and closeout.
 - [ ] Stage 17.7.6: soft delete/restore workflows. Stage 17.8 internationalization and responsive review; finish local master regeneration/verification. Stage 19 targeted transaction and RBAC tests.
 - [ ] Test marriage, proposal-only, divorce, remarriage, spouse death, external spouse, unknown history, duplicate deceased record, corrections, soft delete/restore, concurrency, multiple disabilities, income boundaries, membership and RBAC. Run targeted then broader Codeception tests on separate test DB.
