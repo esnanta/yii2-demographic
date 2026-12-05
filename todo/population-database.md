@@ -160,7 +160,7 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
     - [x] Stage 17.7.6.4.1: family deletion/restoration integrity. Commit 7f22a8c refreshes restored header inside the transaction and clears errors before retry. Owner verified three lint checks, FamilyMembershipSynchronizerTest 2/83, FamilyHeadSuccessionTest 2/116, FamilyMemberTransferTest 2/74, FamilyConcurrencyTest 1/73, ResidentIntegrityTest 2/91, MasterReferenceProtectionTest 2/188, BaseActiveRecordTest 7/187, common unit 49/3406 and backend functional 17/1869.
     - [x] Stage 17.7.6.4.2: family membership history restoration. Commit 205bbd5; owner verified FamilyMemberTransferTest 3/125.
   - [x] Stage 17.7.6.5: Marriage and Deceased lifecycle consistency. Commit 8cb13b7; owner verified four lint checks, MarriageTest 3/112, common unit 51/3498 and backend functional 17/1869; targeted family, marriage and death regression all passed.
-  - [ ] Stage 17.7.6.6: HTTP and authorization.
+  - [x] Stage 17.7.6.6: HTTP and authorization.
     - [x] Stage 17.7.6.6.1: owner authorized the proposed dedicated restore workflow: active default; deleted/all require index plus viewDeleted, deleted detail requires view plus viewDeleted; POST restore requires viewDeleted and restore, CSRF and explicit verlock. Manager and administrator receive both new permissions per module; User retains 44 direct grants and existing implicit restore authorization. No physical delete.
     - [x] Stage 17.7.6.6.2: dedicated restore authorization. Migration e122e7b adds 32 permissions; owner verified isolated up/down and role grants in ReligionRestoreCept 1/192.
     - [x] Stage 17.7.6.6.3: backend restore workflows. All 16 modules verified.
@@ -171,9 +171,15 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
         - [x] Stage 17.7.6.6.3.3.2: Family and FamilyMember (d24fe4e, 1dccc10). Owner verified ten lint checks and four targeted tests (598 assertions).
         - [x] Stage 17.7.6.6.3.3.3: Marriage and Deceased (0a48235, 6805186). Owner verified targeted regression.
         - [x] Stage 17.7.6.6.3.3.4: TransactionRestoreCept (b0f0646). Owner verified eleven final lint checks, TransactionRestoreCept 1/447, common unit 51/3498 and backend functional 20/3087.
-    - [ ] Stage 17.7.6.6.4 (active): HTTP methods, CSRF and malformed input. Reuse verified ReligionRestoreCept, MasterRestoreCept and TransactionRestoreCept; supplement remaining coverage gaps.
+    - [x] Stage 17.7.6.6.4: HTTP methods, CSRF and malformed input. Owner verified RestoreWorkflowBoundaryCept 1/510 and PHP lint after commits 8515114 and 7ec2576; existing ReligionRestoreCept, MasterRestoreCept and TransactionRestoreCept cover successful restoration and complementary rejection cases.
   - [ ] Stage 17.7.6.7: persistence consistency.
-    - [ ] Stage 17.7.6.7.1: reference dependency concurrency.
+    - [ ] Stage 17.7.6.7.1 (active): reference dependency concurrency.
+      - [ ] Technical review and locking design: coordinate reference removal with dependent create, update and restore; use current locking reads rather than repeatable-read snapshots, preserve existing family and resident status transactions, and avoid automatic stale retries.
+      - [ ] Geographic hierarchy and family geographic references.
+      - [ ] Demographic master references and resident writes.
+      - [ ] Resident dependency removal and disability pair writes; review existing family, marriage and death locking contracts.
+      - [ ] Income range concurrency, including empty ranges and overlapping inserts/restores.
+      - [ ] Independent-connection regression and closeout.
     - [ ] Stage 17.7.6.7.2: restore object state, audit and verlock.
   - [ ] Stage 17.7.6.8: final regression and closeout.
 - [ ] Stage 17.8 internationalization and responsive review; finish local master regeneration/verification. Stage 19 targeted transaction and RBAC tests.
