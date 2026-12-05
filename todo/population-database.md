@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.6.3.2 regression: common unit 51/3498 and backend functional 19/2640, both passed.
+Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.6.3.3 regression: common unit 51/3498 and backend functional 20/3087, both passed.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -163,15 +163,15 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
   - [ ] Stage 17.7.6.6: HTTP and authorization.
     - [x] Stage 17.7.6.6.1: owner authorized the proposed dedicated restore workflow: active default; deleted/all require index plus viewDeleted, deleted detail requires view plus viewDeleted; POST restore requires viewDeleted and restore, CSRF and explicit verlock. Manager and administrator receive both new permissions per module; User retains 44 direct grants and existing implicit restore authorization. No physical delete.
     - [x] Stage 17.7.6.6.2: dedicated restore authorization. Migration e122e7b adds 32 permissions; owner verified isolated up/down and role grants in ReligionRestoreCept 1/192.
-    - [ ] Stage 17.7.6.6.3: backend restore workflows.
+    - [x] Stage 17.7.6.6.3: backend restore workflows. All 16 modules verified.
       - [x] Stage 17.7.6.6.3.1: Religion pilot. Commits fb8cfb7 and ff7fa7e; owner verified seven lint checks, ReligionRestoreCept 1/192, ReligionOptimisticLockCept 1/63, DemographicAccessCept 1/14, MasterOptimisticLockCept 1/217, common unit 51/3498 and backend functional 18/2061.
       - [x] Stage 17.7.6.6.3.2: remaining nine master modules. Owner verified all 36 MVC lint checks across batches, MasterRestoreCept 1/579, ReligionRestoreCept 1/192, MasterOptimisticLockCept 1/217, ReligionOptimisticLockCept 1/63, DemographicAccessCept 1/14, common unit 51/3498 and backend functional 19/2640. Final implementation commit 7ae8b24.
-      - [ ] Stage 17.7.6.6.3.3: transaction modules.
-        - [ ] Stage 17.7.6.6.3.3.1 (active): Resident and ResidentDisability.
-        - [ ] Stage 17.7.6.6.3.3.2: Family and FamilyMember.
-        - [ ] Stage 17.7.6.6.3.3.3: Marriage and Deceased.
-        - [ ] Stage 17.7.6.6.3.3.4: TransactionRestoreCept.
-    - [ ] Stage 17.7.6.6.4: HTTP methods, CSRF and malformed input.
+      - [x] Stage 17.7.6.6.3.3: transaction modules.
+        - [x] Stage 17.7.6.6.3.3.1: Resident and ResidentDisability (af7f4f7, c16038f). Owner verified ten lint checks and targeted regressions.
+        - [x] Stage 17.7.6.6.3.3.2: Family and FamilyMember (d24fe4e, 1dccc10). Owner verified ten lint checks and four targeted tests (598 assertions).
+        - [x] Stage 17.7.6.6.3.3.3: Marriage and Deceased (0a48235, 6805186). Owner verified targeted regression.
+        - [x] Stage 17.7.6.6.3.3.4: TransactionRestoreCept (b0f0646). Owner verified eleven final lint checks, TransactionRestoreCept 1/447, common unit 51/3498 and backend functional 20/3087.
+    - [ ] Stage 17.7.6.6.4 (active): HTTP methods, CSRF and malformed input. Reuse verified ReligionRestoreCept, MasterRestoreCept and TransactionRestoreCept; supplement remaining coverage gaps.
   - [ ] Stage 17.7.6.7: persistence consistency.
     - [ ] Stage 17.7.6.7.1: reference dependency concurrency.
     - [ ] Stage 17.7.6.7.2: restore object state, audit and verlock.
