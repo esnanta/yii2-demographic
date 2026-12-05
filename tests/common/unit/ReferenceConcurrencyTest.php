@@ -158,6 +158,74 @@ class ReferenceConcurrencyTest extends Unit
         }
     }
 
+    public function testCompetingIncomeInsertsAndRestoreWithInitiallyEmptyActiveCatalogue(): void
+    {
+        $db = Income::getDb();
+        $other = $this->openIndependentConnection($db, [Income::class]);
+        $snapshot = static fn (Connection $connection): array =>
+            Income::find()->withDeleted()->orderBy('id')->asArray()->all($connection);
+        $before = $snapshot($db);
+        $outer = $db->beginTransaction();
+        try {
+            // Keep all existing catalogue changes uncommitted and roll them back.
+            // Seed ranges can cover the entire domain, so no free range is assumed.
+            foreach (Income::find()->all() as $row) {
+                Income::updateAll(['is_deleted' => 1], ['id' => $row->id]);
+            }
+            $this->assertSame(0, (int) Income::find()->count());
+            $archived = new Income([
+                'title' => 'Concurrent income archived range', 'min_amount' => 150, 'max_amount' => 250,
+            ]);
+            $this->assertTrue($archived->save(), json_encode($archived->getErrors()));
+            $this->assertTrue($archived->softDelete());
+            $this->assertSame(0, (int) Income::find()->count());
+            $first = new Income([
+                'title' => 'Concurrent income first writer', 'min_amount' => 100, 'max_amount' => 200,
+            ]);
+            $this->assertTrue($first->save(), json_encode($first->getErrors()));
+            $candidate = new Income([
+                'title' => 'Concurrent income second writer', 'min_amount' => 200, 'max_amount' => 300,
+            ]);
+            $firstState = $snapshot($db);
+            Yii::$app->set('db', $other);
+            try {
+                // The first writer has not committed. The second writer must not
+                // commit an overlapping range even when normal validation is bypassed.
+                $this->assertBlocked($candidate, fn () => $candidate->save(false));
+                $this->assertSame($before, $snapshot($other));
+            } finally {
+                Yii::$app->set('db', $db);
+            }
+            $this->assertTrue($outer->getIsActive());
+            $this->assertSame($firstState, $snapshot($db));
+            $this->assertFalse($archived->restore());
+            $this->assertTrue($archived->hasErrors('min_amount'));
+            $this->assertSame($firstState, $snapshot($db));
+            $this->assertFalse($candidate->save(false));
+            $this->assertTrue($candidate->getIsNewRecord());
+            $this->assertSame($firstState, $snapshot($db));
+
+            // Adjacent non-overlapping ranges are permitted, including after rejection.
+            $candidate->min_amount = 201;
+            $this->assertTrue($candidate->save(), json_encode($candidate->getErrors()));
+            $this->assertSame(2, (int) Income::find()->count());
+            $this->assertSame(1, (int) Income::find()->byAmount(200)->count());
+            $this->assertSame(1, (int) Income::find()->byAmount(201)->count());
+            $this->assertSame($before, $snapshot($other));
+        } finally {
+            Yii::$app->set('db', $db);
+            try {
+                if ($outer->getIsActive()) {
+                    $outer->rollBack();
+                }
+                $this->assertSame($before, $snapshot($db));
+                $this->assertSame($before, $snapshot($other));
+            } finally {
+                $other->close();
+            }
+        }
+    }
+
     private function openIndependentConnection(Connection $db, array $classes): Connection
     {
         $testDsn = (string) env('TEST_DB_DSN');
