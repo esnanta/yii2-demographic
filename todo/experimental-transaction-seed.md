@@ -5,7 +5,7 @@ Status: independent experimental seed lifecycle approved by owner, 2026-12-05. I
 ## 0. Scope and safety
 
 - [x] Owner approved synthetic transaction data for functional testing, not representative population statistics.
-- [x] Owner approved an experimental dataset with a lifecycle independent of schema and reference data, located under project seed migrations.
+- [x] Owner approved an experimental dataset with a lifecycle independent of schema and reference data, located in common/migrations/project/experimental as a sibling of db, seed and rbac (revised owner decision).
 - [x] Fixed targets: 200 residents (190 WNI, 10 WNA), 60 marriage records, 20 distinct deceased residents, 20 distinct residents with disability.
 - [ ] Verify dev branch, remote HEAD, local working tree, disposable development DB and separate test DB; do not disclose credentials.
 - [ ] Review applicable AGENTS files, console configuration, existing reference migrations, model helpers, domain synchronizers and tests before implementation.
@@ -13,7 +13,7 @@ Status: independent experimental seed lifecycle approved by owner, 2026-12-05. I
 
 ## 1. ES.1 — Isolated migration stream
 
-- [ ] Add a narrowly scoped Yii migration controller configuration (proposed route: project-seed-migrate) with an independent prefixed history table and path @common/migrations/project/seed/experimental.
+- [ ] Add a narrowly scoped Yii migration controller configuration (route: project-experimental-migrate) with an independent prefixed history table and path @common/migrations/project/experimental.
 - [ ] Keep experimental migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
 - [ ] Prevent destructive fresh/reset actions for the experimental route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
 - [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
@@ -70,17 +70,17 @@ Status: independent experimental seed lifecycle approved by owner, 2026-12-05. I
 
 ## 8. ES.8 — Documentation and closeout
 
-- [ ] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in seed README and docs/console_project.md; update README only where onboarding warrants.
-- [ ] Proposed explicit commands (not implemented yet): php console/yii project-seed-migrate/up --interactive=0; php console/yii project-seed-migrate/down all --interactive=0. Confirm disposable target before rollback.
+- [ ] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in experimental README and docs/console_project.md; update README only where onboarding warrants.
+- [ ] Proposed explicit commands (not implemented yet): php console/yii project-experimental-migrate/up --interactive=0; php console/yii project-experimental-migrate/down all --interactive=0. Confirm disposable target before rollback.
 - [ ] Review each diff, commit small verified changes in English, push only approved scope to dev without force, verify remote HEAD and provide owner synchronization and grouped verification commands.
 - [ ] Record actual results, commit hashes, deviations and owner-side verification evidence in this checklist. Do not mark implementation complete solely on static review.
 
 ## Proposed file scope
 
 - Existing console controller configuration (exact path to be confirmed during ES.1).
-- common/migrations/project/seed/experimental/README.md and focused resident, family/member, resident_disability, marriage and deceased migrations (timestamps assigned at implementation).
+- common/migrations/project/experimental/README.md and focused resident, family/member, resident_disability, marriage and deceased migrations (timestamps assigned at implementation).
 - Focused seed verification tests in existing test structure.
-- common/migrations/project/seed/README.md and docs/console_project.md.
+- docs/console_project.md; reference seed README remains unchanged unless a cross-reference is necessary.
 - This checklist.
 
-All implementation tasks remain pending. Family count, detailed scenario allocation, controller name and exact guard/rollback design are proposed engineering defaults; adjust within approved scope when verified domain constraints require it and record deviations. Material scope changes require owner approval.
+All implementation tasks remain pending. Family count, detailed scenario allocation, exact guard/rollback design are proposed engineering defaults; adjust within approved scope when verified domain constraints require it and record deviations. Material scope changes require owner approval.
