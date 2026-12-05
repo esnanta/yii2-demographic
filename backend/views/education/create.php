@@ -7,7 +7,7 @@
  */
 
 $this->title = Yii::t('backend', 'Create {modelClass}', [
-    'modelClass' => 'Education',
+    'modelClass' => Yii::t('backend', 'Education'),
 ]);
 $this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Educations'), 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
