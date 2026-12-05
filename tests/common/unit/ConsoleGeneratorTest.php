@@ -77,6 +77,14 @@ class ConsoleGeneratorTest extends Unit
                     $table . ': ' . $page
                 );
             }
+            foreach ([$rendered['view.php'], file_get_contents($viewPath . '/view.php')] as $detail) {
+                $this->assertStringContainsString('table-layout: fixed; white-space: normal; overflow-wrap: anywhere;', $detail);
+                $this->assertStringContainsString('<div class="card-body">', $detail);
+            }
+            foreach ([$rendered['index.php'], file_get_contents($viewPath . '/index.php')] as $listing) {
+                $this->assertStringContainsString('table-layout: auto;', $listing);
+                $this->assertStringContainsString('overflow-wrap: anywhere;', $listing);
+            }
             $controller = $rendered[$name . 'Controller.php'];
             // Full CRUD previews must preserve all existing application-owned files.
             foreach ($full as $file) {
