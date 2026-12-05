@@ -449,6 +449,13 @@ Use Perkawinan for marriage records and Kematian for the death module, but Menin
 - [x] Search presentation reviewed: preserve compact inline master filters and responsive advanced transaction search, rather than duplicate search controls.
 - [x] Batch 2 closed after automated verification: 81 tests / 8646 assertions, excluding duplicated targeted runs. Owner explicitly deferred manual browser verification; address reported visual defects separately. No CRUD regeneration, schema, permission or business workflow changes.
 
+## Batch 3 — Demographic search and reference lookup (2026-12-05)
+
+- [x] Resident reference lookup by name or NIK, with name (NIK) labels in selected, asynchronous and full reference options; retain name-only labels when NIK is absent. Preserve reference identifiers and existing authorization. Commit c3683ef.
+- [x] Stages 3.1–3.5: reference lookup pagination, active scope, geographic hierarchy, representative transaction search filters, request validation and permission boundaries (26445ed, cf77105, 1071b95). Owner verified four PHP lint checks, reference search 2/72, geographic reference 2/119, demographic search 2/34, reference lookup functional 1/96; full regression common unit 61/5134, backend functional 22/3693, frontend functional 3/21 (86 tests / 8848 assertions excluding duplicate targeted runs).
+- [ ] Stage 3.6: extend representative search coverage to all 16 modules and explicitly verify geographic endpoint CSRF rejection/acceptance (f3705d8, d6ee479). Implementation committed; local lint and runtime tests pending. No additional production code changes required by the preceding passing tests.
+- [ ] Stage 3.7: close Batch 3 after owner verification of the extended tests and full regression. Representative search coverage does not exhaust every filter combination or establish performance at production scale. Browser review deferred at owner's direction.
+
 ## Repository implementation rules
 
 Use Yii2 $this->primaryKey() for each demographic id column on MySQL. Use project migrations under common/migrations/project/db/ with safeUp/safeDown, Yii schema builders and prefixed table references. Keep RBAC in its separate stream. Shared canonical models belong in common/models/. Follow AGENTS.md and .agents/se_principle.md; reuse framework behaviors where possible. Work exclusively on dev; keep changes small and reversible. This document tracks design and implementation status; unchecked implementation items are not verified.
