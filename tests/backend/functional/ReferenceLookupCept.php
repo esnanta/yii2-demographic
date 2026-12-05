@@ -106,6 +106,42 @@ try {
             });
         }
     }
+
+    // Enable real CSRF validation for the geographic endpoints only.
+    $app = Yii::$app;
+    $enableCsrf = static function () use ($app): void {
+        $app->request->enableCsrfValidation = true;
+    };
+    $app->on(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
+    try {
+        $I->amOnPage(Url::to(['/family/create']));
+        $I->seeResponseCodeIs(200);
+        $param = Yii::$app->request->csrfParam;
+        $crawler = new \Symfony\Component\DomCrawler\Crawler($I->grabPageSource());
+        $input = $crawler->filter('.family-form form input[type="hidden"]')->reduce(
+            static fn ($node): bool => $node->attr('name') === $param
+        );
+        Assert::assertCount(1, $input);
+        $token = $input->attr('value');
+        Assert::assertNotEmpty($token);
+        foreach (['regency', 'district', 'village'] as $index => $module) {
+            $parent = $chains[0][$index];
+            $child = $chains[0][$index + 1];
+            $url = Url::to(['/' . $module . '/reference-options']);
+            $payload = ['depdrop_parents' => [(string) $parent->id]];
+            foreach ([$payload, $payload + [$param => 'invalid-csrf-token']] as $invalid) {
+                $I->sendAjaxPostRequest($url, $invalid);
+                $I->seeResponseCodeIs(400);
+                Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
+            }
+            $I->sendAjaxPostRequest($url, $payload + [$param => $token]);
+            Assert::assertSame(['output' => [['id' => (string) $child->id, 'name' => $child->title]], 'selected' => ''], $json());
+            Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
+        }
+    } finally {
+        $app->off(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
+        $app->request->enableCsrfValidation = false;
+    }
 } finally {
     $migration->down();
 }
