@@ -1,6 +1,6 @@
 # TODO — Population Database Design
 
-Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.6.3.3 regression: common unit 51/3498 and backend functional 20/3087, both passed.
+Status: approved revision implementation and verification, updated 2026-12-05. The next-work section supersedes conflicting prior proposals. Checked implementation items in historical phases describe the previous baseline, not verification of the revised schema. The optimistic locking revision is complete for the approved scope; Stage 17.7.5 (death registration) is complete for the approved scope; Stage 17.7.6 (soft delete/restore workflows) is the active work. Final owner-reported regression at Stage 17.7.5.5: 13 PHP lint checks passed, common unit 43/2833, backend functional 17/1869, frontend functional 3/21, backend acceptance 1/4 (64 tests / 4727 assertions), zero errors or failures in the successful final runs. Latest owner-reported Stage 17.7.6.7.1 regression: common unit 53/3656 and previous backend functional 21/3597, both passed.
 
 ## Approved optimistic locking revision (2026-12-04)
 
@@ -173,15 +173,15 @@ Completed Stage 17.7.1–17.7.3 entries above mean source implementation plus ve
         - [x] Stage 17.7.6.6.3.3.4: TransactionRestoreCept (b0f0646). Owner verified eleven final lint checks, TransactionRestoreCept 1/447, common unit 51/3498 and backend functional 20/3087.
     - [x] Stage 17.7.6.6.4: HTTP methods, CSRF and malformed input. Owner verified RestoreWorkflowBoundaryCept 1/510 and PHP lint after commits 8515114 and 7ec2576; existing ReligionRestoreCept, MasterRestoreCept and TransactionRestoreCept cover successful restoration and complementary rejection cases.
   - [ ] Stage 17.7.6.7: persistence consistency.
-    - [ ] Stage 17.7.6.7.1 (active): reference dependency concurrency.
-      - [ ] Technical review and locking design: coordinate reference removal with dependent create, update and restore; use current locking reads rather than repeatable-read snapshots, preserve existing family and resident status transactions, and avoid automatic stale retries.
-      - [ ] Geographic hierarchy and family geographic references.
-      - [ ] Demographic master references and resident writes.
-      - [ ] Resident dependency removal and disability pair writes; review existing family, marriage and death locking contracts.
-      - [ ] Income range concurrency, including empty ranges and overlapping inserts/restores.
-      - [ ] Independent-connection regression and closeout.
-    - [ ] Stage 17.7.6.7.2: restore object state, audit and verlock.
-  - [ ] Stage 17.7.6.8: final regression and closeout.
+    - [ ] Stage 17.7.6.7.1: reference dependency concurrency (representative independent-connection tests verified; additional income interleaving coverage pending).
+      - [x] Technical review and locking design: coordinate reference removal with dependent create, update and restore; use current locking reads rather than repeatable-read snapshots, preserve existing family and resident status transactions, and avoid automatic stale retries.
+      - [x] Geographic hierarchy and family geographic references (608aa95, e1160ef, 157bddc).
+      - [x] Demographic master references and resident writes (e1160ef, 157bddc).
+      - [x] Resident dependency removal and disability pair writes; current resident checks for marriage and death (b37ec9c).
+      - [ ] Income range concurrency: write-time locking overlap check implemented (2b68674); existing locked range and committed overlap verified, empty catalogue and competing new writes still require direct evidence.
+      - [ ] Independent-connection regression: owner verified ReferenceConcurrencyTest (fe090b1) 2/158 and common unit 53/3656; prior backend functional 21/3597. Further income interleaving evidence pending.
+    - [ ] Stage 17.7.6.7.2 (active): restore object state, audit and verlock. Existing dedicated restoration tests cover persisted attributes, audit, version and stale rejection; 6c601a6 refreshes six simple master instances and adds dirty-state regression, pending owner verification.
+  - [ ] Stage 17.7.6.8: final regression and closeout. Run targeted master restore regression, full common unit, backend and frontend functional suites, and backend acceptance against the isolated test application; record actual results before closing.
 - [ ] Stage 17.8 internationalization and responsive review; finish local master regeneration/verification. Stage 19 targeted transaction and RBAC tests.
 - [ ] Test marriage, proposal-only, divorce, remarriage, spouse death, external spouse, unknown history, duplicate deceased record, corrections, soft delete/restore, concurrency, multiple disabilities, income boundaries, membership and RBAC. Run targeted then broader Codeception tests on separate test DB.
 - [ ] Review diffs, commit each verified logical change, update documentation and resume remaining prior phases. Birth and migration remain future work; divorce is represented in marriage for now.
