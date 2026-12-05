@@ -4,12 +4,33 @@ namespace common\models;
 
 use common\models\base\ResidentDisability as BaseResidentDisability;
 use Yii;
+use common\components\ActiveReferenceGuard;
 
 /**
  * Domain model. Custom rules and behavior belong here.
  */
 class ResidentDisability extends BaseResidentDisability
 {
+    private const ACTIVE_REFERENCES = [
+        'disability_id' => Disability::class,
+        'resident_id' => Resident::class,
+    ];
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        if (!ActiveReferenceGuard::changesReferences($this, self::ACTIVE_REFERENCES, $attributeNames)) {
+            return parent::update($runValidation, $attributeNames);
+        }
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::update($runValidation, $attributeNames));
+    }
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [
@@ -32,6 +53,12 @@ class ResidentDisability extends BaseResidentDisability
     }
 
     public function restore(): bool
+    {
+        return ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => $this->restorePersistedPair());
+    }
+
+    private function restorePersistedPair(): bool
     {
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;

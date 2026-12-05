@@ -45,18 +45,37 @@ class Resident extends BaseResident
         if ($this->getIsNewRecord() || (bool) $this->getOldAttribute('is_deleted')) {
             return false;
         }
-        $id = $this->getOldPrimaryKey();
-        $record = static::find()->byId($id)->one();
-        if ($record === null) {
-            return false;
-        }
-        foreach (['headedFamilies', 'familyMembers', 'residentDisabilities', 'marriagesAsBride', 'marriagesAsGroom', 'deceased'] as $relation) {
-            if ($record->getRelation($relation)->exists()) {
-                $this->addError('resident_name', Yii::t('common', 'This resident is still referenced by active records and cannot be deleted.'));
+        $db = static::getDb();
+        $transaction = $db->beginTransaction();
+        try {
+            $query = static::find()->byId($this->getOldPrimaryKey());
+            $row = $db->createCommand($query->createCommand($db)->getRawSql() . ' FOR UPDATE')->queryOne();
+            if ($row === false || !$this->matchesLockVersion($row['verlock'])) {
+                $transaction->rollBack();
                 return false;
             }
+            $record = new static();
+            static::populateRecord($record, $row);
+            foreach (['headedFamilies', 'familyMembers', 'residentDisabilities', 'marriagesAsBride', 'marriagesAsGroom', 'deceased'] as $relation) {
+                $query = $record->getRelation($relation)->limit(1);
+                if ($db->createCommand($query->createCommand($db)->getRawSql() . ' FOR UPDATE')->queryOne() !== false) {
+                    $this->addError('resident_name', Yii::t('common', 'This resident is still referenced by active records and cannot be deleted.'));
+                    $transaction->rollBack();
+                    return false;
+                }
+            }
+            if (!parent::softDelete()) {
+                $transaction->rollBack();
+                return false;
+            }
+            $transaction->commit();
+            return true;
+        } catch (\Throwable $exception) {
+            if ($transaction->getIsActive()) {
+                $transaction->rollBack();
+            }
+            throw $exception;
         }
-        return parent::softDelete();
     }
 
     public function restore(): bool
