@@ -2,7 +2,7 @@
 
 This optional migration stream is for synthetic, disposable development and test datasets only. It is separate from project schema, reference data and RBAC, and is never part of ordinary setup. The household baseline migration supplies 200 residents (190 WNI, 10 WNA), 50 families and 200 memberships. Disability, marriage and death migrations are planned separately.
 
-After normal setup, confirm that the effective database is disposable and that YII_ENV is dev (or test with the dedicated test console). Run explicitly:
+After normal setup, confirm that the effective database is disposable and intended for development (or use the dedicated test console). Run explicitly:
 
 ```bash
 php console/yii project-dummy-migrate/up --interactive=0
@@ -16,7 +16,7 @@ To remove applied dummy migrations, after reviewing dependencies and confirming 
 php console/yii project-dummy-migrate/down all --interactive=0
 ```
 
-Rollback dummy migrations before rolling back project schema or reference data. Never use fresh for this stream. Only up, down, history and new are supported; CLI overrides of the migration path, namespaces, history table and database connection are disabled. The environment guard is not proof that a database is disposable. The independent history table uses the configured DB_TABLE_PREFIX; Yii may initialize it even when no dataset migration exists.
+Rollback dummy migrations before rolling back project schema or reference data. Never use fresh for this stream. The controller inherits standard Yii migration actions and options without custom guards. Operators must verify the target and avoid production. Do not override the configured path, history or connection for routine dummy operations. The independent history table uses the configured DB_TABLE_PREFIX; Yii may initialize it even when no dataset migration exists.
 
 The household migration uses a fixed reference date (2026-12-05) and local seeded random generator. Resident and membership numbers are family number * 10 + slot (head 1, spouse 2, children 3–6, parent 7); identifiers are synthetic and stable. All residents are initially alive with unknown marital status; legal events are added later. One atomic migration inserts resident, family and family_member and removes them in reverse order. Rollback compares business fields and refuses missing, deleted or changed rows; resident versions may legitimately advance through subsequent status migrations, so a restored business state is eligible for deletion even if its version differs. Foreign keys protect unrelated dependents. Reference labels/IDs must still resolve as at application; if reference rows have changed, stop and inspect rather than forcing rollback.
 

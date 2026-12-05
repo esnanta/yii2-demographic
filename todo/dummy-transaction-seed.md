@@ -14,8 +14,8 @@ Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Implemen
 ## 1. ES.1 — Isolated migration stream
 
 - [x] Add a narrowly scoped Yii migration controller configuration (route: project-dummy-migrate) with an independent prefixed history table and path @common/migrations/project/dummy.
-- [x] Keep dummy migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
-- [x] Prevent destructive fresh/reset actions for the dummy route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
+- [x] Keep dummy migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; use native Yii migration behavior without custom environment or action guards (owner revision).
+- [x] Document that native fresh/reset actions must not be used for the dummy route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
 - [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
 - [ ] Commit this logical change after targeted verification.
 
@@ -34,6 +34,10 @@ Owner rerun: console unit config lint passed; configuration isolation and unsafe
 ### ES.1 owner verification (2026-12-05)
 
 Owner reported lint passed and targeted/full console unit suite each passed 3 tests / 47 assertions (same tests, not additive). Physical history/discovery and DB isolation smoke checks remain pending; owner authorized proceeding to household batch.
+
+### ES.1 owner revision — native migration behavior
+
+Owner requested standard Yii migration actions and a separate project controller where needed. Simplify ProjectDummyMigrateController to match ProjectMigrateController: no action allowlist, CLI option filtering or custom environment guard. Preserve configured path/history, optional setup and native actions including create, fresh, mark, redo and to. Fresh remains dangerous on shared schemas and must not be used; this is documented rather than enforced by custom code. Remove superseded guard-specific tests, retain configuration isolation coverage. Previous 3/47 result is historical and does not verify the revised contract. No suite configuration or household migration changes in this revision. Runtime rerun pending.
 
 ## 2. ES.2 — Deterministic dataset and resident migration
 
@@ -90,7 +94,7 @@ Owner reported both PHP lint checks passed and all 62 existing common tests pass
 - [ ] Verify clean up, repeated up, down all, reapply, deterministic business dataset, partial failure recovery and collision/dependency refusal on disposable DB; compare reference/schema and unrelated row snapshots before/after.
 - [ ] Verify audit timestamps/actors, initial verlock and any subsequent legitimate increments; do not reset versions to conceal mutations.
 - [ ] Add focused automated tests per stage using separate TEST_DB_* target and existing Codeception conventions. Run PHP lint, console bootstrap, targeted tests, affected suites and final regression; preserve explicit PHP output buffering for functional suites.
-- [ ] Verify normal setup excludes dummy data and production guard rejects unauthorized execution.
+- [ ] Verify normal setup excludes dummy data; document development/test-only intended use without custom production enforcement.
 
 ## 8. ES.8 — Documentation and closeout
 

@@ -96,7 +96,7 @@ Seed migrations are stored under `common/migrations/project/seed/`, with small r
 
 ## Optional dummy transaction migrations
 
-Dummy migrations live under `common/migrations/project/dummy/`, separate from schema and reference seed paths. The `project-dummy-migrate` route uses its own prefixed history table (`{{%system_project_dummy_migration}}`) and is excluded from ordinary setup. Only dev and test environments are accepted; always verify the actual database is disposable before invoking the route. Use the test console entry point for the dedicated test database.
+Dummy migrations live under `common/migrations/project/dummy/`, separate from schema and reference seed paths. The `project-dummy-migrate` route uses its own prefixed history table (`{{%system_project_dummy_migration}}`) and is excluded from ordinary setup. This stream is intended for development and test only; always verify the actual database is disposable before invoking the route. No custom environment guard is enforced. Use the test console entry point for the dedicated test database.
 
 After normal setup, explicitly apply or inspect the optional stream:
 
@@ -112,7 +112,7 @@ After confirming the disposable target and reviewing dependencies, remove dummy 
 php console/yii project-dummy-migrate/down all --interactive=0
 ```
 
-Roll back dummy migrations before project schema/reference rollback. Only up, down, history and new are allowed; fresh, mark and other actions are rejected before migration execution. Native Yii help may still list inherited actions; listing does not grant execution permission. CLI overrides of the migration path, namespaces, history table and DB connection are disabled. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
+Roll back dummy migrations before project schema/reference rollback. The controller preserves all native Yii migration actions and options. Never use project-dummy-migrate/fresh: it can drop the entire schema, not only dummy data. Do not override the configured path, history or DB connection in routine use. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
 
 ## Project RBAC migration workflow
 
@@ -192,7 +192,7 @@ When adding or modifying migrations:
 - verify reversible project migrations with `project-migrate/down` followed by `project-migrate/up`;
 - verify reversible RBAC migrations with `rbac-migrate/down` followed by `rbac-migrate/up`;
 - use `migrate/fresh` only when a destructive full development reset is intended;
-- never use `project-migrate/fresh` or `project-rbac-migrate/fresh`;
+- never use `project-migrate/fresh`, `project-rbac-migrate/fresh` or `project-dummy-migrate/fresh`;
 - keep the four normal migration streams and the optional dummy stream separate and use `{{%table_name}}` with the configured `DB_TABLE_PREFIX`.
 
 For general Yii2 console commands, continue to use [`docs/console.md`](console.md).
