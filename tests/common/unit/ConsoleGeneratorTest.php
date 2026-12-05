@@ -67,6 +67,16 @@ class ConsoleGeneratorTest extends Unit
                 $rendered[basename($file->path)] = $file->content;
                 $this->assertSame('', (string) $this->syntaxError($file->content), $file->path);
             }
+            $modelLabel = \yii\helpers\Inflector::camel2words($name);
+            $translations = require Yii::getAlias('@common/messages/id/backend.php');
+            $this->assertNotEmpty($translations[$modelLabel] ?? null, $modelLabel);
+            foreach (['index.php', 'create.php', 'update.php'] as $page) {
+                $this->assertStringContainsString(
+                    "'modelClass' => Yii::t('backend', " . var_export($modelLabel, true) . ")",
+                    $rendered[$page],
+                    $table . ': ' . $page
+                );
+            }
             $controller = $rendered[$name . 'Controller.php'];
             // Full CRUD previews must preserve all existing application-owned files.
             foreach ($full as $file) {
