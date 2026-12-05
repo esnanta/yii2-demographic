@@ -13,15 +13,15 @@ Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Implemen
 
 ## 1. ES.1 — Isolated migration stream
 
-- [ ] Add a narrowly scoped Yii migration controller configuration (route: project-dummy-migrate) with an independent prefixed history table and path @common/migrations/project/dummy.
-- [ ] Keep dummy migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
-- [ ] Prevent destructive fresh/reset actions for the dummy route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
+- [x] Add a narrowly scoped Yii migration controller configuration (route: project-dummy-migrate) with an independent prefixed history table and path @common/migrations/project/dummy.
+- [x] Keep dummy migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
+- [x] Prevent destructive fresh/reset actions for the dummy route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
 - [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
 - [ ] Commit this logical change after targeted verification.
 
 ### ES.1 source implementation (2026-12-05)
 
-Controller configuration, fixed migration path/history, dev/test environment guard, action allowlist, CLI override restrictions, documentation and focused console tests are included in this batch. Dataset migrations are not yet present. Static review pending remote diff confirmation; local PHP lint, console bootstrap, test execution and database history/discovery verification require owner-side environment. Keep ES.1 unchecked until runtime evidence is available.
+Controller configuration, fixed migration path/history, dev/test environment guard, action allowlist, CLI override restrictions, documentation and focused console tests are included in this batch. Dataset migrations are not yet present. Static source diff reviewed; local PHP lint, console bootstrap, test execution and database history/discovery verification require owner-side environment. Physical migration checks remain pending.
 
 ### ES.1 owner verification and bootstrap correction
 
@@ -29,7 +29,11 @@ Owner reported all three PHP lint checks and console help/bootstrap passed. Both
 
 ### ES.1 production guard test correction
 
-Owner rerun: console unit config lint passed; configuration isolation and unsafe action/override tests passed. Both runs reported 3 tests / 46 assertions / 1 failure. The production subprocess lacked a Yii application, so Controller::init() could not resolve the request component (exit 255 before exercising the guard). Reviewed tests/README.md, tests/AGENTS.md, ConsoleGeneratorTest, existing common suite bootstrap and tests/bin/yii. Correct only the subprocess: initialize a minimal native console application from the actual console route configuration, without loading environment or DB configuration, and exercise the real routes. Assert no DB component is configured. No further suite/bootstrap/application configuration changes; existing assertions and production guard preserved. Owner rerun and migration stream verification pending.
+Owner rerun: console unit config lint passed; configuration isolation and unsafe action/override tests passed. Both runs reported 3 tests / 46 assertions / 1 failure. The production subprocess lacked a Yii application, so Controller::init() could not resolve the request component (exit 255 before exercising the guard). Reviewed tests/README.md, tests/AGENTS.md, ConsoleGeneratorTest, existing common suite bootstrap and tests/bin/yii. Correct only the subprocess: initialize a minimal native console application from the actual console route configuration, without loading environment or DB configuration, and exercise the real routes. Assert no DB component is configured. No further suite/bootstrap/application configuration changes; existing assertions and production guard preserved. Owner rerun recorded below; physical migration stream verification pending.
+
+### ES.1 owner verification (2026-12-05)
+
+Owner reported lint passed and targeted/full console unit suite each passed 3 tests / 47 assertions (same tests, not additive). Physical history/discovery and DB isolation smoke checks remain pending; owner authorized proceeding to household batch.
 
 ## 2. ES.2 — Deterministic dataset and resident migration
 
@@ -48,6 +52,10 @@ Owner rerun: console unit config lint passed; configuration isolation and unsafe
 - [ ] Ensure exactly one matching head membership per family and consistent family.head_id. Ensure no overlapping periods per resident and valid start/end chronology; align parent names, ages and relationship roles.
 - [ ] Decide historical membership and deceased membership policy against existing domain behavior; do not invent automatic closure on death. Avoid active heads in initial deceased sample unless a coherent succession scenario is explicitly planned.
 - [ ] Verify against family membership synchronizer and history protection tests; rollback members before families.
+
+### ES.2–ES.3 household batch source
+
+One atomic household migration is used instead of separate resident/family migrations, to avoid partial household state. Fixed reference date and local Mt19937 generator; stable UUIDs and family-slot numbering, 200 residents/50 families/200 current memberships, 10 WNA spouses, 45 paired households, 15 extra parents. Initial life status alive, marital status NULL pending legal events. Direct migration writes keep schema history independent of mutable ActiveRecord; common unit test validates persisted rows through actual models. Rollback compares expected business fields and refuses missing/changed/deleted rows; resident version may advance through later status migrations and is not reset. A business change that has been reverted exactly is not distinguished by this preflight; external FK references block deletion. Reference resolution must remain valid. Runtime and DB verification pending; no new suite/config changes.
 
 ## 4. ES.4 — Resident disability
 
@@ -83,7 +91,7 @@ Owner rerun: console unit config lint passed; configuration isolation and unsafe
 ## 8. ES.8 — Documentation and closeout
 
 - [ ] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in dummy README and docs/console_project.md; update README only where onboarding warrants.
-- [ ] Proposed explicit commands (not implemented yet): php console/yii project-dummy-migrate/up --interactive=0; php console/yii project-dummy-migrate/down all --interactive=0. Confirm disposable target before rollback.
+- [x] Implemented explicit commands: php console/yii project-dummy-migrate/up --interactive=0; php console/yii project-dummy-migrate/down all --interactive=0. Confirm disposable target before rollback.
 - [ ] Review each diff, commit small verified changes in English, push only approved scope to dev without force, verify remote HEAD and provide owner synchronization and grouped verification commands.
 - [ ] Record actual results, commit hashes, deviations and owner-side verification evidence in this checklist. Do not mark implementation complete solely on static review.
 
