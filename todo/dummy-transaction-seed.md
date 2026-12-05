@@ -65,6 +65,10 @@ One atomic household migration is used instead of separate resident/family migra
 
 Owner reported both PHP lint checks passed and all 62 existing common tests passed; new household test failed on successful-up assertion (line 52, false rather than null). Targeted --debug confirmed dedicated test DB but did not expose native migration exception output. Capture output locally around expected-success up/down and include it in assertion failure, preserving native return and transaction contracts. No migration/config changes; root cause remains unverified pending diagnostic rerun.
 
+### ES.2–ES.3 audit fixture correction
+
+Owner verified revised native dummy console controller lint/help and console unit 1 test / 9 assertions passed. Household diagnostic identified missing user ID 1 in dedicated test DB. Existing tests/common/fixtures/data/user.php provides webmaster ID 1. Insert only that existing fixture row if absent inside the household test's outer rollback transaction; do not load the entire fixture table, change configuration, grant RBAC roles or alter production migration attribution. Assert expected failure reasons so missing prerequisites cannot masquerade as collision/rollback coverage. Owner rerun pending.
+
 ## 4. ES.4 — Resident disability
 
 - [ ] Select exactly 20 unique seeded residents deterministically; assign one random active disability reference per resident. No new master rows or duplicate pairs.
