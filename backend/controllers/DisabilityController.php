@@ -27,6 +27,7 @@ class DisabilityController extends BaseController
                 'class' => VerbFilter::class,
                 'actions' => [
                     'delete' => ['post'],
+                    'restore' => ['post'],
                 ],
             ],
         ];
@@ -41,12 +42,20 @@ class DisabilityController extends BaseController
     {
         $this->checkAccess('disability.index');
 
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted', 'all'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility !== 'active') {
+            $this->checkAccess('disability.viewDeleted');
+        }
         $searchModel = new DisabilitySearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider = $searchModel->search(Yii::$app->request->queryParams, $visibility);
 
         $options = [];
         return $this->render('index', [
             'options' => $options,
+            'visibility' => $visibility,
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
@@ -61,7 +70,17 @@ class DisabilityController extends BaseController
      */
     public function actionView(int $id): string
     {
-        $model = $this->findModel($id);
+        $visibility = Yii::$app->request->get('visibility', 'active');
+        if (!in_array($visibility, ['active', 'deleted'], true)) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        if ($visibility === 'deleted') {
+            $this->checkAccess('disability.viewDeleted');
+            $model = $this->findDeletedModel($id);
+            $this->checkAccess('disability.viewDeleted', $model);
+        } else {
+            $model = $this->findModel($id);
+        }
         $this->checkAccess('disability.view', $model);
 
         return $this->render('view', [
@@ -160,6 +179,31 @@ class DisabilityController extends BaseController
         }
 
         return $this->redirect(['index']);
+    }
+
+    public function actionRestore(int $id): Response
+    {
+        $this->checkAccess('disability.viewDeleted');
+        $this->checkAccess('disability.restore');
+        $model = $this->findDeletedModel($id);
+        $this->checkAccess('disability.viewDeleted', $model);
+        $this->checkAccess('disability.restore', $model);
+        $this->requireExpectedVersion($model, Yii::$app->request->post('verlock'));
+        if (!$model->restore()) {
+            throw new ConflictHttpException($model->getFirstError('title')
+                ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
+        }
+
+        return $this->redirect(['index', 'visibility' => 'deleted']);
+    }
+
+    private function findDeletedModel(int $id): Disability
+    {
+        $model = Disability::find()->deleted()->byId($id)->one();
+        if ($model === null) {
+            throw new NotFoundHttpException(Yii::t('app', 'The requested page does not exist.'));
+        }
+        return $model;
     }
 
     /**
