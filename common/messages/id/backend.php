@@ -218,4 +218,5 @@ return [
     'Family Member' => 'Anggota Keluarga',
     'Resident Disability' => 'Disabilitas Penduduk',
     'Marriage' => 'Perkawinan',
+    'Select ...' => 'Pilih ...',
 ];
