@@ -56,6 +56,12 @@ $config = [
                 'actions' => ['logout'],
             ],
             [
+                'controllers' => ['sign-in'],
+                'allow' => true,
+                'roles' => ['loginToBackend', 'resident.index'],
+                'actions' => ['profile', 'avatar-upload', 'avatar-delete'],
+            ],
+            [
                 'controllers' => ['site'],
                 'allow' => true,
                 'roles' => ['?', '@'],
