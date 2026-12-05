@@ -436,8 +436,8 @@ One family may have many source documents; the card number alone is not unique i
 - [x] Indonesian navigation for all 16 modules: abee7f1; owner verified five new translations, PHP lint and backend functional 21/3597.
 - [x] Shared model labels and list/create/update action titles: e597759, 3e47230, 098745a, f8700e7, 3230305. Owner verified 50 PHP lint checks and full regression (common unit 55/3824, backend functional 21/3597, frontend functional 3/21).
 - [x] Validation and notification messages, family selection, detail action and membership search label: dbbae90, 40013ad, 6e2ccf9. Owner verified four PHP lint checks and full regression (79 tests / 7442 assertions).
-- [ ] Generator action labels and translation regression coverage: 36e51e9, ab442ef, bbc878d. Implemented; owner-side PHP lint, targeted generator and translation tests, and full regression pending. No CRUD regeneration.
-- [ ] Close Batch 1 after verification. Literal common/backend message coverage does not prove complete dynamic-message, framework, JavaScript or browser rendering coverage. Manual browser review remains distinct.
+- [x] Generator action labels and translation regression coverage: 36e51e9, ab442ef, bbc878d. Owner verified six PHP lint checks, DemographicTranslationTest 2/1012, ConsoleGeneratorTest 1/1159, common unit 57/4900, backend functional 21/3597 and frontend functional 3/21. No CRUD regeneration.
+- [x] Batch 1 closed for the implemented translation scope: owner verified 81 tests / 8518 assertions, excluding duplicate targeted runs; repeated regression passed. Literal common/backend message coverage does not prove complete dynamic-message, framework, JavaScript or browser rendering coverage. Manual browser review remains distinct under Stage 17.8.
 
 Use Perkawinan for marriage records and Kematian for the death module, but Meninggal for resident life status. Preserve established demographic helper codes. No schema, RBAC or business workflow changes in this batch.
 
