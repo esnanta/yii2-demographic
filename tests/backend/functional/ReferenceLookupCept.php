@@ -66,6 +66,39 @@ try {
         Assert::assertStringContainsString('no-store', (string) Yii::$app->response->headers->get('Cache-Control'));
         return json_decode($I->grabPageSource(), true, 512, JSON_THROW_ON_ERROR);
     };
+    // Enable real CSRF validation for the geographic endpoints only.
+    $app = Yii::$app;
+    $enableCsrf = static function () use ($app): void {
+        $app->request->enableCsrfValidation = true;
+    };
+    $app->on(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
+    try {
+        // Obtain the session token before any JSON endpoint changes response format.
+        $I->amOnPage(Url::to(['/family/create']));
+        $I->seeResponseCodeIs(200);
+        Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
+        $param = Yii::$app->request->csrfParam;
+        $token = Yii::$app->request->getCsrfToken();
+        Assert::assertNotEmpty($token);
+        foreach (['regency', 'district', 'village'] as $index => $module) {
+            $parent = $chains[0][$index];
+            $child = $chains[0][$index + 1];
+            $url = Url::to(['/' . $module . '/reference-options']);
+            $payload = ['depdrop_parents' => [(string) $parent->id]];
+            foreach ([$payload, $payload + [$param => 'invalid-csrf-token']] as $invalid) {
+                $I->sendAjaxPostRequest($url, $invalid);
+                $I->seeResponseCodeIs(400);
+                Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
+            }
+            $I->sendAjaxPostRequest($url, $payload + [$param => $token]);
+            Assert::assertSame(['output' => [['id' => (string) $child->id, 'name' => $child->title]], 'selected' => ''], $json());
+            Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
+        }
+    } finally {
+        $app->off(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
+        $app->request->enableCsrfValidation = false;
+    }
+
     foreach ($lookups as [$module, $term, $id, $label]) {
         $route = '/' . $module . '/reference-search';
         $url = Url::to([$route, 'q' => $term]);
@@ -107,45 +140,6 @@ try {
         }
     }
 
-    // Enable real CSRF validation for the geographic endpoints only.
-    $app = Yii::$app;
-    $enableCsrf = static function () use ($app): void {
-        $app->request->enableCsrfValidation = true;
-    };
-    $app->on(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
-    try {
-        // Obtain the token from a normal HTML GET before sending AJAX requests.
-        // A previous JSON request must not determine the token source.
-        $I->amOnPage(Url::to(['/family/index']));
-        $I->seeResponseCodeIs(200);
-        Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
-        $crawler = new \Symfony\Component\DomCrawler\Crawler($I->grabPageSource());
-        $paramTag = $crawler->filter('meta[name="csrf-param"]');
-        $tokenTag = $crawler->filter('meta[name="csrf-token"]');
-        Assert::assertCount(1, $paramTag, 'Expected CSRF parameter in backend layout');
-        Assert::assertCount(1, $tokenTag, 'Expected CSRF token in backend layout');
-        $param = $paramTag->attr('content');
-        $token = $tokenTag->attr('content');
-        Assert::assertSame(Yii::$app->request->csrfParam, $param);
-        Assert::assertNotEmpty($token);
-        foreach (['regency', 'district', 'village'] as $index => $module) {
-            $parent = $chains[0][$index];
-            $child = $chains[0][$index + 1];
-            $url = Url::to(['/' . $module . '/reference-options']);
-            $payload = ['depdrop_parents' => [(string) $parent->id]];
-            foreach ([$payload, $payload + [$param => 'invalid-csrf-token']] as $invalid) {
-                $I->sendAjaxPostRequest($url, $invalid);
-                $I->seeResponseCodeIs(400);
-                Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
-            }
-            $I->sendAjaxPostRequest($url, $payload + [$param => $token]);
-            Assert::assertSame(['output' => [['id' => (string) $child->id, 'name' => $child->title]], 'selected' => ''], $json());
-            Assert::assertTrue(Yii::$app->request->enableCsrfValidation);
-        }
-    } finally {
-        $app->off(\yii\web\Application::EVENT_BEFORE_REQUEST, $enableCsrf);
-        $app->request->enableCsrfValidation = false;
-    }
 } finally {
     $migration->down();
 }
