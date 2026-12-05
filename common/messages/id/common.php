@@ -215,4 +215,5 @@ return [
     'Confirm the family head change?' => 'Konfirmasi pergantian kepala keluarga?',
     'Membership history cannot be changed through ordinary updates.' => 'Riwayat keanggotaan tidak dapat diubah melalui pembaruan biasa.',
     'Only notes may be edited. Use transfer or change head to record membership changes.' => 'Hanya catatan yang dapat diubah. Gunakan perpindahan anggota atau pergantian kepala keluarga untuk mencatat perubahan keanggotaan.',
+    'The selected reference is not active.' => 'Referensi yang dipilih tidak aktif.',
 ];

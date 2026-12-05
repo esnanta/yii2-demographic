@@ -16,7 +16,30 @@ class Village extends BaseVillage
         return ['families'];
     }
 
+    private const ACTIVE_REFERENCES = ['district_id' => District::class];
+
+    public function insert($runValidation = true, $attributes = null)
+    {
+        return \common\components\ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::insert($runValidation, $attributes));
+    }
+
+    public function update($runValidation = true, $attributeNames = null)
+    {
+        if (!\common\components\ActiveReferenceGuard::changesReferences($this, self::ACTIVE_REFERENCES, $attributeNames)) {
+            return parent::update($runValidation, $attributeNames);
+        }
+        return \common\components\ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => parent::update($runValidation, $attributeNames));
+    }
+
     public function restore(): bool
+    {
+        return \common\components\ActiveReferenceGuard::mutate($this, self::ACTIVE_REFERENCES,
+            fn () => $this->restorePersistedHierarchy());
+    }
+
+    private function restorePersistedHierarchy(): bool
     {
         if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
             return false;
