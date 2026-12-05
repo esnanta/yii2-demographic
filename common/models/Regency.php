@@ -16,6 +16,29 @@ class Regency extends BaseRegency
         return ['families', 'districts'];
     }
 
+    public function restore(): bool
+    {
+        if ($this->getIsNewRecord() || !(bool) $this->getOldAttribute('is_deleted')) {
+            return false;
+        }
+
+        $this->clearErrors();
+        // Restore the persisted hierarchy, not unsaved changes to the parent reference.
+        $record = static::find()->deleted()->byId($this->getOldPrimaryKey())->one();
+        if ($record === null) {
+            return false;
+        }
+        if (!Province::find()->byId($record->province_id)->exists()) {
+            $this->addError('province_id', \Yii::t('common', 'The parent geographic reference is not active.'));
+            return false;
+        }
+
+        if (!parent::restore()) {
+            return false;
+        }
+        return $this->refresh();
+    }
+
     public static function referenceOptions(): array
     {
         return static::find()->select(['title', 'id'])

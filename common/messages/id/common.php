@@ -182,6 +182,7 @@ return [
     'A previously deleted pair will be restored with its original notes.' => 'Pasangan yang pernah dihapus akan dipulihkan dengan catatan aslinya.',
     'The resident is not active.' => 'Penduduk tidak aktif.',
     'The disability reference is not active.' => 'Referensi disabilitas tidak aktif.',
+    'The parent geographic reference is not active.' => 'Referensi wilayah induk tidak aktif.',
     'The existing disability record has been restored. Its original notes were retained.' => 'Data disabilitas sebelumnya dipulihkan. Catatan lama tetap dipertahankan.',
     'Unable to restore the record. Reload and try again.' => 'Data tidak dapat dipulihkan. Muat ulang dan coba lagi.',
     'The disability record already exists. Reload and try again.' => 'Data disabilitas sudah tersedia. Muat ulang dan coba lagi.',
