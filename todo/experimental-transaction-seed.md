@@ -1,0 +1,86 @@
+# TODO — Experimental Transaction Seed
+
+Status: independent experimental seed lifecycle approved by owner, 2026-12-05. Implementation and runtime verification pending. This roadmap does not change the completed foundation scope in [population-database.md](population-database.md) or [verlock.md](verlock.md).
+
+## 0. Scope and safety
+
+- [x] Owner approved synthetic transaction data for functional testing, not representative population statistics.
+- [x] Owner approved an experimental dataset with a lifecycle independent of schema and reference data, located under project seed migrations.
+- [x] Fixed targets: 200 residents (190 WNI, 10 WNA), 60 marriage records, 20 distinct deceased residents, 20 distinct residents with disability.
+- [ ] Verify dev branch, remote HEAD, local working tree, disposable development DB and separate test DB; do not disclose credentials.
+- [ ] Review applicable AGENTS files, console configuration, existing reference migrations, model helpers, domain synchronizers and tests before implementation.
+- [ ] Preserve starter-kit, existing project schema/reference/RBAC migrations, generated models and current domain behavior. No new dependency or schema change to domain tables is planned.
+
+## 1. ES.1 — Isolated migration stream
+
+- [ ] Add a narrowly scoped Yii migration controller configuration (proposed route: project-seed-migrate) with an independent prefixed history table and path @common/migrations/project/seed/experimental.
+- [ ] Keep experimental migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
+- [ ] Prevent destructive fresh/reset actions for the experimental route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
+- [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
+- [ ] Commit this logical change after targeted verification.
+
+## 2. ES.2 — Deterministic dataset and resident migration
+
+- [ ] Design family profiles in memory before inserting residents; proposed 50 families, varied sizes, one-person and multigenerational households, male/female heads.
+- [ ] Use deterministic local random generation with a fixed seed and explicit reference date; stable identifiers per dataset/table/record, stable reference lookup ordering, no global RNG side effects or new Faker dependency.
+- [ ] Resolve required active reference rows by stable UUID or unambiguous semantic keys, not assumed numeric IDs. Validate geographic hierarchy and administrator attribution before writing.
+- [ ] Insert exactly 200 synthetic residents with unique UUIDs and synthetic identifiers compatible with current validation; exactly 190 WNI and 10 WNA. Vary ages, names, sex, education, occupation, income, religion, documents and nullable fields. Unknown income is NULL, distinct from zero income.
+- [ ] Coordinate initial and final life/marital status with subsequent legal events. Do not generate contradictory statuses or rely on arbitrary numeric enum values.
+- [ ] Use safeUp/safeDown and prefixed table names. New rows start at verlock 0 with UTC audit metadata and existing seed attribution convention. Keep migration data independent of mutable application models where practical.
+- [ ] Verify counts, validation, reference integrity, deterministic output, duplicate/collision handling and rollback ownership.
+
+## 3. ES.3 — Family and membership
+
+- [ ] Insert proposed 50 families and membership records using only the generated residents. Baseline: one membership per resident (200 rows); any additional historical memberships must be explicitly counted and tested.
+- [ ] Resolve existing geographic hierarchy (Aceh / Lhokseumawe / Muara Satu / Batuphat Barat); vary synthetic address, RT/RW and optional fields.
+- [ ] Ensure exactly one matching head membership per family and consistent family.head_id. Ensure no overlapping periods per resident and valid start/end chronology; align parent names, ages and relationship roles.
+- [ ] Decide historical membership and deceased membership policy against existing domain behavior; do not invent automatic closure on death. Avoid active heads in initial deceased sample unless a coherent succession scenario is explicitly planned.
+- [ ] Verify against family membership synchronizer and history protection tests; rollback members before families.
+
+## 4. ES.4 — Resident disability
+
+- [ ] Select exactly 20 unique seeded residents deterministically; assign one random active disability reference per resident. No new master rows or duplicate pairs.
+- [ ] Verify FK validity, unique pairs, audit/version metadata and rollback isolation.
+
+## 5. ES.5 — Marriage
+
+- [ ] Generate exactly 60 records; proposed final mix: 35 ongoing legal marriages, 10 divorced, 10 ended by spouse death (completed in ES.6), 5 proposal/engagement-only records.
+- [ ] Reconcile marriage plan with family profiles, resident ages, WNI/WNA and external-party cases; at least one registered resident per record; distinct parties and coherent names.
+- [ ] Include optional dates/places, remarriage and mixed-nationality cases without contradictory legal histories. Ensure chronological legal events and no future marriage/divorce.
+- [ ] Establish correct intermediate status before ES.6 and final status after ES.6; match ResidentStatusSynchronizer semantics, including NULL where history does not establish a status. Do not duplicate general runtime business logic.
+- [ ] Verify record counts, chronology, history and derived statuses; ensure rollback restores prior seeded resident state safely.
+
+## 6. ES.6 — Deceased
+
+- [ ] Generate exactly 20 distinct death records from seeded residents: proposed 10 married parties whose surviving spouses remain alive, 5 other elderly, 3 other adults, 2 children/adolescents.
+- [ ] Ensure birth <= death <= reference date, burial >= death when present, and legal marriage/divorce events do not follow death.
+- [ ] Reconcile final life status (180 alive, 20 deceased), surviving spouse widowhood and historical marital status with existing synchronizer semantics.
+- [ ] Preserve valid family membership state and distinguish death from soft deletion.
+- [ ] Verify final marriage distribution, death uniqueness, derived statuses and safe rollback to intermediate state.
+
+## 7. ES.7 — Ownership, rollback and regression
+
+- [ ] Apply each migration atomically; fail on unexpected identifier collisions or missing/ambiguous required reference data. Repeated up with recorded history must not duplicate rows.
+- [ ] Limit writes and rollback to experimental UUIDs. Never truncate tables, disable FK checks, delete unrelated data or rewrite applied reference migrations.
+- [ ] Design rollback preflight for edited/soft-deleted experimental rows, external dependencies and derived status/version changes; refuse unsafe rollback and report blockers. Each rollback must reverse its own changes in dependency order. Document that a multi-migration up/down is not a single atomic operation.
+- [ ] Verify clean up, repeated up, down all, reapply, deterministic business dataset, partial failure recovery and collision/dependency refusal on disposable DB; compare reference/schema and unrelated row snapshots before/after.
+- [ ] Verify audit timestamps/actors, initial verlock and any subsequent legitimate increments; do not reset versions to conceal mutations.
+- [ ] Add focused automated tests per stage using separate TEST_DB_* target and existing Codeception conventions. Run PHP lint, console bootstrap, targeted tests, affected suites and final regression; preserve explicit PHP output buffering for functional suites.
+- [ ] Verify normal setup excludes experimental data and production guard rejects unauthorized execution.
+
+## 8. ES.8 — Documentation and closeout
+
+- [ ] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in seed README and docs/console_project.md; update README only where onboarding warrants.
+- [ ] Proposed explicit commands (not implemented yet): php console/yii project-seed-migrate/up --interactive=0; php console/yii project-seed-migrate/down all --interactive=0. Confirm disposable target before rollback.
+- [ ] Review each diff, commit small verified changes in English, push only approved scope to dev without force, verify remote HEAD and provide owner synchronization and grouped verification commands.
+- [ ] Record actual results, commit hashes, deviations and owner-side verification evidence in this checklist. Do not mark implementation complete solely on static review.
+
+## Proposed file scope
+
+- Existing console controller configuration (exact path to be confirmed during ES.1).
+- common/migrations/project/seed/experimental/README.md and focused resident, family/member, resident_disability, marriage and deceased migrations (timestamps assigned at implementation).
+- Focused seed verification tests in existing test structure.
+- common/migrations/project/seed/README.md and docs/console_project.md.
+- This checklist.
+
+All implementation tasks remain pending. Family count, detailed scenario allocation, controller name and exact guard/rollback design are proposed engineering defaults; adjust within approved scope when verified domain constraints require it and record deviations. Material scope changes require owner approval.
