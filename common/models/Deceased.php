@@ -104,6 +104,13 @@ class Deceased extends BaseDeceased
             if ($before === null) {
                 return false;
             }
+            $this->clearErrors();
+            // Reject identity changes even when validation is skipped or the write is restricted.
+            if (!(is_int($this->resident_id) || is_string($this->resident_id))
+                || (string) $this->resident_id !== (string) $before['resident_id']) {
+                $this->addError('resident_id', Yii::t('common', 'The resident of a recorded death cannot be changed.'));
+                return false;
+            }
             // Compare the values that will actually be persisted by a restricted update.
             $values = array_replace($before, $this->getDirtyAttributes($attributeNames));
             if (!$this->validateMarriageChronology($values['resident_id'], $values['death_date'])) {

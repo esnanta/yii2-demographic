@@ -143,6 +143,8 @@ class DeceasedController extends BaseController
             }
         }
 
+        // Keep the original resident visible after rejecting a forged identity change.
+        $model->resident_id = $model->getOldAttribute('resident_id');
         $options = $this->referenceOptions($model);
         return $this->render('update', [
             'options' => $options,

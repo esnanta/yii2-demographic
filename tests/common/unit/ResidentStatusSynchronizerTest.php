@@ -50,8 +50,35 @@ class ResidentStatusSynchronizerTest extends Unit
             $this->assertTrue($death->restore());
             $this->assertStatus($a, MaritalStatusHelper::WIDOWED, LifeStatusHelper::ALIVE);
 
+            // An existing death cannot be reassigned, even to a resident without a death record.
+            $snapshot = static fn (): array => [
+                Deceased::find()->withDeleted()->byId($death->id)->asArray()->one(),
+                Resident::find()->andWhere(['id' => [$a->id, $b->id, $c->id]])->orderBy('id')->asArray()->all(),
+            ];
+            $before = $snapshot();
+            foreach ([$b->id, null, ['invalid']] as $residentId) {
+                foreach ([true, false] as $validate) {
+                    $death->resident_id = $residentId;
+                    $death->notes = 'Forged correction';
+                    $this->assertFalse($death->save($validate));
+                    $this->assertTrue($death->hasErrors('resident_id'));
+                    $this->assertSame($before, $snapshot());
+                    $this->assertTrue($death->refresh());
+                }
+            }
             $death->resident_id = $b->id;
-            $this->assertTrue($death->save());
+            $death->notes = 'Restricted forged correction';
+            $this->assertFalse($death->save(false, ['notes']));
+            $this->assertSame($before, $snapshot());
+            $this->assertTrue($death->refresh());
+            $death->resident_id = (string) $c->id;
+            $death->notes = 'Legitimate correction';
+            $this->assertTrue($death->save(), json_encode($death->getErrors()));
+            $this->assertSame('Legitimate correction', Deceased::findOne($death->id)->notes);
+            $this->assertSame((int) $c->id, (int) Deceased::findOne($death->id)->resident_id);
+            $this->assertTrue($death->softDelete());
+            $replacement = new Deceased(['resident_id' => $b->id, 'death_date' => '2022-01-01']);
+            $this->assertTrue($replacement->save());
             $this->assertStatus($a, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
             $this->assertStatus($c, MaritalStatusHelper::MARRIED, LifeStatusHelper::ALIVE);
             $this->assertStatus($b, null, LifeStatusHelper::DECEASED);

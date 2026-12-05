@@ -96,6 +96,7 @@ return [
     'Unable to save the death record. Reload and try again.' => 'Catatan kematian tidak dapat disimpan. Muat ulang dan coba lagi.',
     'Death date cannot be in the future.' => 'Tanggal kematian tidak boleh melebihi hari ini.',
     'Death date cannot precede birth date.' => 'Tanggal kematian tidak boleh mendahului tanggal lahir.',
+    'The resident of a recorded death cannot be changed.' => 'Penduduk pada catatan kematian yang sudah tersimpan tidak dapat diubah.',
     'Death date cannot precede a recorded marriage or divorce date.' => 'Tanggal kematian tidak boleh mendahului tanggal pernikahan atau perceraian yang tercatat.',
     'Burial date cannot precede death date.' => 'Tanggal pemakaman tidak boleh mendahului tanggal kematian.',
     'A death record already exists for this resident.' => 'Catatan kematian penduduk ini sudah tersedia.',
