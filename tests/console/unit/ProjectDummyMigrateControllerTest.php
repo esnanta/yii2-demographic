@@ -3,37 +3,37 @@
 namespace tests\console\unit;
 
 use Codeception\Test\Unit;
-use console\controllers\ProjectExperimentalMigrateController;
+use console\controllers\ProjectDummyMigrateController;
 use Symfony\Component\Process\Process;
 use yii\base\Action;
 use yii\base\Module;
 use yii\console\Exception;
 
-class ProjectExperimentalMigrateControllerTest extends Unit
+class ProjectDummyMigrateControllerTest extends Unit
 {
     public function testConfigurationIsIsolated(): void
     {
         $config = require \Yii::getAlias('@console/config/console.php');
         $map = $config['controllerMap'];
-        $experimental = $map['project-experimental-migrate'];
-        $this->assertSame(ProjectExperimentalMigrateController::class, $experimental['class']);
-        $this->assertSame('@common/migrations/project/experimental', $experimental['migrationPath']);
-        $this->assertDirectoryExists(\Yii::getAlias($experimental['migrationPath']));
-        $this->assertSame('{{%system_project_experimental_migration}}', $experimental['migrationTable']);
+        $dummy = $map['project-dummy-migrate'];
+        $this->assertSame(ProjectDummyMigrateController::class, $dummy['class']);
+        $this->assertSame('@common/migrations/project/dummy', $dummy['migrationPath']);
+        $this->assertDirectoryExists(\Yii::getAlias($dummy['migrationPath']));
+        $this->assertSame('{{%system_project_dummy_migration}}', $dummy['migrationTable']);
         $this->assertSame([
             '@common/migrations/project/db',
             '@common/migrations/project/seed',
         ], $map['project-migrate']['migrationPath']);
         foreach ($map as $id => $definition) {
-            if ($id !== 'project-experimental-migrate' && isset($definition['migrationTable'])) {
-                $this->assertNotSame($experimental['migrationTable'], $definition['migrationTable']);
+            if ($id !== 'project-dummy-migrate' && isset($definition['migrationTable'])) {
+                $this->assertNotSame($dummy['migrationTable'], $definition['migrationTable']);
             }
         }
     }
 
     public function testUnsafeActionsAndOverridesAreRejected(): void
     {
-        $controller = new ProjectExperimentalMigrateController('experimental', new Module('test'));
+        $controller = new ProjectDummyMigrateController('dummy', new Module('test'));
         foreach (['up', 'down', 'history', 'new'] as $action) {
             foreach (['migrationPath', 'migrationNamespaces', 'migrationTable', 'db'] as $option) {
                 $this->assertNotContains($option, $controller->options($action));
@@ -57,7 +57,7 @@ define('YII_ENV', 'prod');
 require 'vendor/autoload.php';
 require 'vendor/yiisoft/yii2/Yii.php';
 Yii::setAlias('@console', getcwd() . '/console');
-$controller = new console\controllers\ProjectExperimentalMigrateController('experimental', new yii\base\Module('test'));
+$controller = new console\controllers\ProjectDummyMigrateController('dummy', new yii\base\Module('test'));
 foreach (['up', 'down', 'history', 'new', 'fresh'] as $id) {
     try {
         $controller->beforeAction(new yii\base\Action($id, $controller));

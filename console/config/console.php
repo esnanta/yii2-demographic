@@ -23,10 +23,10 @@ return [
             ],
             'migrationTable' => '{{%system_project_migration}}'
         ],
-        'project-experimental-migrate' => [
-            'class' => console\controllers\ProjectExperimentalMigrateController::class,
-            'migrationPath' => '@common/migrations/project/experimental',
-            'migrationTable' => '{{%system_project_experimental_migration}}',
+        'project-dummy-migrate' => [
+            'class' => console\controllers\ProjectDummyMigrateController::class,
+            'migrationPath' => '@common/migrations/project/dummy',
+            'migrationTable' => '{{%system_project_dummy_migration}}',
         ],
         'project-rbac-migrate' => [
             'class' => console\controllers\RbacMigrateController::class,

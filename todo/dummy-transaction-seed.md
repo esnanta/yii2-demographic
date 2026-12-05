@@ -1,11 +1,11 @@
-# TODO — Experimental Transaction Seed
+# TODO — Dummy Transaction Seed
 
-Status: independent experimental seed lifecycle approved by owner, 2026-12-05. Implementation and runtime verification pending. This roadmap does not change the completed foundation scope in [population-database.md](population-database.md) or [verlock.md](verlock.md).
+Status: independent dummy seed lifecycle approved by owner, 2026-12-05. Implementation and runtime verification pending. This roadmap does not change the completed foundation scope in [population-database.md](population-database.md) or [verlock.md](verlock.md).
 
 ## 0. Scope and safety
 
 - [x] Owner approved synthetic transaction data for functional testing, not representative population statistics.
-- [x] Owner approved an experimental dataset with a lifecycle independent of schema and reference data, located in common/migrations/project/experimental as a sibling of db, seed and rbac (revised owner decision).
+- [x] Owner approved an dummy dataset with a lifecycle independent of schema and reference data, located in common/migrations/project/dummy as a sibling of db, seed and rbac (revised owner decision).
 - [x] Fixed targets: 200 residents (190 WNI, 10 WNA), 60 marriage records, 20 distinct deceased residents, 20 distinct residents with disability.
 - [ ] Verify dev branch, remote HEAD, local working tree, disposable development DB and separate test DB; do not disclose credentials.
 - [ ] Review applicable AGENTS files, console configuration, existing reference migrations, model helpers, domain synchronizers and tests before implementation.
@@ -13,9 +13,9 @@ Status: independent experimental seed lifecycle approved by owner, 2026-12-05. I
 
 ## 1. ES.1 — Isolated migration stream
 
-- [ ] Add a narrowly scoped Yii migration controller configuration (route: project-experimental-migrate) with an independent prefixed history table and path @common/migrations/project/experimental.
-- [ ] Keep experimental migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
-- [ ] Prevent destructive fresh/reset actions for the experimental route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
+- [ ] Add a narrowly scoped Yii migration controller configuration (route: project-dummy-migrate) with an independent prefixed history table and path @common/migrations/project/dummy.
+- [ ] Keep dummy migrations out of default project-migrate discovery and ordinary setup. Require explicit invocation; design a development-only guard and verify its effective environment behavior.
+- [ ] Prevent destructive fresh/reset actions for the dummy route; never use fresh on a shared schema. Document prerequisites and rollback order before any schema rollback.
 - [ ] Verify console bootstrap/help, migration discovery, independent history, table prefix handling and unchanged existing streams.
 - [ ] Commit this logical change after targeted verification.
 
@@ -65,24 +65,24 @@ Controller configuration, fixed migration path/history, dev/test environment gua
 ## 7. ES.7 — Ownership, rollback and regression
 
 - [ ] Apply each migration atomically; fail on unexpected identifier collisions or missing/ambiguous required reference data. Repeated up with recorded history must not duplicate rows.
-- [ ] Limit writes and rollback to experimental UUIDs. Never truncate tables, disable FK checks, delete unrelated data or rewrite applied reference migrations.
-- [ ] Design rollback preflight for edited/soft-deleted experimental rows, external dependencies and derived status/version changes; refuse unsafe rollback and report blockers. Each rollback must reverse its own changes in dependency order. Document that a multi-migration up/down is not a single atomic operation.
+- [ ] Limit writes and rollback to dummy UUIDs. Never truncate tables, disable FK checks, delete unrelated data or rewrite applied reference migrations.
+- [ ] Design rollback preflight for edited/soft-deleted dummy rows, external dependencies and derived status/version changes; refuse unsafe rollback and report blockers. Each rollback must reverse its own changes in dependency order. Document that a multi-migration up/down is not a single atomic operation.
 - [ ] Verify clean up, repeated up, down all, reapply, deterministic business dataset, partial failure recovery and collision/dependency refusal on disposable DB; compare reference/schema and unrelated row snapshots before/after.
 - [ ] Verify audit timestamps/actors, initial verlock and any subsequent legitimate increments; do not reset versions to conceal mutations.
 - [ ] Add focused automated tests per stage using separate TEST_DB_* target and existing Codeception conventions. Run PHP lint, console bootstrap, targeted tests, affected suites and final regression; preserve explicit PHP output buffering for functional suites.
-- [ ] Verify normal setup excludes experimental data and production guard rejects unauthorized execution.
+- [ ] Verify normal setup excludes dummy data and production guard rejects unauthorized execution.
 
 ## 8. ES.8 — Documentation and closeout
 
-- [ ] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in experimental README and docs/console_project.md; update README only where onboarding warrants.
-- [ ] Proposed explicit commands (not implemented yet): php console/yii project-experimental-migrate/up --interactive=0; php console/yii project-experimental-migrate/down all --interactive=0. Confirm disposable target before rollback.
+- [ ] Document actual commands, prerequisites, target safety, dataset counts, deterministic reference date, limitations and rollback in dummy README and docs/console_project.md; update README only where onboarding warrants.
+- [ ] Proposed explicit commands (not implemented yet): php console/yii project-dummy-migrate/up --interactive=0; php console/yii project-dummy-migrate/down all --interactive=0. Confirm disposable target before rollback.
 - [ ] Review each diff, commit small verified changes in English, push only approved scope to dev without force, verify remote HEAD and provide owner synchronization and grouped verification commands.
 - [ ] Record actual results, commit hashes, deviations and owner-side verification evidence in this checklist. Do not mark implementation complete solely on static review.
 
 ## Proposed file scope
 
 - Existing console controller configuration (exact path to be confirmed during ES.1).
-- common/migrations/project/experimental/README.md and focused resident, family/member, resident_disability, marriage and deceased migrations (timestamps assigned at implementation).
+- common/migrations/project/dummy/README.md and focused resident, family/member, resident_disability, marriage and deceased migrations (timestamps assigned at implementation).
 - Focused seed verification tests in existing test structure.
 - docs/console_project.md; reference seed README remains unchanged unless a cross-reference is necessary.
 - This checklist.
