@@ -79,7 +79,12 @@ class MarriageTest extends Unit
 
             // A deleted death is not evidence of a current recorded death.
             $this->assertTrue($death->softDelete());
-            $this->assertTrue($historical->refresh());
+            $historical = Marriage::find()
+                ->withDeleted()
+                ->byId($historical->id)
+                ->one();
+            $this->assertNotNull($historical);
+            $this->assertTrue((bool) $historical->is_deleted);
             $this->assertTrue($historical->restore(), json_encode($historical->getErrors()));
             $this->assertSame('2023-01-01', Marriage::findOne($historical->id)->marriage_date);
         } finally {
