@@ -172,3 +172,13 @@ Failure reports and screenshots are written to the output directory configured b
 - [Project console and migration workflows](../docs/console_project.md)
 - [Test agent instructions](AGENTS.md)
 - [Testing principles](../.agents/testing_principles.md)
+
+## Resident import unit verification
+
+The backend unit suite, like the common unit suite, sets Yii2 module `transaction: false` so import tests can exercise real commits and independent MySQL sessions. Codeception's `TransactionForcer` otherwise shares PDO objects for matching connection settings and starts automatic transactions. Fixture cleanup remains enabled. Tests that write data must explicitly isolate changes using rollback in `finally` or remove only their own committed synthetic fixtures; never rely on an automatic suite transaction.
+
+Run against the dedicated `TEST_DB_*` MySQL/InnoDB database, not the development or production database. A persisted active test user is required for import audit verification. Do not run concurrency tests in parallel against the same test database.
+
+```bash
+vendor/bin/codecept run -c tests/backend unit ResidentImportBatchTest
+```

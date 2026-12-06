@@ -57,6 +57,10 @@ class ResidentImportBatchTest extends Unit
         $this->assertNotFalse($firstId);
         $this->assertNotFalse($secondId);
         $this->assertNotSame((string) $firstId, (string) $secondId, 'MySQL sessions must be independent.');
+        foreach ([$this->db, $this->other] as $connection) {
+            $this->assertFalse($connection->pdo->inTransaction(), 'Automatic test transactions must be disabled.');
+            $this->assertNull($connection->getTransaction());
+        }
         foreach ([Resident::class, Religion::class] as $class) {
             $engine = $this->db->createCommand(
                 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table',
