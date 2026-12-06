@@ -25,10 +25,19 @@ Status: owner-approved functional scope, 2026-12-06. Batch 1 static preparation 
 - [x] Inspect resident schema migration `m261201_100200_create_resident_table.php`: nullable CHAR(16) identity_number; unique index `ux_resident_identity_number` covers all rows, including soft-deleted records; unique UUID and restrictive reference FKs. Physical schema and InnoDB remain unverified.
 - [x] Inspect AuditBehavior and UuidBehavior: before insert assigns UTC created_at and current actor, generates UUID; update audit is only assigned on a dirty update. BaseActiveRecord initializes verlock to zero; model defaults life_status to Alive and marital_status to null. Preserve these contracts.
 - [x] Read tests/README.md and .agents/testing_principles.md; identify ResidentIntegrityTest, ResidentMassAssignmentTest, ResidentOptimisticLockCept and existing Family/ReferenceConcurrencyTest as relevant baseline or concurrency patterns. Fixture/test source review is partial; no tests executed.
-- [ ] Resolve missing content import reference with owner (exact path in dev or approval to use a Resident-specific implementation following existing Yii upload/form conventions).
+- [x] Owner resolved missing content import reference: inspect backend/controllers/UserProfileController.php for upload conventions and use PhpSpreadsheet for XLSX.
 - [ ] Confirm local platform and installed dependencies, then resolve and verify composer.json/lock changes together if a new XLSX package is needed. Do not hand-edit the lockfile.
 
 Batch boundary: no feature code written. GitHub connection permits source inspection and remote documentation edits but does not provide the owner's local checkout, installed vendor, or MySQL test target. Local branch/working tree, physical indexes, baseline tests and platform checks remain open. Original compound checklist entries stay unchecked until all conditions are satisfied. Prefer grouped implementation batches once these blockers are resolved.
+
+### Batch 2 — upload reference and dependency preparation (2026-12-06)
+
+- [x] Owner approved `phpoffice/phpspreadsheet`; owner will execute targeted local tests, with full regression deferred to final closeout. Provide all related verification commands together in one shell block, separate from the synchronization command.
+- [x] Inspect `backend/controllers/UserProfileController.php`, `backend/views/user-profile/index.php` and `common/config/base.php`: existing avatar upload uses file-kit UploadAction/DeleteAction, CSRF enabled, verb filtering, size/type validation, user-scoped session key and server-side ownership/path checks. Default fileStorage writes to `@storage/web/source` and exposes a base URL. Reuse applicable security conventions, not the public avatar storage or image-specific action. Resident XLSX upload should use a Yii UploadedFile/form validator and private runtime batch storage, with no public download URL for uploaded data.
+- [ ] Owner resolves Composer dependency on local dev using `composer require phpoffice/phpspreadsheet`; review both composer.json and generated composer.lock, verify platform requirements, validate lock and run XLSX round-trip smoke test. Commit dependency files together after successful verification; no unrelated package upgrades.
+- [ ] Record owner-side Composer version, selected package version, dependency commit and targeted verification evidence; inspect updated dev before implementing template generator and its tests.
+
+Dependency gate: the available isolated environment has PHP CLI but no Composer executable, repository checkout/vendor or reachable Packagist DNS. A correct generated lockfile cannot be produced here. Do not manually fabricate composer.lock or commit a manifest-only dependency change. No feature source or dependency files changed in this preparation step. Local test database and working tree verification remain owner-side.
 
 ## 1. Dynamic XLSX template
 
@@ -124,6 +133,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Batch 2 preparation: owner approved PhpSpreadsheet and targeted owner-side verification; UserProfileController upload conventions inspected. Public avatar storage is unsuitable for resident PII; private Yii upload workflow retained. Composer resolution and template implementation pending dependency gate.
 
 - 2026-12-06 — Batch 1 static preparation: full content module scan, locked dependency inventory, Resident schema/audit review and initial test inventory recorded above. Existing content import not found; no runtime verification. No feature changes.
 
