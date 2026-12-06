@@ -122,12 +122,12 @@ class ResidentImportBatchTest extends Unit
             $sheet = $book->getActiveSheet();
             foreach ($rows as $index => $row) {
                 $number = $index + 2;
-                $sheet->setCellValueExplicit('B' . $number, $this->prefix . ' ' . $row[0], DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit('C' . $number, $this->prefix . ' ' . $row[0], DataType::TYPE_STRING);
                 if (isset($row[1])) {
-                    $sheet->setCellValueExplicit('A' . $number, $row[1], DataType::TYPE_STRING);
+                    $sheet->setCellValueExplicit('B' . $number, $row[1], DataType::TYPE_STRING);
                 }
                 if (isset($row[2])) {
-                    $sheet->setCellValue('G' . $number, (string) $row[2]);
+                    $sheet->setCellValue('H' . $number, (string) $row[2]);
                 }
             }
             (new Xlsx($book))->save($file);

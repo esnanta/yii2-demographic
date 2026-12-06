@@ -58,7 +58,7 @@ final class ResidentImportReader
             }
             foreach ($reader->listWorksheetInfo($path) as $info) {
                 if ($info['worksheetName'] === ResidentImportTemplate::DATA_SHEET
-                    && ($info['totalRows'] > self::MAX_WORKSHEET_ROW || $info['totalColumns'] > count(ResidentImportTemplate::columns()))) {
+                    && ($info['totalRows'] > self::MAX_WORKSHEET_ROW || $info['totalColumns'] > count(ResidentImportTemplate::headers()))) {
                     return $this->fileError('The Residents sheet exceeds the allowed worksheet dimensions.');
                 }
             }
@@ -71,10 +71,10 @@ final class ResidentImportReader
             $sheet = $workbook->getSheetByName(ResidentImportTemplate::DATA_SHEET);
             $columns = ResidentImportTemplate::columns();
             if ($sheet === null || $sheet->getHighestDataRow() > self::MAX_WORKSHEET_ROW
-                || Coordinate::columnIndexFromString($sheet->getHighestDataColumn()) > count($columns)) {
+                || Coordinate::columnIndexFromString($sheet->getHighestDataColumn()) > count(ResidentImportTemplate::headers())) {
                 return $this->fileError('Invalid Residents sheet dimensions.');
             }
-            foreach ($columns as $index => $field) {
+            foreach (ResidentImportTemplate::headers() as $index => $field) {
                 $cell = $sheet->getCell(Coordinate::stringFromColumnIndex($index + 1) . '1');
                 if ($cell->getDataType() === DataType::TYPE_FORMULA || $cell->getValue() !== $field) {
                     return $this->fileError('The template column headers have changed.');
@@ -88,7 +88,7 @@ final class ResidentImportReader
                 $rowErrors = [];
                 $nonblank = false;
                 foreach ($columns as $index => $field) {
-                    $cell = $sheet->getCell(Coordinate::stringFromColumnIndex($index + 1) . $excelRow);
+                    $cell = $sheet->getCell(Coordinate::stringFromColumnIndex($index + 2) . $excelRow);
                     $value = $cell->getValue();
                     if ($value instanceof RichText) {
                         $value = $value->getPlainText();

@@ -22,6 +22,7 @@ class ResidentImportTemplateTest extends Unit
             'mother_name', 'notes',
         ];
         $this->assertSame($expected, ResidentImportTemplate::columns());
+        $this->assertSame(['No', ...$expected], ResidentImportTemplate::headers());
         $this->assertSame([], array_values(array_diff($expected, (new Resident())->safeAttributes())));
         $workbook = (new ResidentImportTemplate())->build([
             'religion_id' => [42 => 'Synthetic religion'],
@@ -32,28 +33,30 @@ class ResidentImportTemplateTest extends Unit
         try {
             $this->assertSame(['Residents', 'Instructions', 'References'], $workbook->getSheetNames());
             $data = $workbook->getActiveSheet();
-            $this->assertSame([$expected], $data->rangeToArray('A1:P1'));
-            $this->assertNull($data->getCell('A2')->getValue());
-            $this->assertNull($data->getCell('P501')->getValue());
-            $data->setCellValueExplicit('A2', '0123456789012345', DataType::TYPE_STRING);
+            $this->assertSame([['No', ...$expected]], $data->rangeToArray('A1:Q1'));
+            $this->assertSame(1, $data->getCell('A2')->getValue());
+            $this->assertSame(500, $data->getCell('A501')->getValue());
+            $this->assertNull($data->getCell('B2')->getValue());
+            $this->assertNull($data->getCell('Q501')->getValue());
+            $data->setCellValueExplicit('B2', '0123456789012345', DataType::TYPE_STRING);
             (new Writer($workbook))->save($file);
             $loaded = (new Reader())->load($file);
             try {
                 $data = $loaded->getSheetByName('Residents');
-                $this->assertSame([$expected], $data->rangeToArray('A1:P1'));
-                $this->assertSame('0123456789012345', $data->getCell('A2')->getValue());
-                foreach (['A2', 'A501', 'E2', 'L2', 'M501'] as $cell) {
+                $this->assertSame([['No', ...$expected]], $data->rangeToArray('A1:Q1'));
+                $this->assertSame('0123456789012345', $data->getCell('B2')->getValue());
+                foreach (['B2', 'B501', 'F2', 'M2', 'N501'] as $cell) {
                     $this->assertSame(NumberFormat::FORMAT_TEXT, $data->getStyle($cell)->getNumberFormat()->getFormatCode());
                 }
-                foreach (['C2', 'C501', 'F2', 'G2', 'H501'] as $cell) {
+                foreach (['D2', 'D501', 'G2', 'H2', 'I501'] as $cell) {
                     $this->assertSame(DataValidation::TYPE_LIST, $data->getDataValidation($cell)->getType());
                 }
-                $this->assertSame('resident_religion_id', $data->getDataValidation('G2')->getFormula1());
+                $this->assertSame('resident_religion_id', $data->getDataValidation('H2')->getFormula1());
                 $refs = $loaded->getSheetByName('References');
                 $this->assertSame('42 - Synthetic religion', $refs->getCell('C2')->getValue());
                 $this->assertSame('7 - =literal label', $refs->getCell('D2')->getValue());
                 $this->assertSame(DataType::TYPE_STRING, $refs->getCell('D2')->getDataType());
-                $this->assertSame('Yes', $loaded->getSheetByName('Instructions')->getCell('B11')->getValue());
+                $this->assertSame('Yes', $loaded->getSheetByName('Instructions')->getCell('B12')->getValue());
             } finally {
                 $loaded->disconnectWorksheets();
             }

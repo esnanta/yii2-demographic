@@ -42,6 +42,12 @@ final class ResidentImportTemplate
         return array_keys(self::FORMATS);
     }
 
+    /** Workbook headers include a display-only sequence column, not a Resident attribute. */
+    public static function headers(): array
+    {
+        return ['No', ...self::columns()];
+    }
+
     /** @param array<string, array<int, string>> $referenceOptions Current active options. */
     public function build(array $referenceOptions): Spreadsheet
     {
@@ -59,8 +65,8 @@ final class ResidentImportTemplate
         $references = $workbook->createSheet()->setTitle('References');
         $lastRow = self::MAX_ROWS + 1;
         $data->freezePane('A2');
-        $data->getStyle("A2:P{$lastRow}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
-        $data->getStyle('A1:P1')->getFont()->setBold(true);
+        $data->getStyle("B2:Q{$lastRow}")->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $data->getStyle('A1:Q1')->getFont()->setBold(true);
         $instructions->fromArray([
             ['Resident import template'],
             ['Enter 1–500 residents; leave optional values blank. Do not change sheet names or headers.'],
@@ -78,12 +84,19 @@ final class ResidentImportTemplate
         $instructions->getColumnDimension('C')->setWidth(75);
         $instructions->freezePane('A10');
 
+        $data->setCellValueExplicit('A1', 'No', DataType::TYPE_STRING);
+        $data->getColumnDimension('A')->setWidth(8);
+        for ($row = 2; $row <= $lastRow; $row++) {
+            $data->setCellValue('A' . $row, $row - 1);
+        }
+        $instructions->fromArray(['No', 'No', 'Display only; ignored during import. Rows with only a number are blank.'], null, 'A10', true);
+
         $referenceColumn = 1;
         foreach (self::FORMATS as $field => $format) {
-            $column = Coordinate::stringFromColumnIndex(array_search($field, self::columns(), true) + 1);
+            $column = Coordinate::stringFromColumnIndex(array_search($field, self::columns(), true) + 2);
             $data->setCellValueExplicit($column . '1', $field, DataType::TYPE_STRING);
             $data->getColumnDimension($column)->setWidth(max(18, strlen($field) + 4));
-            $instructionRow = array_search($field, self::columns(), true) + 10;
+            $instructionRow = array_search($field, self::columns(), true) + 11;
             $instructions->fromArray([$field, $field === 'resident_name' ? 'Yes' : 'No', $format], null, 'A' . $instructionRow, true);
 
             if (!array_key_exists($field, $options)) {

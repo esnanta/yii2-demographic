@@ -22,16 +22,20 @@ class ResidentImportPreviewTest extends Unit
             ]];
         }
         $previous = Yii::$app->controller;
+        $request = Yii::$app->request;
+        $previousKey = $request->cookieValidationKey;
+        $request->cookieValidationKey = bin2hex(random_bytes(32));
         Yii::$app->controller = new \backend\controllers\ResidentController('resident', Yii::$app);
         try {
             $html = Yii::$app->view->renderFile(Yii::getAlias('@backend/views/resident/import.php'), [
-            'model' => new ResidentImportForm(),
-            'report' => ['rows' => $rows, 'total' => 30, 'valid' => 30, 'invalid' => 0, 'errors' => []],
-            'token' => str_repeat('a', 64),
-            'result' => null,
-        ]);
+                'model' => new ResidentImportForm(),
+                'report' => ['rows' => $rows, 'total' => 30, 'valid' => 30, 'invalid' => 0, 'errors' => []],
+                'token' => str_repeat('a', 64),
+                'result' => null,
+            ]);
         } finally {
             Yii::$app->controller = $previous;
+            $request->cookieValidationKey = $previousKey;
         }
         $page = new Crawler($html);
         $table = $page->filter('.resident-import-preview');

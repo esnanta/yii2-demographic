@@ -31,29 +31,34 @@ class ResidentImportReaderTest extends Unit
     {
         $before = Resident::find()->withDeleted()->count();
         $result = $this->read(static function ($sheet): void {
-            $sheet->setCellValue('B2', 'Synthetic resident one');
-            $sheet->setCellValue('C2', '1 - Male');
-            $sheet->setCellValueExplicit('E2', '2000-01-01', DataType::TYPE_STRING);
-            $sheet->setCellValue('B4', 'Synthetic resident two');
+            $sheet->setCellValue('C2', 'Synthetic resident one');
+            $sheet->setCellValue('D2', '1 - Male');
+            $sheet->setCellValueExplicit('F2', '2000-01-01', DataType::TYPE_STRING);
+            $sheet->setCellValue('C4', 'Synthetic resident two');
+            $sheet->setCellValue('A2', 900);
+            $sheet->setCellValue('A4', 900);
+            $sheet->setCellValue('A5', 901);
         });
         $this->assertSame([], $result['errors']);
         $this->assertSame(2, $result['valid']);
         $this->assertSame([2, 4], array_column($result['rows'], 'excelRow'));
         $this->assertSame([1, 2], array_column($result['rows'], 'number'));
         $this->assertSame(1, $result['rows'][0]['attributes']['sex_code']);
+        $this->assertArrayNotHasKey('No', $result['rows'][0]['attributes']);
+        $this->assertSame(ResidentImportTemplate::columns(), array_keys($result['rows'][0]['attributes']));
         $this->assertSame($before, Resident::find()->withDeleted()->count());
     }
 
     public function testCollectsErrorsAndMarksBothDuplicateRows(): void
     {
         $result = $this->read(static function ($sheet): void {
-            $sheet->setCellValueExplicit('A2', '0123456789012345', DataType::TYPE_STRING);
-            $sheet->setCellValue('C2', '999');
-            $sheet->setCellValue('E2', '2020-02-30');
-            $sheet->setCellValueExplicit('A4', '0123456789012345', DataType::TYPE_STRING);
-            $sheet->setCellValue('B4', '=1+1');
-            $sheet->setCellValueExplicit('A5', 1234567890123456, DataType::TYPE_NUMERIC);
-            $sheet->setCellValue('B5', 'Synthetic numeric NIK');
+            $sheet->setCellValueExplicit('B2', '0123456789012345', DataType::TYPE_STRING);
+            $sheet->setCellValue('D2', '999');
+            $sheet->setCellValue('F2', '2020-02-30');
+            $sheet->setCellValueExplicit('B4', '0123456789012345', DataType::TYPE_STRING);
+            $sheet->setCellValue('C4', '=1+1');
+            $sheet->setCellValueExplicit('B5', 1234567890123456, DataType::TYPE_NUMERIC);
+            $sheet->setCellValue('C5', 'Synthetic numeric NIK');
         });
         $this->assertSame(3, $result['total']);
         $this->assertSame(3, $result['invalid']);
@@ -79,9 +84,9 @@ class ResidentImportReaderTest extends Unit
             $this->assertTrue($religion->softDelete());
             $before = Resident::find()->withDeleted()->count();
             $result = $this->read(static function ($sheet) use ($nik, $religion): void {
-                $sheet->setCellValueExplicit('A2', $nik, DataType::TYPE_STRING);
-                $sheet->setCellValue('B2', 'Synthetic duplicate');
-                $sheet->setCellValue('G2', (string) $religion->id);
+                $sheet->setCellValueExplicit('B2', $nik, DataType::TYPE_STRING);
+                $sheet->setCellValue('C2', 'Synthetic duplicate');
+                $sheet->setCellValue('H2', (string) $religion->id);
             });
             $this->assertSame(1, $result['invalid']);
             $this->assertSame(0, $result['valid']);
@@ -98,19 +103,19 @@ class ResidentImportReaderTest extends Unit
         $empty = $this->read(static function ($sheet): void {});
         $this->assertNotEmpty($empty['errors']);
         $bad = $this->read(static function ($sheet): void {
-            $sheet->setCellValue('A1', 'created_at');
+            $sheet->setCellValue('B1', 'created_at');
         });
         $this->assertNotEmpty($bad['errors']);
         $maximum = $this->read(static function ($sheet): void {
             for ($row = 2; $row <= 501; $row++) {
-                $sheet->setCellValue('B' . $row, 'Synthetic resident ' . $row);
+                $sheet->setCellValue('C' . $row, 'Synthetic resident ' . $row);
             }
         });
         $this->assertSame(500, $maximum['valid']);
         $this->assertSame([], $maximum['errors']);
         $over = $this->read(static function ($sheet): void {
             for ($row = 2; $row <= 502; $row++) {
-                $sheet->setCellValue('B' . $row, 'Synthetic resident ' . $row);
+                $sheet->setCellValue('C' . $row, 'Synthetic resident ' . $row);
             }
         });
         $this->assertNotEmpty($over['errors']);
@@ -120,10 +125,10 @@ class ResidentImportReaderTest extends Unit
     public function testRejectsOversizedDimensionsAndUnsafeArchiveParts(): void
     {
         $this->assertNotEmpty($this->read(static function ($sheet): void {
-            $sheet->setCellValue('Q2', 'Unexpected column');
+            $sheet->setCellValue('R2', 'Unexpected column');
         })['errors']);
         $this->assertNotEmpty($this->read(static function ($sheet): void {
-            $sheet->setCellValue('B2001', 'Sparse row');
+            $sheet->setCellValue('C2001', 'Sparse row');
         })['errors']);
 
         foreach (['xl/externalLinks/externalLink1.xml', 'xl/vbaProject.bin', '../escape.xml', 'xl/oversized.xml'] as $part) {
@@ -131,7 +136,7 @@ class ResidentImportReaderTest extends Unit
             $file = tempnam(sys_get_temp_dir(), 'resident-archive-');
             $this->assertNotFalse($file);
             try {
-                $book->getActiveSheet()->setCellValue('B2', 'Synthetic archive test');
+                $book->getActiveSheet()->setCellValue('C2', 'Synthetic archive test');
                 (new Xlsx($book))->save($file);
                 $zip = new \ZipArchive();
                 $this->assertTrue($zip->open($file));
