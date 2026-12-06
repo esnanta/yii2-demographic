@@ -37,7 +37,7 @@ class ProjectDummyMigrateController extends MigrateController
                 $this->stdout($db->schema->getRawTableName($table) . ": {$count}\n");
             }
             $this->stdout("Stop application writes and back up the disposable database before continuing.\n");
-            if ($this->prompt('Type RESET ' . $database . ' to confirm') !== 'RESET ' . $database) {
+            if ($this->prompt('Type RESET to confirm') !== 'RESET') {
                 $this->stdout("Reset cancelled.\n");
                 return ExitCode::OK;
             }
