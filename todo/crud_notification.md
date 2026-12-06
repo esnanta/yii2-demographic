@@ -35,7 +35,8 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 ## Batch 4 — Console CRUD template
 
 - [x] Emit success notifications only on confirmed Create, Update and Delete paths. Keep optimistic-lock/RBAC/CSRF semantics.
-- [ ] Verify generated code, translations and compatible custom base controller requirement. Preserve independent backend starter-kit template.
+- [x] Verify generated code and translations with current BaseController; preserve independent backend starter-kit template.
+- [ ] Verify custom base controller compatibility on a clean target.
 
 ## Batch 5 — Existing demographic controllers
 
@@ -51,10 +52,12 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 
 ## Batch 7 — Documentation and closeout
 
-- [ ] Update README.md, console/components/generator/README.md, docs/console_project.md and AGENTS.md with verified usage/conventions.
+- [x] Update README.md, console/components/generator/README.md, docs/console_project.md and AGENTS.md with verified usage/conventions.
 - [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
 
 ## Progress log
+
+- 2026-12-06 — Owner-local Batch 4–5 verification passed: 19 PHP lint checks, master and transaction dry runs preserved 80 and 48 files respectively; FoundationGeneratorTest 3/42, ConsoleGeneratorTest 2/1679, DemographicTranslationTest 3/1125, backend functional 25/3756 (33 tests, 6602 assertions total). Added explicit CRUD notification lifecycle and divorce notification assertions for final verification; these new tests are not yet run. Updated usage and agent documentation. Clean-target generation, owner manual verification and full regression remain pending.
 
 - 2026-12-06 — Batch 3 owner-local lint passed (5 files); foundation and all 16 model previews unchanged, custom extended/query/search files preserved; FoundationGeneratorTest 3/42 and ConsoleGeneratorTest 2/1487 passed. Clean compatible target end-to-end generation remains pending. Batches 4–5 source delivered: console CRUD template emits standard success flashes, full CRUD preview requires compatible BaseController inheritance, all 16 controllers use shared helper for standard and special successes, and import warnings remain unchanged. Added generator/source assertions; owner-local runtime verification and functional coverage remain pending.
 
