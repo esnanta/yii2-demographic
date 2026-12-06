@@ -48,6 +48,9 @@ class DemographicTranslationTest extends Unit
         $this->assertSame('Perkawinan', Yii::t('backend', 'Marriage', [], 'id'));
         $this->assertSame('Status Perkawinan', Yii::t('common', 'Marital Status', [], 'id'));
         $this->assertSame('NIK', Yii::t('common', 'Identity Number', [], 'id'));
+        $this->assertSame('Ubah', Yii::t('backend', 'Update', [], 'id'));
+        $this->assertSame('Ubah', Yii::t('frontend', 'Update', [], 'id'));
+        $this->assertSame('Ubah Penduduk:', Yii::t('backend', 'Update {modelClass}: ', ['modelClass' => 'Penduduk'], 'id'));
         $this->assertSame('Nomor Kartu Keluarga', Yii::t('common', 'Family Register Number', [], 'id'));
         foreach (['id' => 'Tambah Penduduk', 'en-US' => 'Create Resident'] as $language => $expected) {
             $this->assertSame($expected, Yii::t('backend', 'Create {modelClass}', [

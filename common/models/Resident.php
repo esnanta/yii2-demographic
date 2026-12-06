@@ -110,7 +110,8 @@ class Resident extends BaseResident
     public function rules(): array
     {
         return array_merge(parent::rules(), [
-            ['identity_number', 'match', 'pattern' => '/\A[0-9]{16}\z/'],
+            // Use anchors compatible with both PCRE and JavaScript ActiveForm validation.
+            ['identity_number', 'match', 'pattern' => '/^[0-9]{16}(?![\s\S])/'],
             ['birth_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
             ['birth_date', 'validateBirthDate'],
             [['religion_id', 'education_id', 'occupation_id', 'income_id', 'nationality_id'], 'integer', 'min' => 1],

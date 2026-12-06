@@ -59,7 +59,7 @@ return [
     'This email address has already been taken.' => 'Alamat Surel ini sudah pernah digunakan.',
     'This email has already been taken.' => 'Surel ini sudah pernah digunakan.',
     'This username has already been taken.' => 'Username sudah pernah digunakan.',
-    'Update' => 'Perbaharui',
+    'Update' => 'Ubah',
     'User Settings' => 'Pengaturan pengguna',
     'Username' => 'Username',
     'Username or email' => 'Username atau surel',
