@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; Batch 6 release hardening and cleanup source delivered; final runtime/manual verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; Batch 6 release hardening and cleanup source delivered; Resident Import targeted tests and owner-reported manual import/reset/feedback verification passed; full regression has two outstanding frontend acceptance failures outside the import flow. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -180,13 +180,16 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 - [x] Owner verified numbered workbook template, reader and atomic batch tests; manual import succeeded.
 - [x] Owner verified consolidated dummy reset controller: both PHP lint checks, both console help commands, console unit 3 tests/14 assertions (0.097s, 18 MB).
-- [ ] Rerun ResidentImportPreviewTest after isolated asset manager correction (05c6ec3e); last reported run failed before assertions.
-- [ ] Start acceptance test HTTP server and rerun full Codeception regression against dedicated TEST_DB_*; prior full run had four connection errors and one translation failure, translation subsequently passed.
-- [ ] On a confirmed disposable development database, verify interactive reset removes imported and soft-deleted records, preserves references/users/RBAC and allows dummy reseed. Bootstrap and guard tests do not prove destructive execution. Discard old import previews and stop application writes before reset.
-- [ ] Verify browser progress overlay during validation/confirmation, actual imported-count alert after commit, cancellation and error handling; confirm remaining manual template/reference/CSRF checks.
+- [x] Owner reran ResidentImportPreviewTest after isolated asset manager correction (05c6ec3e): PASS 1 test, 15 assertions, 0.060s, 16 MB.
+- [x] Owner ran full Codeception regression with acceptance server available: 123 tests, 20,071 assertions, 121 passed, two frontend acceptance failures, 68.174s, 160.65 MB. All import, backend, common, console, frontend functional and API functional tests passed.
+- [x] Owner confirmed actual dummy reset and reseed succeeded. Exact before/after snapshots of imported/soft-deleted rows and preserved reference/user/RBAC tables were not supplied.
+- [x] Owner confirmed progress bar and success notification appear, Confirm Import succeeds, and preview contains ten rows.
+- [ ] Separate manual cancellation, real CSRF rejection, live reference freshness and exact success-count assertions were not explicitly reported.
 - [ ] Record final owner results and accept or resolve remaining concurrency/fault-injection limitations before closeout. No additional feature expansion planned.
 
 ## Progress log
+
+- 2026-12-06 — Owner confirmed actual reset/reseed, progress bar and success notification, successful confirmation and ten-row preview. PreviewTest PASS 1/15. Full regression 123 tests, 20,071 assertions, two failures, no errors; all import-related suites pass. Outstanding frontend acceptance HomeCept expects removed About navigation; SignupCest expects tester username link after registration, while corresponding functional signup verifies persisted user successfully. Exact cause of missing signup link requires inspection of failure HTML and current frontend authentication/navigation contract. No frontend source or test changes made. Import feature verification is substantially complete; global regression remains open, and previously documented fault-injection/manual coverage limitations remain.
 
 - 2026-12-06 — Owner reported consolidated ProjectDummyMigrateController lint PASS (2 files), help resolves in development and test console, 3 tests/14 assertions PASS (0.097s, 18 MB), including noninteractive rejection. Recorded final verification gate and reconciled checklist against earlier reported evidence. Actual reset/reseed, latest preview test, browser feedback and full regression still pending. No source changes or database writes in this update.
 
