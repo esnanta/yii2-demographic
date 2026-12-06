@@ -54,6 +54,20 @@ class DemographicTranslationTest extends Unit
         }
     }
 
+    public function testBackendNavigationLabels(): void
+    {
+        foreach ([
+            'Family Group' => 'Famili',
+            'Family Heads' => 'Kepala Keluarga',
+            'Family Members' => 'Anggota Keluarga',
+            'Back to Frontend' => 'Kembali ke Frontend',
+            'Families' => 'Keluarga',
+        ] as $message => $expected) {
+            $this->assertSame($expected, Yii::t('backend', $message, [], 'id'));
+            $this->assertSame($message, Yii::t('backend', $message, [], 'en-US'));
+        }
+    }
+
     public function testBusinessTerminologyAndActionFormatting(): void
     {
         $this->assertSame('Kematian', Yii::t('backend', 'Deceased', [], 'id'));
