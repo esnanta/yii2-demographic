@@ -108,6 +108,7 @@ class MarriageController extends BaseController
             $model->loadSafely(Yii::$app->request->post()) &&
             $this->saveMarriage($model)
         ) {
+            $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -141,6 +142,7 @@ class MarriageController extends BaseController
                         && (string) Marriage::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
                 // Marriage also reports stale locked sources through its existing boolean contract.
@@ -195,7 +197,7 @@ class MarriageController extends BaseController
             if ($form->validate()) {
                 try {
                     if ($model->divorce($form->divorce_date)) {
-                        Yii::$app->session->setFlash('success', Yii::t('common', 'Divorce successfully recorded.'));
+                        $this->flashSuccess(Yii::t('common', 'Divorce successfully recorded.'));
                         return $this->redirect(['view', 'id' => $model->id]);
                     }
                     if ((string) Marriage::find()->byId($id)->select('verlock')->scalar() !== (string) $model->verlock) {
@@ -248,6 +250,7 @@ class MarriageController extends BaseController
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -296,6 +299,7 @@ class MarriageController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 
