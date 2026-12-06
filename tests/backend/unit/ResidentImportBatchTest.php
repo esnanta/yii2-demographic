@@ -21,6 +21,7 @@ class ResidentImportBatchTest extends Unit
     private Connection $db;
     private Connection $other;
     private ?User $previousIdentity = null;
+    private bool $setupVerified = false;
 
     protected function _before(): void
     {
@@ -33,10 +34,14 @@ class ResidentImportBatchTest extends Unit
         $this->assertNotSame(strtolower($testMatch[1]), strtolower($devMatch[1]));
         $this->prefix = 'Import test ' . bin2hex(random_bytes(8));
         $this->root = sys_get_temp_dir() . '/resident-batch-test-' . bin2hex(random_bytes(16));
+        $attributes = $this->original->attributes;
+        // Persistent PDO connections can reuse the same server session in one process.
+        $attributes[\PDO::ATTR_PERSISTENT] = false;
         $config = [
             'dsn' => $test, 'username' => $this->original->username,
             'password' => $this->original->password, 'charset' => $this->original->charset,
-            'tablePrefix' => $this->original->tablePrefix, 'attributes' => $this->original->attributes,
+            'tablePrefix' => $this->original->tablePrefix, 'attributes' => $attributes,
+            'enableQueryCache' => false,
         ];
         $this->db = new Connection($config);
         $this->other = new Connection($config);
@@ -45,8 +50,13 @@ class ResidentImportBatchTest extends Unit
             $this->assertSame($testMatch[1], $connection->createCommand('SELECT DATABASE()')->queryScalar());
             $connection->createCommand('SET SESSION innodb_lock_wait_timeout = 1')->execute();
         }
-        $this->assertNotSame((string) $this->db->createCommand('SELECT CONNECTION_ID()')->queryScalar(),
-            (string) $this->other->createCommand('SELECT CONNECTION_ID()')->queryScalar());
+        // Read session identity directly from PDO, bypassing command/query caching.
+        $this->assertNotSame($this->db->pdo, $this->other->pdo, 'PDO objects must be independent.');
+        $firstId = $this->db->pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
+        $secondId = $this->other->pdo->query('SELECT CONNECTION_ID()')->fetchColumn();
+        $this->assertNotFalse($firstId);
+        $this->assertNotFalse($secondId);
+        $this->assertNotSame((string) $firstId, (string) $secondId, 'MySQL sessions must be independent.');
         foreach ([Resident::class, Religion::class] as $class) {
             $engine = $this->db->createCommand(
                 'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table',
@@ -57,6 +67,7 @@ class ResidentImportBatchTest extends Unit
         $this->previousIdentity = Yii::$app->user->getIdentity();
         Yii::$app->set('db', $this->db);
         Yii::$app->user->setIdentity(null);
+        $this->setupVerified = true;
     }
 
     protected function _after(): void
@@ -69,7 +80,7 @@ class ResidentImportBatchTest extends Unit
             if (isset($this->db)) {
                 $this->db->getTransaction()?->rollBack();
                 Yii::$app->set('db', $this->db);
-                if (isset($this->prefix)) {
+                if ($this->setupVerified) {
                     Resident::deleteAll(['like', 'resident_name', $this->prefix . ' %', false]);
                     Religion::deleteAll(['title' => $this->prefix . ' religion']);
                 }
@@ -78,7 +89,9 @@ class ResidentImportBatchTest extends Unit
         } finally {
             if (isset($this->original)) {
                 Yii::$app->set('db', $this->original);
-                Yii::$app->user->setIdentity($this->previousIdentity);
+                if ($this->setupVerified) {
+                    Yii::$app->user->setIdentity($this->previousIdentity);
+                }
             }
             if (isset($this->root) && is_dir($this->root)) {
                 foreach (new \FilesystemIterator($this->root) as $dir) {
