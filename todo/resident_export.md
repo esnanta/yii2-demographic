@@ -1,0 +1,163 @@
+# TODO — Resident XLSX Export
+
+Status: owner-approved functional scope, 2026-12-06. Planning only; no export implementation or runtime verification yet. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
+
+## 0. Scope and preparation
+
+- [x] Owner approved dedicated Resident export page, mandatory primary filter dropdown and value, optional additional filters, selectable columns, preview count, dynamic cell budget and server-side enforcement.
+- [x] Remote dev branch exists; initial inspection of root AGENTS.md, README.md, .agents/se_principle.md, tests/AGENTS.md, Resident controller, search model, base model and index conventions completed.
+- [x] composer.json on dev declares phpoffice/phpspreadsheet ^5.12; reuse the existing XLSX dependency and import-template response conventions.
+- [ ] Verify local dev checkout, working tree, remote HEAD, installed dependencies and separate TEST_DB_* target. Review applicable nested AGENTS.md, relevant domain docs, tests/README.md, .agents/testing_principles.md, existing tests, RBAC migrations, query scopes, indexes and reference helpers before implementation.
+- [ ] Establish relevant baseline tests; obtain owner approval if findings materially change scope.
+
+## 1. Approved functional design
+
+Provide an Export Residents button on the existing Resident index, gated by export permission. Open a dedicated form page; preserve index GridView, CRUD and import behavior.
+
+### Primary filter (required)
+
+One dropdown selects exactly one attribute: resident_name (Resident Name), birth_place (Birth Place), father_name (Father Name), mother_name (Mother Name). A separate required text input specifies a literal prefix (starts with). Reject missing, whitespace-only, malformed or unsupported fields/values. Trim and enforce schema-aligned lengths; escape LIKE metacharacters and use Yii parameter binding. No unrestricted export. Existing search semantics must remain unchanged outside export.
+
+### Additional filters (optional)
+
+Reuse existing ResidentSearch rules, helpers, reference options and query behavior where compatible: identity_number, sex_code, birth_date, blood_type, religion_id, education_id, occupation_id, income_id, marital_status (including unknown), life_status and nationality_id. Combine with the primary filter using AND. Use existing dropdowns/reference IDs, not new income categories. Validate all submitted filters server-side.
+
+### Export columns
+
+Use an explicit allowlist, checkboxes, Select All and at least one selected business column. Always include an automatic row number; it is not selectable. Default checked: resident_name, sex_code, birth_place, birth_date.
+
+| Attribute | Default selected |
+| --- | --- |
+| resident_name | Yes |
+| identity_number | No |
+| sex_code | Yes |
+| birth_place | Yes |
+| birth_date | Yes |
+| blood_type | No |
+| religion_id | No |
+| education_id | No |
+| occupation_id | No |
+| income_id | No |
+| marital_status | No |
+| life_status | No |
+| nationality_id | No |
+| father_name | No |
+| mother_name | No |
+| passport_number | No |
+| stay_permit_number | No |
+| notes | No |
+
+Reject unknown or malformed selections; normalize or reject duplicates consistently so they cannot bypass budgeting. Exclude id, uuid, verlock, soft-delete and audit metadata. Filters and output columns are independent.
+
+## 2. Resource budget and preview
+
+Use existing Yii configuration conventions. Initial limits are conservative proposals accepted as the initial design, not benchmarked hosting guarantees:
+
+| Parameter | Initial value |
+| --- | ---: |
+| residentExportMaxRows | 1000 |
+| residentExportMaxCells | 10000 |
+| residentExportBatchSize | 100 |
+
+For N matching residents and K selected business columns:
+
+- totalRows = N + 1 (header)
+- totalColumns = K + 1 (row number)
+- totalCells = totalRows * totalColumns
+- maxResidents = min(maxRows, intdiv(maxCells, totalColumns) - 1)
+- cellQuotaPercent = 100 * totalCells / maxCells
+
+Reject invalid configuration, zero selected columns, zero matching residents and either exceeded limit. Never silently truncate a download. Enforce actual row/cell limits during final generation even if concurrent database changes occur after preview. Validate before expensive workbook creation. Prefer bounded limit-plus-one probing for rejection; if preview counting is bounded, label the result as a lower bound rather than an exact count. Inspect actual query cost and indexes; prefix matching is not a guarantee of index use.
+
+| Residents | Selected columns | Total cells | Result |
+| ---: | ---: | ---: | --- |
+| 742 | 4 | 3715 | Allowed |
+| 742 | 18 | 14117 | Rejected; max 525 residents |
+| 500 | 18 | 9519 | Allowed |
+| 1000 | 8 | 9009 | Allowed |
+| 1000 | 18 | 19019 | Rejected |
+| 1200 | 4 | 6005 | Rejected by row limit |
+
+### UI and request flow
+
+- [ ] Show primary dropdown, prefix input, additional filters, column checklist and Select All.
+- [ ] Provide Check Record Count, Reset and Download Excel controls.
+- [ ] Display matching count (or explicitly bounded lower bound), selected column count, total Excel columns, total cells, configured limits, dynamic resident limit, cell quota percentage and progress bar.
+- [ ] Example: 742 residents, 4 selected columns, 5 total columns, 3715 cells, 37.15% quota, max 1000 residents.
+- [ ] With all 18 columns, show 14117 cells, 141.17% quota, max 525 residents; explain that users must narrow filters or deselect columns. Cap visual bar width at 100%, retain actual percentage.
+- [ ] Changing a filter invalidates the preview and disables download until a new count is requested. Changing only checklist selections recalculates locally without another database query; no automatic database request per keystroke.
+- [ ] Preview and download perform server-side validation; download rechecks current matching data and actual dimensions independently of browser state. Do not trust a submitted preview count.
+- [ ] Progress bar represents cell quota, not actual memory utilization.
+
+## 3. Workbook and architecture
+
+- [ ] Add backend/models/ResidentExportForm.php for input validation and export budget; reuse/adapt backend/models/search/ResidentSearch.php filtering without changing index behavior or duplicating business rules.
+- [ ] Add backend/components/ResidentExport.php for XLSX generation, reference label mapping and resource handling; avoid generic export abstractions.
+- [ ] Extend backend/controllers/ResidentController.php with lean authorized actions; add backend/views/resident/export.php and index button; add translations using existing conventions.
+- [ ] Use stable ordering by resident_name then id; select necessary attributes and relation keys; eager-load required reference labels, avoid N+1 queries and use bounded batch reads where appropriate.
+- [ ] Reuse PhpSpreadsheet Xlsx writer, php://temp, sendStreamAsFile and disconnectWorksheets pattern from actionDownloadTemplate; close resources on failure and avoid permanent/public storage.
+- [ ] Produce localized bold headers, freeze header, AutoFilter, blank cells for nulls, reference labels instead of numeric IDs; filename residents-YYYYMMDD-HHMMSS.xlsx.
+- [ ] Preserve NIK (including leading zeros and 16-digit precision), passport and stay permit as text. Write all untrusted textual values explicitly as strings to prevent formula injection.
+- [ ] No new dependency, generic service hierarchy, queue/cron, Resident schema changes, generated model edits or optimistic-locking changes.
+- [ ] Benchmark synthetic maximum-size exports, including long notes; batch reads do not bound PhpSpreadsheet workbook memory independently. Record measured peak memory and execution time and adjust limits only with evidence.
+
+## 4. Authorization and privacy
+
+- [ ] Add project RBAC migration for resident.export; inspect existing role assignments and grant least privilege, not every resident.index user automatically. Follow docs/console_project.md and AGENTS.md migration rules; no database schema migration.
+- [ ] GET resident/export, POST resident/preview-export, POST resident/download-export; explicit VerbFilter and resident.export checks on every action; preserve CSRF.
+- [ ] Respect existing Resident access scope; exclude soft-deleted records. Deceased residents remain eligible unless filtered by life_status.
+- [ ] Set Cache-Control: no-store, private on sensitive responses; keep filter values out of URLs, avoid personal data in error logs and public temporary files.
+- [ ] Do not grant unrelated permissions or modify existing CRUD/import access.
+
+## 5. Implementation batches and verification checklist
+
+Follow root AGENTS.md, tests/AGENTS.md and existing Codeception suites. Each batch must be focused, reviewed and verified; do not claim unexecuted tests passed. Runtime tests are owner-local.
+
+### Batch 1 — Form and budget validation
+
+- [ ] Implement form, allowlists, configuration and dimension calculation.
+- [ ] Test each primary option, blank/whitespace/invalid input, wildcard literals, malformed arrays, optional-only filters, no/unknown/duplicate columns, defaults and boundary arithmetic.
+- [ ] Test row limits 999/1000/1001 with eligible column counts, cell budget exactly at and above limit (for example 999 residents and 9 selected columns = 10000 cells; 1000 with 9 = 10010), and invalid configuration.
+- Proposed commit: feat: add resident export validation
+
+### Batch 2 — Bounded query
+
+- [ ] Implement shared-compatible filtering, AND combination, reference lookup and active-only visibility; preserve index search.
+- [ ] Test all primary filters, optional reference/status filters, zero results, stable order, row/cell budget rejection, concurrent count changes and absence of silent truncation.
+- Proposed commit: feat: add bounded resident export query
+
+### Batch 3 — XLSX generation
+
+- [ ] Implement workbook generation and stream/resource lifecycle.
+- [ ] Round-trip XLSX tests: selected headers/order, dimensions, labels, nulls, NIK/leading zeros, formula-like text, zero/over-limit rejection and resource cleanup.
+- Proposed commit: feat: generate resident XLSX export
+
+### Batch 4 — Controller and RBAC
+
+- [ ] Add actions and project RBAC migration, with authorized/unauthorized/guest, method, CSRF and tampered-preview coverage; verify no-store responses.
+- Proposed commit: feat: add authorized resident export actions
+
+### Batch 5 — Interface and translation
+
+- [ ] Add dedicated view, index link, localized labels, dynamic summary, preview invalidation and Select All.
+- [ ] Verify browser flow, 742-resident example, checklist-only updates without query, disabled download on invalid/stale/over-budget state and existing import/index behavior.
+- Proposed commit: feat: add resident export interface
+
+### Batch 6 — Closeout
+
+- [ ] Run targeted tests and synthetic resource benchmark, then full regression; verify CRUD/import and RBAC remain intact.
+- [ ] Document implemented usage/configuration and deployment steps; do not describe unfinished functionality as current.
+- [ ] Record actual commit hashes, owner-local test commands/results and remaining manual/deployment limitations.
+- Proposed commit: docs: document resident export workflow
+
+## 6. Verification and delivery rules
+
+Work exclusively on dev; preserve existing changes; no force push, unrelated edits or destructive database commands. Before implementation, verify local branch/status and test DB isolation with owner. Provide synchronization separately:
+
+```sh
+git pull --ff-only origin dev
+```
+
+Provide grouped targeted lint, applicable migration and test commands per batch. For backend functional tests use `php -d output_buffering=65536 vendor/bin/codecept run -c tests/backend functional` with the relevant target. Full regression belongs to closeout. Verify remote dev HEAD after delivery.
+
+Initial planning limitation: GitHub source inspection is not a local checkout or hosting benchmark. Actual query plans, installed runtime, local working tree and test execution remain unverified. No feature code is delivered by this checklist.
