@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; Batch 6 release hardening and cleanup source delivered; Resident Import targeted tests and owner-reported manual import/reset/feedback verification passed; full regression has two outstanding frontend acceptance failures outside the import flow. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; Batch 6 release hardening and cleanup source delivered; Resident Import targeted tests and owner-reported manual import/reset/feedback verification passed; full regression passed (123 tests, 20,092 assertions, no failures or errors). Implementation and automated regression are complete; residual manual/deployment and fault-injection checks are explicitly retained below. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -96,8 +96,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [x] Detect duplicate nonblank NIK within the file and against active and soft-deleted database rows. Report related row numbers for internal duplicates.
 - [x] Keep NIK optional as in the existing model; warn that re-uploading a new batch with blank NIK may create duplicates. Do not deduplicate by name or upsert.
 - [ ] Report data number, actual Excel row, attribute/column and actionable message; distinguish structural, validation and persistence/conflict errors. Summarize valid/invalid rows separately from error count.
-- [ ] Show a read-only preview and summary only allowing confirmation if every row passes; no resident writes during validation.
-- [ ] Verify valid/invalid/boundary files, multiple errors in one row, blank-row numbering, exact NIK preservation and no database changes.
+- [x] Show a read-only preview and summary only allowing confirmation if every row passes; no resident writes during validation.
+- [x] Verify valid/invalid/boundary files, multiple errors in one row, blank-row numbering, exact NIK preservation and no database changes.
 
 ### Batch 3 — reader and pre-validation source delivery (2026-12-06)
 
@@ -124,8 +124,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [x] Use a single outer transaction on Resident::getDb() for all rows; save new Resident instances through saveSafely()/existing ActiveRecord lifecycle, never batchInsert or direct SQL bypass.
 - [x] Preserve AuditBehavior, UuidBehavior, BaseActiveRecord insert verlock initialization and ActiveReferenceGuard; do not modify stable shared behavior without demonstrated need and approval.
 - [ ] Verify nested transactions/savepoints and rollback semantics on false saves, validation failures, unique/FK violations, deadlocks and exceptions; discard rolled-back model instances and do not report success before commit.
-- [ ] Map row-specific persistence failures to original data/Excel row and field where known; report batch-level conflicts clearly when a precise row cannot be established.
-- [ ] Enforce NIK uniqueness with the database constraint, not only pre-validation; ensure competing CRUD/import operations cannot create duplicate NIK.
+- [x] Map row-specific persistence failures to original data/Excel row and field where known; report batch-level conflicts clearly when a precise row cannot be established.
+- [x] Enforce NIK uniqueness with the database constraint, not only pre-validation; ensure competing CRUD/import operations cannot create duplicate NIK.
 - [x] Reuse active-reference locking so references cannot become invalid during dependent writes; test concurrent reference deactivation.
 - [ ] Permit independent operators to import distinct data concurrently; do not take a global import/table lock. Handle deadlocks/lock timeouts by rolling back the entire batch and reporting a safe retry path; no silent partial commit.
 - [ ] Verify 1 and 500 successful inserts, failure near the end of a batch with zero committed rows, timestamps at save time, actor, UUID, verlock = 0 and derived status defaults.
@@ -143,10 +143,10 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 ## 5. Backend integration
 
 - [x] Add "Download Template" and "Import Residents" alongside existing Add New Resident in backend/views/resident/index.php, gated by resident.create.
-- [ ] Keep index simple; do not change existing search, visibility filters, GridView or CRUD behavior.
+- [x] Keep index simple; do not change existing search, visibility filters, GridView or CRUD behavior.
 - [x] Add dedicated import page (not modal) with upload, instructions, validation report, preview, confirmation and navigation back to index.
 - [x] Keep controller focused on request orchestration and views on presentation; place substantial parsing/transaction logic in an appropriate Resident-specific component/form following existing content module conventions.
-- [ ] Use existing Yii translation conventions, UI styling and safe rendering.
+- [x] Use existing Yii translation conventions, UI styling and safe rendering.
 - [x] No new RBAC permission/migration, no planned schema migration, generic import framework, queue or permanent import-history table.
 - [ ] Verify existing content import and Resident CRUD/search regressions.
 
@@ -160,7 +160,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 ## 6. Verification and closeout
 
 - [ ] Run PHP lint and targeted common/backend tests after each logical implementation stage.
-- [ ] Run full affected common unit and backend functional suites (PHP CLI output_buffering=65536 for functional tests), plus relevant frontend regression according to tests/README.md.
+- [x] Run full affected common unit and backend functional suites (PHP CLI output_buffering=65536 for functional tests), plus relevant frontend regression according to tests/README.md.
 - [ ] Verify dedicated TEST_DB_* target before database-backed tests; use synthetic data and do not reset production/development databases.
 - [x] Measure 500-row validation/import runtime and memory use; verify limits are practical and synchronous workflow remains suitable.
 - [ ] Perform manual browser review: download, fill, upload, error correction, preview, confirmation, success, cancellation and existing index.
@@ -187,7 +187,19 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Separate manual cancellation, real CSRF rejection, live reference freshness and exact success-count assertions were not explicitly reported.
 - [ ] Record final owner results and accept or resolve remaining concurrency/fault-injection limitations before closeout. No additional feature expansion planned.
 
+### Batch 6 — Frontend Acceptance Regression Correction and closeout
+
+- [x] Source `d832217dfb756747ff946fb94127dc53346344ff`: align frontend HomeCept with the public demographic dashboard and SignupCest with persisted active user, authenticated navigation and session continuity; preserve invalid-input scenarios. No production code or suite configuration changes.
+- [x] Owner reported PHP lint PASS on both modified files.
+- [x] Owner ran frontend acceptance: 3 tests, 39 assertions, 1.707s, 22 MB, all passed.
+- [x] Owner ran full regression: 123 tests, 20,092 assertions, 65.359s, 160.65 MB, all passed. Common unit 68; console unit 3; backend acceptance 1, functional 25, unit 9; frontend acceptance 3, functional 10; API functional 4.
+- [x] Owner previously confirmed manual reset/reseed, progress bar, success notification, Confirm Import and ten-row preview.
+- [x] Record final regression evidence and close the implementation batch. No further feature changes planned.
+- [ ] Residual verification/deployment: manual cancellation, real import CSRF rejection, live reference dropdown freshness, exact success-count check and preserved-table snapshots during reset were not explicitly reported. Schedule cleanup under application OS account. Actual deadlock/uncertain-commit fault injection, failure near row 500 and overlapping confirmations in separate PHP processes remain untested. Do not interpret full regression PASS as proof of these scenarios or unconditional production readiness.
+
 ## Progress log
+
+- 2026-12-06 — Final owner-local verification of frontend acceptance corrections `d832217dfb756747ff946fb94127dc53346344ff`: two lint checks passed, frontend acceptance 3/39 passed, full regression 123/20092 passed (65.359s, 160.65 MB), zero failures/errors. Both previous frontend acceptance failures resolved. Implementation and automated regression complete; remaining explicitly unverified checks retained. Documentation-only closeout; no additional application changes or database writes.
 
 - 2026-12-06 — Owner confirmed actual reset/reseed, progress bar and success notification, successful confirmation and ten-row preview. PreviewTest PASS 1/15. Full regression 123 tests, 20,071 assertions, two failures, no errors; all import-related suites pass. Outstanding frontend acceptance HomeCept expects removed About navigation; SignupCest expects tester username link after registration, while corresponding functional signup verifies persisted user successfully. Exact cause of missing signup link requires inspection of failure HTML and current frontend authentication/navigation contract. No frontend source or test changes made. Import feature verification is substantially complete; global regression remains open, and previously documented fault-injection/manual coverage limitations remain.
 
