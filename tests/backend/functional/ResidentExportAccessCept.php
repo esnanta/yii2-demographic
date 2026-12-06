@@ -64,6 +64,15 @@ try {
     $I->seeElement('#resident-export-download[disabled]');
     $I->seeNumberOfElements('#resident-export-columns input[type=checkbox]', 18);
     $I->seeNumberOfElements('#resident-export-columns input[checked]', 4);
+    $I->seeNumberOfElements('#resident-export-columns', 1);
+    $I->seeNumberOfElements('#resident-export-summary-columns', 1);
+    $I->seeNumberOfElements('#resident-export-columns label', 18);
+    foreach (\backend\models\ResidentExportForm::COLUMNS as $attribute) {
+        $id = 'resident-export-column-' . $attribute;
+        $I->seeElement('#' . $id, ['name' => 'ResidentExportForm[selectedColumns][]', 'value' => $attribute]);
+        $I->see($record->getAttributeLabel($attribute), 'label[for="' . $id . '"]');
+    }
+    $I->seeElement('label[for="resident-export-all"]');
     $I->seeNumberOfElements('select[name="ResidentExportForm[primaryField]"] option', 7);
     $I->seeElement('#resident-export-optional:not([open])');
     $I->seeElement('input[name="ResidentExportForm[rangeStart]"]');
@@ -86,8 +95,8 @@ try {
         'ResidentExportForm[rangeEnd]' => $record->resident_name,
     ], '#resident-export-preview');
     $I->seeResponseCodeIs(200);
-    $I->seeElement('#resident-export-count');
-    $I->see('1', '#resident-export-count');
+    $I->seeElement('#resident-export-summary-count');
+    $I->see('1', '#resident-export-summary-count');
     $I->sendAjaxPostRequest(Url::to(['/resident/download-export']), ['ResidentExportForm' => [
         'primaryField' => ['resident_name'], 'rangeStart' => ['bad'], 'rangeEnd' => ['bad'], 'selectedColumns' => [['bad']],
     ]]);

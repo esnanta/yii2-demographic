@@ -54,11 +54,22 @@ $dropdowns = [
     <div class="card">
         <div class="card-header"><?= Html::encode(Yii::t('backend', 'Excel columns')) ?></div>
         <div class="card-body">
-            <label><?= Html::checkbox('selectAll', false, ['id' => 'resident-export-all', 'name' => null]) ?> <?= Html::encode(Yii::t('backend', 'Select all')) ?></label>
+            <div class="form-check mb-3">
+                <input type="checkbox" id="resident-export-all" class="form-check-input">
+                <label for="resident-export-all" class="form-check-label"><?= Html::encode(Yii::t('backend', 'Select all')) ?></label>
+            </div>
             <div id="resident-export-columns" class="row">
                 <?php foreach ($columns as $attribute => $label): ?>
-                    <div class="col-sm-6 col-lg-4">
-                        <?= Html::checkbox(Html::getInputName($model, 'selectedColumns') . '[]', in_array($attribute, $model->selectedColumns, true), ['value' => $attribute, 'label' => Html::encode($label), 'id' => 'resident-export-column-' . $attribute]) ?>
+                    <?php $checkboxId = 'resident-export-column-' . $attribute; ?>
+                    <div class="col-12 col-md-6 col-lg-4 mb-2">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input"
+                                   id="<?= Html::encode($checkboxId) ?>"
+                                   name="<?= Html::encode(Html::getInputName($model, 'selectedColumns')) ?>[]"
+                                   value="<?= Html::encode($attribute) ?>"
+                                   <?= in_array($attribute, $model->selectedColumns, true) ? 'checked' : '' ?>>
+                            <label class="form-check-label" for="<?= Html::encode($checkboxId) ?>"><?= Html::encode($label) ?></label>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -73,7 +84,7 @@ $dropdowns = [
                 'cells' => 'Total Excel cells', 'maxrows' => 'Maximum residents', 'maxcells' => 'Maximum cells',
                 'dynamic' => 'Current resident limit', 'quota' => 'Cell quota usage',
             ] as $key => $label): ?>
-                <div class="row mb-1"><div class="col-sm-6"><?= Html::encode(Yii::t('backend', $label)) ?></div><div class="col-sm-6 font-weight-bold" id="resident-export-<?= $key ?>"><?= Html::encode($key === 'count' && $preview !== null ? (($preview['countIsLowerBound'] ?? false) ? '≥ ' : '') . (string) $preview['residentCount'] : '—') ?></div></div>
+                <div class="row mb-1"><div class="col-sm-6"><?= Html::encode(Yii::t('backend', $label)) ?></div><div class="col-sm-6 font-weight-bold" id="resident-export-summary-<?= $key ?>"><?= Html::encode($key === 'count' && $preview !== null ? (($preview['countIsLowerBound'] ?? false) ? '≥ ' : '') . (string) $preview['residentCount'] : '—') ?></div></div>
             <?php endforeach; ?>
             <div class="progress mt-3 mb-2"><div id="resident-export-bar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:0%"></div></div>
             <p id="resident-export-status" class="mb-0"></p>
@@ -119,7 +130,7 @@ $this->registerJs(<<<JS
     let lower = config.lowerBound;
     const format = new Intl.NumberFormat(config.locale.replace('_', '-'), {maximumFractionDigits: 2});
     function put(key, value) {
-        document.getElementById('resident-export-' + key).textContent = value;
+        document.getElementById('resident-export-summary-' + key).textContent = value;
     }
     function update() {
         const selected = boxes.filter(box => box.checked).length;

@@ -204,3 +204,9 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - Replace prefix-only filter with required start/end range for name, birthplace, father, mother, NIK and birth date. Text upper endpoint includes matching final prefix; NIK/date inclusive exact bounds. Validate order using database collation for text.
 - Remove standalone NIK/date optional inputs; retain both output columns. Collapse remaining optional filters. Render all 18 checkboxes explicitly and verify four defaults in functional test.
 - Prior targeted PASS remains historical; rerun revised tests and browser checks before closeout. No schema, permission or resource budget changes.
+
+
+### Checklist UI correction
+
+- Owner browser report: checklist disappears and displays 5 after initialization. Source confirms duplicate ID resident-export-columns on both checkbox container and total-column summary; update() sets textContent on the first matching element and destroys its children. Separate all summary IDs into resident-export-summary-*; preserve calculation and form submission.
+- Use native checkbox markup with explicit associated labels and Bootstrap form-check layout. Functional test asserts unique container/summary IDs, all 18 names/values/labels and four defaults. Browser verification and local test rerun pending. No model/controller/schema changes.
