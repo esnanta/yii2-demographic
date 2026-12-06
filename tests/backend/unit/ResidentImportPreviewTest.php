@@ -50,5 +50,8 @@ class ResidentImportPreviewTest extends Unit
         $this->assertLessThan(strpos($html, 'resident-import-preview'), strpos($html, 'Confirm Import'));
         $this->assertCount(2, $page->filter('input[name="token"]'));
         $this->assertCount(0, $page->filter('.resident-import-preview input'));
+        $this->assertCount(1, $page->filter('#resident-import-confirm button[data-import-confirm]'));
+        $this->assertCount(1, $page->filter('#resident-import-progress.d-none[role="status"]'));
+        $this->assertCount(1, $page->filter('#resident-import-progress .progress-bar-animated'));
     }
 }
