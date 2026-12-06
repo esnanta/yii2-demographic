@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; manual browser verification and final closeout remain open. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; Batch 6 release hardening and cleanup source delivered; final runtime/manual verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -45,8 +45,8 @@ Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome
 
 - [ ] Generate XLSX on demand from the application; do not commit static generated workbooks.
 - [x] Use Residents (data entry), Instructions (format, required fields, examples, limits) and References sheets; workbook structure verified by owner test. Live reference freshness remains pending.
-- [ ] Define an explicit import allowlist aligned with canonical Resident safe attributes; share the column definition between template and parser.
-- [ ] Preserve stable headers and document the expected sheet/header layout; reject unknown or disallowed data columns.
+- [x] Define an explicit import allowlist aligned with canonical Resident safe attributes; share the column definition between template and parser.
+- [x] Preserve stable headers and document the expected sheet/header layout; reject unknown or disallowed data columns.
 - [x] Format NIK, passport and stay permit identifiers as text; protect 16-digit NIK against Excel numeric precision loss; document YYYY-MM-DD birth dates. Template round-trip passed; reader date rejection tested separately in Batch 3.
 - [ ] Provide dropdowns where practical for sex, blood type and active database references; derive code/label lists from existing helpers and reference models, not duplicated hardcoded business rules.
 - [ ] Provide clear reference ID/label instructions and unambiguous mapping; validate server-side against current active references regardless of Excel dropdowns.
@@ -88,10 +88,10 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Follow existing content import conventions for upload and workflow where compatible; use a dedicated form model as needed.
 - [ ] Accept only genuine XLSX; check file extension/type, structure, size (5 MB), empty/corrupt/encrypted files and required sheets/headers.
 - [ ] Bound decompressed workbook size, sheet/row/column processing and memory usage; do not trust compressed file size or workbook metadata alone. Reject formulas in imported cells without evaluating them.
-- [ ] Accept 1–500 nonblank resident rows; reject 501 or more rather than truncating. Ignore completely blank rows but retain original worksheet row numbers.
-- [ ] Reject numeric NIK cells that cannot reliably preserve all 16 digits; do not silently round, reconstruct or coerce identifiers.
-- [ ] Validate all rows and collect all actionable errors before any resident write; reuse canonical Resident validators and explicit allowlist, including active references.
-- [ ] Detect duplicate nonblank NIK within the file and against active and soft-deleted database rows. Report related row numbers for internal duplicates.
+- [x] Accept 1–500 nonblank resident rows; reject 501 or more rather than truncating. Ignore completely blank rows but retain original worksheet row numbers.
+- [x] Reject numeric NIK cells that cannot reliably preserve all 16 digits; do not silently round, reconstruct or coerce identifiers.
+- [x] Validate all rows and collect all actionable errors before any resident write; reuse canonical Resident validators and explicit allowlist, including active references.
+- [x] Detect duplicate nonblank NIK within the file and against active and soft-deleted database rows. Report related row numbers for internal duplicates.
 - [ ] Keep NIK optional as in the existing model; warn that re-uploading a new batch with blank NIK may create duplicates. Do not deduplicate by name or upsert.
 - [ ] Report data number, actual Excel row, attribute/column and actionable message; distinguish structural, validation and persistence/conflict errors. Summarize valid/invalid rows separately from error count.
 - [ ] Show a read-only preview and summary only allowing confirmation if every row passes; no resident writes during validation.
@@ -108,7 +108,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 ## 3. Validated batch lifecycle and security
 
 - [ ] Follow content module temporary-file/token conventions where they satisfy requirements; proposed fallback: private runtime storage, no new table.
-- [ ] Bind a cryptographically random batch token to the authenticated operator and validated file/payload, verify SHA-256 integrity, and enforce 30-minute expiry.
+- [x] Bind a cryptographically random batch token to the authenticated operator and validated file/payload, verify SHA-256 integrity, and enforce 30-minute expiry.
 - [ ] Keep files outside public web paths with restricted permissions; never trust client-submitted preview attributes or file paths.
 - [ ] Prevent concurrent/repeated execution of the same batch with atomic claim/locking and single-use confirmation; address commit/response failure and replay behavior, including rows without NIK.
 - [ ] Remove temporary data on successful import, cancellation and expiry; implement bounded cleanup and define failed-import behavior.
@@ -118,13 +118,13 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 ## 4. Atomic persistence and concurrency
 
-- [ ] Re-read the exact validated batch and revalidate all rows against current state at confirmation; reject changes or conflicts before writing where detectable.
-- [ ] Use a single outer transaction on Resident::getDb() for all rows; save new Resident instances through saveSafely()/existing ActiveRecord lifecycle, never batchInsert or direct SQL bypass.
-- [ ] Preserve AuditBehavior, UuidBehavior, BaseActiveRecord insert verlock initialization and ActiveReferenceGuard; do not modify stable shared behavior without demonstrated need and approval.
+- [x] Re-read the exact validated batch and revalidate all rows against current state at confirmation; reject changes or conflicts before writing where detectable.
+- [x] Use a single outer transaction on Resident::getDb() for all rows; save new Resident instances through saveSafely()/existing ActiveRecord lifecycle, never batchInsert or direct SQL bypass.
+- [x] Preserve AuditBehavior, UuidBehavior, BaseActiveRecord insert verlock initialization and ActiveReferenceGuard; do not modify stable shared behavior without demonstrated need and approval.
 - [ ] Verify nested transactions/savepoints and rollback semantics on false saves, validation failures, unique/FK violations, deadlocks and exceptions; discard rolled-back model instances and do not report success before commit.
 - [ ] Map row-specific persistence failures to original data/Excel row and field where known; report batch-level conflicts clearly when a precise row cannot be established.
 - [ ] Enforce NIK uniqueness with the database constraint, not only pre-validation; ensure competing CRUD/import operations cannot create duplicate NIK.
-- [ ] Reuse active-reference locking so references cannot become invalid during dependent writes; test concurrent reference deactivation.
+- [x] Reuse active-reference locking so references cannot become invalid during dependent writes; test concurrent reference deactivation.
 - [ ] Permit independent operators to import distinct data concurrently; do not take a global import/table lock. Handle deadlocks/lock timeouts by rolling back the entire batch and reporting a safe retry path; no silent partial commit.
 - [ ] Verify 1 and 500 successful inserts, failure near the end of a batch with zero committed rows, timestamps at save time, actor, UUID, verlock = 0 and derived status defaults.
 - [ ] Exercise real concurrency using separate database connections/processes: overlapping NIK, distinct batches, concurrent CRUD insert, reference deactivation and duplicate confirmation. Assert resulting database state.
@@ -140,12 +140,12 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 ## 5. Backend integration
 
-- [ ] Add "Download Template" and "Import Residents" alongside existing Add New Resident in backend/views/resident/index.php, gated by resident.create.
+- [x] Add "Download Template" and "Import Residents" alongside existing Add New Resident in backend/views/resident/index.php, gated by resident.create.
 - [ ] Keep index simple; do not change existing search, visibility filters, GridView or CRUD behavior.
 - [ ] Add dedicated import page (not modal) with upload, instructions, validation report, preview, confirmation and navigation back to index.
-- [ ] Keep controller focused on request orchestration and views on presentation; place substantial parsing/transaction logic in an appropriate Resident-specific component/form following existing content module conventions.
+- [x] Keep controller focused on request orchestration and views on presentation; place substantial parsing/transaction logic in an appropriate Resident-specific component/form following existing content module conventions.
 - [ ] Use existing Yii translation conventions, UI styling and safe rendering.
-- [ ] No new RBAC permission/migration, no planned schema migration, generic import framework, queue or permanent import-history table.
+- [x] No new RBAC permission/migration, no planned schema migration, generic import framework, queue or permanent import-history table.
 - [ ] Verify existing content import and Resident CRUD/search regressions.
 
 ### Batch 5 — backend integration delivery (2026-12-06)
@@ -166,7 +166,17 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Review focused diffs, commit each verified logical change with English messages, push approved scope only to dev using fast-forward updates, verify remote HEAD.
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
+### Batch 6 — release review and cleanup (2026-12-06)
+
+- [x] Review component, archive, storage, controller access and test isolation source against approved scope. Retain canonical validation and transaction protections, backend unit transaction: true and existing common concurrency suite. No new schema/dependencies/permissions.
+- [x] Source `2bfcb245d202537d1d627f54f4e4dd925038f28e`: ZIP consistency check, duplicate/unsafe part name rejection, actual streamed decompression length checks, fail closed on private file permission failure, cleanup count and console resident-import/cleanup command.
+- [x] Source `abc861962be38683e4ee7d7b95d08b6e95dc2647`: archive and dimension tests, isolated filesystem cleanup test, docs/resident_import.md. Manual 30-row XLSX supplied in conversation (not committed), two intentional errors: B8 missing name, E24 impossible date. Expected 28 valid/2 invalid, no insert, assuming unused synthetic NIKs.
+- [ ] Owner runs lint and final regression with dedicated TEST_DB_* configuration, verifies cleanup command under the application OS account and schedules it in deployment. Verify workbook in browser, correct two cells, cancel and confirm, inspect CSRF and audit records. Record actual runtime and memory.
+- [ ] Remaining limitations to acknowledge at final sign-off: actual deadlock/commit-uncertainty fault injection, separate PHP process contention and failure near row 500 not yet exercised; existing controlled two-session tests passed. Archive hardening is defense in depth, not a complete proof against every malformed workbook. Multi-host independent runtime unsupported. Scheduled cleanup requires deployment configuration. No claim of completed full regression or production readiness until owner evidence.
+
 ## Progress log
+
+- 2026-12-06 — Batch 6 source review, archive hardening, cleanup command/tests and operational documentation delivered. Sample workbook generated outside repository. Final local regression and manual verification pending.
 
 - 2026-12-06 — Owner reran corrected ResidentImportAccessCept: PHP lint PASS, functional PASS (1 test, 28 assertions, 1.019s, 26 MB); temporary project permissions created and removed as reported. Batch 5 targeted automated verification passed. Manual browser, real CSRF/upload/commit flow, release hardening and final regression remain open. No application or test source changes in this update.
 
