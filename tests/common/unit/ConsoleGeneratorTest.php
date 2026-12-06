@@ -92,6 +92,24 @@ class ConsoleGeneratorTest extends Unit
                 $this->assertStringNotContainsString('white-space: nowrap', $listing);
             }
             $controller = $rendered[$name . 'Controller.php'];
+            $this->assertSame(3, substr_count($controller, '$this->flashSuccess('));
+            foreach (['saved', 'updated', 'deleted'] as $operation) {
+                $message = 'Data ' . $operation . ' successfully.';
+                $this->assertNotEmpty($translations[$message] ?? null);
+                $this->assertStringContainsString(
+                    "\$this->flashSuccess(Yii::t('backend', " . var_export($message, true) . "));",
+                    $controller
+                );
+            }
+            $existingController = file_get_contents(Yii::getAlias('@backend/controllers/' . $name . 'Controller.php'));
+            foreach (['saved', 'updated', 'deleted', 'restored'] as $operation) {
+                $message = 'Data ' . $operation . ' successfully.';
+                $this->assertSame(1, substr_count(
+                    $existingController,
+                    "\$this->flashSuccess(Yii::t('backend', " . var_export($message, true) . "));"
+                ), $name . ': ' . $operation);
+            }
+            $this->assertStringNotContainsString("setFlash('success'", $existingController);
             // Full CRUD previews must preserve all existing application-owned files.
             foreach ($full as $file) {
                 $this->assertArrayHasKey($file->path, $before);
