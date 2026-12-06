@@ -120,6 +120,12 @@ $config = [
                 'roles' => ['resident.create'],
             ],
             [
+                'controllers' => ['resident'],
+                'actions' => ['export', 'preview-export', 'download-export'],
+                'allow' => true,
+                'roles' => ['resident.export'],
+            ],
+            [
                 'controllers' => ['resident', 'family'],
                 'actions' => ['reference-search'],
                 'allow' => true,

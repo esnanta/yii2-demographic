@@ -31,7 +31,7 @@ final class ResidentExportForm extends Model
         'nationality_id',
     ];
 
-    private const RELATIONS = [
+    public const RELATIONS = [
         'religion_id' => 'religion', 'education_id' => 'education',
         'occupation_id' => 'occupation', 'income_id' => 'income',
         'nationality_id' => 'nationality',
@@ -51,6 +51,15 @@ final class ResidentExportForm extends Model
     public $marital_status;
     public $life_status;
     public $nationality_id;
+
+    public function attributeLabels(): array
+    {
+        return array_merge((new \common\models\Resident())->attributeLabels(), [
+            'primaryField' => Yii::t('backend', 'Primary filter'),
+            'prefix' => Yii::t('backend', 'Starts with'),
+            'selectedColumns' => Yii::t('backend', 'Excel columns'),
+        ]);
+    }
 
     public function rules(): array
     {
@@ -83,6 +92,18 @@ final class ResidentExportForm extends Model
         // A submitted form without checkboxes must not retain the initial defaults.
         $this->selectedColumns = [];
         return parent::load($data, $formName);
+    }
+
+    public function sanitizeForDisplay(): void
+    {
+        foreach (['primaryField', 'prefix', ...self::OPTIONAL_FILTERS] as $attribute) {
+            if (!is_string($this->$attribute) && !is_int($this->$attribute)) {
+                $this->$attribute = null;
+            }
+        }
+        $this->selectedColumns = is_array($this->selectedColumns)
+            ? array_values(array_filter($this->selectedColumns, static fn ($column) => is_string($column) && in_array($column, self::COLUMNS, true)))
+            : [];
     }
 
     public function validateScalar(string $attribute): void
