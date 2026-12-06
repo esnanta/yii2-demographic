@@ -200,3 +200,7 @@ When adding or modifying migrations:
 - keep the four normal migration streams and the optional dummy stream separate and use `{{%table_name}}` with the configured `DB_TABLE_PREFIX`.
 
 For general Yii2 console commands, continue to use [`docs/console.md`](console.md).
+
+## Project code generation
+
+Use `php console/yii generator/base --dryRun=1` to preview the five shared foundation files, then `php console/yii generator/base` to create missing files with interactive confirmation. Existing foundation files are never overwritten. Model generation checks selected schemas and offers missing foundation files before dependent model generation. Use `php console/yii generator/model religion --dryRun=1` and `php console/yii generator/crud-master --dryRun=1` for non-writing previews. Review generated files before committing; do not regenerate existing custom controllers for notification changes. For compatible target prerequisites, translation/alert layout, schema and separate RBAC setup, see [console generator documentation](../console/components/generator/README.md). Clean-project end-to-end portability is not yet verified.
