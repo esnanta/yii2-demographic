@@ -21,6 +21,18 @@ $this->beginContent('@frontend/views/layouts/_clear.php');
                 </a>
             </li>
         </ul>
+        <?php if (!$isGuest): ?>
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <?php echo Html::a(
+                        '<i class="fas fa-external-link-alt mr-1" aria-hidden="true"></i>' .
+                        Html::encode(Yii::t('frontend', 'Backend')),
+                        Yii::$app->urlManagerBackend->createAbsoluteUrl(['/site/index']),
+                        ['class' => 'nav-link', 'id' => 'frontend-backend-link']
+                    ) ?>
+                </li>
+            </ul>
+        <?php endif; ?>
     </nav>
 
     <aside class="main-sidebar sidebar-dark-primary elevation-4">

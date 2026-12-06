@@ -29,10 +29,11 @@ $this->params['breadcrumbs'][] = $this->title;
             'filterModel' => $searchModel,
             'layout' => "{items}\n{pager}",
             'options' => [
-                'class' => ['gridview', 'table-responsive'],
+                'class' => ['gridview', 'w-100'],
             ],
             'tableOptions' => [
-                'class' => ['table', 'text-nowrap', 'table-striped', 'table-bordered', 'mb-0'],
+                'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'w-100', 'text-wrap', 'text-break'],
+                'style' => 'table-layout: fixed;',
             ],
             'columns' => [
                 [
@@ -82,7 +83,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 [
                     'class' => \common\widgets\ActionColumn::class,
                     'template' => '{login} {view} {update} {delete}',
-                    'options' => ['style' => 'width: 140px'],
+                    'options' => ['style' => 'width: 18%'],
                     'buttons' => [
                         'login' => function ($url) {
                             return Html::a(
@@ -90,7 +91,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 $url,
                                 [
                                     'title' => Yii::t('backend', 'Login'),
-                                    'class' => ['btn', 'btn-xs', 'btn-secondary']
+                                    'class' => ['btn', 'btn-xs', 'btn-secondary', 'text-wrap', 'text-break', 'mw-100', 'mb-1']
                                 ]
                             );
                         },

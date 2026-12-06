@@ -19,6 +19,14 @@ $config = [
             'as afterLogin' => common\behaviors\LoginTimestampBehavior::class,
         ],
     ],
+    'container' => [
+        'definitions' => [
+            yii\widgets\LinkPager::class => [
+                'class' => yii\bootstrap4\LinkPager::class,
+                'options' => ['class' => 'pagination flex-wrap'],
+            ],
+        ],
+    ],
     'modules' => [
         'content' => [
             'class' => backend\modules\content\Module::class,

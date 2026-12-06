@@ -82,8 +82,14 @@ class ConsoleGeneratorTest extends Unit
                 $this->assertStringContainsString('<div class="card-body">', $detail);
             }
             foreach ([$rendered['index.php'], file_get_contents($viewPath . '/index.php')] as $listing) {
-                $this->assertStringContainsString('table-layout: auto;', $listing);
-                $this->assertStringContainsString('overflow-wrap: anywhere;', $listing);
+                $this->assertStringContainsString("'w-100', 'text-wrap', 'text-break'", $listing);
+                $this->assertStringContainsString('table-layout: fixed;', $listing);
+                $this->assertStringNotContainsString('grid-wrap', $listing);
+                $this->assertStringNotContainsString('text-nowrap', $listing);
+                $this->assertStringNotContainsString('table-responsive', $listing);
+                $this->assertStringNotContainsString('table-layout: auto;', $listing);
+                $this->assertStringNotContainsString('min-width:', $listing);
+                $this->assertStringNotContainsString('white-space: nowrap', $listing);
             }
             $controller = $rendered[$name . 'Controller.php'];
             // Full CRUD previews must preserve all existing application-owned files.

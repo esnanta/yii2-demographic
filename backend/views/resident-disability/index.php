@@ -41,31 +41,26 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php echo GridView::widget([
                 'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'table-responsive'],
+                    'class' => ['gridview', 'w-100'],
                 ],
                 'tableOptions' => [
-                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: auto;',
+                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'table-layout: fixed;',
                 ],
                 'dataProvider' => $dataProvider,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 6%;'],
                     ],
 
                     [
                         'attribute' => 'resident_id',
                         'value' => static fn ($model) => $model->resident?->resident_name,
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'attribute' => 'disability_id',
                         'value' => static fn ($model) => $model->disability?->title,
-                        'options' => ['style' => 'min-width: 12ch'],
-                        'contentOptions' => ['style' => 'white-space: normal; overflow-wrap: anywhere;'],
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),
@@ -82,14 +77,14 @@ $this->params['breadcrumbs'][] = $this->title;
                         ),
                         'buttons' => [
                             'restore' => static fn ($url, $model) => Html::a(Yii::t('common', 'Restore'), $url, [
-                                'class' => 'btn btn-success btn-xs',
+                                'class' => 'btn btn-success btn-xs text-wrap text-break mw-100 mb-1',
                                 'data-pjax' => '0',
                                 'data-method' => 'post',
                                 'data-confirm' => Yii::t('common', 'Restore this record?'),
                                 'data-params' => ['verlock' => $model->verlock],
                             ]),
                             'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]), $url, [
-                                'class' => ['btn', 'btn-danger', 'btn-xs'],
+                                'class' => ['btn', 'btn-danger', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                                 'title' => Yii::t('yii', 'Delete'),
                                 'aria-label' => Yii::t('yii', 'Delete'),
                                 'data-pjax' => '0',
@@ -107,8 +102,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('residentDisability.update', ['model' => $model]),
                             'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('residentDisability.delete', ['model' => $model]),
                         ],
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 12%;'],
                     ],
                 ],
             ]); ?>

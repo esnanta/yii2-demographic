@@ -50,19 +50,19 @@ class ActionColumn extends \yii\grid\ActionColumn
                     case 'view':
                         $title = Yii::t('yii', 'View');
                         $defaultOptions = [
-                            'class' => ['btn', 'btn-info', 'btn-xs'],
+                            'class' => ['btn', 'btn-info', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                         ];
                         break;
                     case 'update':
                         $title = Yii::t('yii', 'Update');
                         $defaultOptions = [
-                            'class' => ['btn', 'btn-warning', 'btn-xs'],
+                            'class' => ['btn', 'btn-warning', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                         ];
                         break;
                     case 'delete':
                         $title = Yii::t('yii', 'Delete');
                         $defaultOptions = [
-                            'class' => ['btn', 'btn-danger', 'btn-xs'],
+                            'class' => ['btn', 'btn-danger', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                         ];
                         break;
                     default:

@@ -13,30 +13,6 @@ $nameAttribute = $generator->getNameAttribute();
 $permission = lcfirst(StringHelper::basename($generator->modelClass));
 
 $buildGridColumn = static function (string $name, string $format = 'text') use ($generator): string {
-    $normalized = strtolower($name);
-    $isIdColumn = $normalized === 'id';
-    $isForeignKey = substr($normalized, -3) === '_id';
-    $isDateColumn = strpos($normalized, '_at') !== false || strpos($normalized, 'date') !== false;
-    $isWrapColumn = preg_match('/(title|name|description|username|url|slug|address)/', $normalized) === 1
-        || in_array($format, ['ntext', 'text', 'url'], true);
-
-    $width = null;
-    if ($isIdColumn) {
-        $width = 8;
-    } elseif ($isForeignKey) {
-        $width = 12;
-    } elseif ($isDateColumn) {
-        $width = 12;
-    } elseif (in_array($normalized, ['status', 'sequence', 'is_active', 'is_visible', 'is_primary'], true)) {
-        $width = 10;
-    } elseif ($isWrapColumn) {
-        $width = 25;
-    }
-
-    $contentStyle = ($isDateColumn || $isIdColumn || $isForeignKey) && !$isWrapColumn
-        ? 'white-space: nowrap;'
-        : 'white-space: normal; overflow-wrap: anywhere;';
-
     $result = "[\n";
     $result .= "    'attribute' => '{$name}',\n";
 
@@ -48,11 +24,6 @@ $buildGridColumn = static function (string $name, string $format = 'text') use (
         $result .= "    'format' => '{$format}',\n";
     }
 
-    if ($width !== null) {
-        $result .= "    'options' => ['style' => 'min-width: {$width}ch'],\n";
-    }
-
-    $result .= "    'contentOptions' => ['style' => '{$contentStyle}'],\n";
     $result .= '],';
 
     return $result;
@@ -99,18 +70,17 @@ $this->params['breadcrumbs'][] = $this->title;
         <?php echo "<?php echo " ?>GridView::widget([
                 'layout' => "{items}\n<div class=\"p-2\">{pager}</div>",
                 'options' => [
-                    'class' => ['gridview', 'table-responsive'],
+                    'class' => ['gridview', 'w-100'],
                 ],
                 'tableOptions' => [
-                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm'],
-                    'style' => 'width: 100%; table-layout: auto;',
+                    'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'table-sm', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'table-layout: fixed;',
                 ],
                 'dataProvider' => $dataProvider,
                 'columns' => [
                     [
                         'class' => 'yii\grid\SerialColumn',
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 6%;'],
                     ],
 
                     <?php
@@ -127,7 +97,7 @@ $this->params['breadcrumbs'][] = $this->title;
                                 FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]),
                                 $url,
                                 [
-                                    'class' => ['btn', 'btn-danger', 'btn-xs'],
+                                    'class' => ['btn', 'btn-danger', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                                     'title' => Yii::t('yii', 'Delete'),
                                     'aria-label' => Yii::t('yii', 'Delete'),
                                     'data-pjax' => '0',
@@ -142,8 +112,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             '<?= $action ?>' => static fn ($model) => Yii::$app->user->can('<?= $permission . '.' . $action ?>', ['model' => $model]),
 <?php endforeach; ?>
                         ],
-                        'options' => ['style' => 'width: 1%; white-space: nowrap;'],
-                        'contentOptions' => ['style' => 'white-space: nowrap;'],
+                        'options' => ['style' => 'width: 12%;'],
                     ],
                 ],
             ]); ?>

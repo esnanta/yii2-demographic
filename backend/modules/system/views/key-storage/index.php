@@ -26,10 +26,11 @@ $this->params['breadcrumbs'][] = $this->title;
             'filterModel' => $searchModel,
             'layout' => "{items}\n{pager}",
             'options' => [
-                'class' => ['gridview', 'table-responsive'],
+                'class' => ['gridview', 'w-100'],
             ],
             'tableOptions' => [
-                'class' => ['table', 'text-nowrap', 'table-striped', 'table-bordered', 'mb-0'],
+                'class' => ['table', 'table-striped', 'table-bordered', 'mb-0', 'w-100', 'text-wrap', 'text-break'],
+                'style' => 'table-layout: fixed;',
             ],
             'columns' => [
                 ['class' => 'yii\grid\SerialColumn'],

@@ -87,6 +87,7 @@ Each stream uses a separate migration history.
 - [Components](docs/components.md)
 - [Console commands](docs/console.md)
 - [Project console extensions](docs/console_project.md)
+- [Public village dashboard](docs/frontend-dashboard.md)
 - [Testing](docs/testing.md)
 - [FAQ](docs/faq.md)
 
@@ -102,6 +103,7 @@ Each stream uses a separate migration history.
 
 ### Backend
 - [AdminLTE 3](https://adminlte.io/themes/v3/) dashboard theme
+- Backend CRUD index grids fit the content area and wrap long values instead of scrolling horizontally. Both CRUD templates use Bootstrap 4 utilities `w-100`, `text-wrap`, and `text-break`, with `table-layout: fixed` in the GridView table options.
 - Content management: articles, categories, static pages, menus, carousels and text blocks
 - Settings editor backed by the key-value storage component
 - [File manager](https://github.com/MihailDev/yii2-elfinder) and file storage

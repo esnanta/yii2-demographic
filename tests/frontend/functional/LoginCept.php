@@ -28,3 +28,7 @@ $I->expectTo('see that user is logged');
 $I->seeLink('Logout');
 $I->dontSeeLink('Login');
 $I->dontSeeLink('Signup');
+$I->seeElement('.main-header #frontend-backend-link', [
+    'href' => Yii::$app->urlManagerBackend->createAbsoluteUrl(['/site/index']),
+]);
+$I->seeLink(Yii::t('frontend', 'Backend'));
