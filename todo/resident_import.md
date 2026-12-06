@@ -176,6 +176,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 ## Progress log
 
+- 2026-12-06 — Owner Batch 6 report: five lint checks passed; reader 6 tests/68 assertions, cleanup 1/12, batch 4/5630 all passed; cleanup command help resolved. Full run 120 tests/18984 assertions, four acceptance connection errors (localhost:8080 unavailable), one Indonesian catalogue failure in DemographicTranslationTest. All backend functional and API/frontend functional tests passed. Owner requested compact responsive preview, first ten rows only, No column display only, confirmation above data. Source `0d198375cc0e2a271b61b9374872b629284af338` limits preview to No/NIK/name/sex/birth date with fixed width wrapping; full validation and persistence unchanged. Translation correction `6588717274cc9102319e98364a1144f6c03e1c10` adds missing import catalogue entries. Preview rendering test `f3b8128d21dfb7bbd8d1a69f3a2e0bb09bd59b2b` checks row limit, headers, action placement and display-only numbering. Targeted rerun and manual responsive verification pending; full regression not yet green. No change to XLSX schema or database.
+
 - 2026-12-06 — Batch 6 source review, archive hardening, cleanup command/tests and operational documentation delivered. Sample workbook generated outside repository. Final local regression and manual verification pending.
 
 - 2026-12-06 — Owner reran corrected ResidentImportAccessCept: PHP lint PASS, functional PASS (1 test, 28 assertions, 1.019s, 26 MB); temporary project permissions created and removed as reported. Batch 5 targeted automated verification passed. Manual browser, real CSRF/upload/commit flow, release hardening and final regression remain open. No application or test source changes in this update.
