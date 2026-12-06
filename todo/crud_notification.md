@@ -1,6 +1,6 @@
 # TODO — CRUD Success Notifications and Portable Console Gii Foundation
 
-Status: implementation and existing-project automated regression passed, 2026-12-06. Manual browser checks and clean compatible target portability verification remain open. Backend starter-kit CRUD Gii is excluded.
+Status: implementation, existing-project automated regression and isolated clean-target generation passed, 2026-12-06. Manual browser verification and final success-path review remain open. Backend starter-kit CRUD Gii is excluded.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ Status: implementation and existing-project automated regression passed, 2026-12
 - [x] Ensure foundation is available before model generation and dependent class loading; dry-run must handle missing prerequisites without writes.
 - [x] Validate required shared schema fields and primary key contract, with actionable errors; preserve configured groups and table prefix.
 - [x] Verify existing model/search generation, preservation and repeatability through owner-local previews and tests.
-- [ ] Verify clean compatible target generation end to end.
+- [x] Verify clean compatible filesystem target generation end to end using existing test schema metadata (FoundationGeneratorTest 4/44).
 
 ## Batch 4 — Console CRUD template
 
@@ -57,6 +57,8 @@ Status: implementation and existing-project automated regression passed, 2026-12
 - [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
 
 ## Progress log
+
+- 2026-12-06 — Owner-local lint passed for cleanGeneratorTarget.php and FoundationGeneratorTest.php. FoundationGeneratorTest PASS: 4 tests, 44 assertions (0.305 seconds), including clean target generation and preservation in a fresh process. Expected missing-foundation, noninteractive and unsafe-path rejections passed. No independent application installation or manual browser verification is evidenced by this log. Custom base-controller scenarios remain excluded at owner request.
 
 - 2026-12-06 — Owner excluded synthetic custom/incompatible base-controller scenarios from scope. Removed their temporary class creation and assertions; retained clean-target generation and preservation using the standard BaseController. Production generator compatibility guard remains unchanged. Clean-target runtime verification is pending.
 
