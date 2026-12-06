@@ -84,6 +84,10 @@ if ($canAccessSystem) {
                         'role' => 'button',
                     ]
                 ],
+                [
+                    'label' => FAS::icon('home') . ' ' . Html::encode(Yii::t('backend', 'Back to Frontend')),
+                    'url' => Yii::getAlias('@frontendUrl'),
+                ],
             ]
         ]); ?>
         <!-- /left navbar links -->
@@ -245,7 +249,7 @@ if ($canAccessSystem) {
                             'visible' => Yii::$app->user->can('resident.index'),
                         ],
                         [
-                            'label' => Yii::t('backend', 'Families'),
+                            'label' => Yii::t('backend', 'Family Group'),
                             'url' => '#',
                             'icon' => FAS::icon('users', ['class' => ['nav-icon']]),
                             'options' => ['class' => 'nav-item has-treeview'],
@@ -253,7 +257,7 @@ if ($canAccessSystem) {
                                 || Yii::$app->user->can('familyMember.index'),
                             'items' => [
                                 [
-                                    'label' => Yii::t('backend', 'Families'),
+                                    'label' => Yii::t('backend', 'Family Heads'),
                                     'url' => ['/family/index'],
                                     'icon' => FAR::icon('circle', ['class' => ['nav-icon']]),
                                     'active' => Yii::$app->controller->uniqueId === 'family',
@@ -544,10 +548,10 @@ if ($canAccessSystem) {
         <!-- main content -->
         <section class="content">
             <div class="container-fluid">
-                <?php if (Yii::$app->session->hasFlash('alert')) : ?>
+                <?php if (($alert = Yii::$app->session->getFlash('alert', null, true)) !== null) : ?>
                     <?php echo Alert::widget([
-                        'body' => ArrayHelper::getValue(Yii::$app->session->getFlash('alert'), 'body'),
-                        'options' => ArrayHelper::getValue(Yii::$app->session->getFlash('alert'), 'options'),
+                        'body' => ArrayHelper::getValue($alert, 'body'),
+                        'options' => ArrayHelper::getValue($alert, 'options'),
                     ]) ?>
                 <?php endif; ?>
                 <?php echo $content ?>

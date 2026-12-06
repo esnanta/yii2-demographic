@@ -13,6 +13,42 @@ use common\models\Resident;
 
 class ResidentIntegrityTest extends Unit
 {
+    public function testIdentityNumberFormatAndUpdate(): void
+    {
+        $transaction = Resident::getDb()->beginTransaction();
+        try {
+            $nik = '0' . str_pad((string) random_int(0, 999999999999999), 15, '0', STR_PAD_LEFT);
+            $resident = new Resident(['resident_name' => 'Synthetic NIK test', 'identity_number' => $nik]);
+            $this->assertTrue($resident->save(), json_encode($resident->getErrors()));
+            $resident->resident_name = 'Synthetic NIK updated';
+            $this->assertTrue($resident->save(), json_encode($resident->getErrors()));
+            $this->assertSame($nik, Resident::findOne($resident->id)->identity_number);
+
+            foreach ([substr($nik, 1), $nik . '0', 'a' . substr($nik, 1), $nik . "\n", ' ' . substr($nik, 1)] as $invalid) {
+                $candidate = new Resident(['resident_name' => 'Invalid NIK', 'identity_number' => $invalid]);
+                $this->assertFalse($candidate->validate(['identity_number']));
+                $this->assertTrue($candidate->hasErrors('identity_number'));
+            }
+            $duplicate = new Resident(['resident_name' => 'Duplicate NIK', 'identity_number' => $nik]);
+            $this->assertFalse($duplicate->validate(['identity_number']));
+            $this->assertTrue($duplicate->hasErrors('identity_number'));
+            $this->assertTrue($resident->softDelete());
+            $this->assertFalse($duplicate->validate(['identity_number']));
+            $this->assertTrue((new Resident(['resident_name' => 'Optional NIK']))->validate(['identity_number']));
+
+            // The shared pattern must be usable by the client-side JavaScript RegExp.
+            foreach ($resident->getActiveValidators('identity_number') as $validator) {
+                if ($validator instanceof \yii\validators\RegularExpressionValidator) {
+                    $this->assertSame('/^[0-9]{16}(?![\s\S])/', $validator->pattern);
+                    return;
+                }
+            }
+            $this->fail('Identity number format validator is missing.');
+        } finally {
+            $transaction->rollBack();
+        }
+    }
+
     public function testDeathHistoryProtectsResidentAndBirthDate(): void
     {
         $transaction = Resident::getDb()->beginTransaction();

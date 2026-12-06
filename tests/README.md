@@ -172,3 +172,15 @@ Failure reports and screenshots are written to the output directory configured b
 - [Project console and migration workflows](../docs/console_project.md)
 - [Test agent instructions](AGENTS.md)
 - [Testing principles](../.agents/testing_principles.md)
+
+## Resident import unit verification
+
+The backend unit suite retains Yii2 module `transaction: true`. Template and reader tests run normally there. The database-backed ResidentImportBatchTest lives in the existing common unit suite alongside the other concurrency integration tests, where `transaction: false` is already configured. No runtime override or new suite is necessary. The batch test creates and removes only its own synthetic records and audit identity.
+
+Run against the dedicated `TEST_DB_*` MySQL/InnoDB database, not the development or production database. Do not run concurrency tests in parallel against the same test database. An interrupted process may require inspecting and removing only its synthetic fixtures.
+
+```bash
+vendor/bin/codecept run -c tests/common unit ResidentImportBatchTest
+vendor/bin/codecept run -c tests/backend unit ResidentImportReaderTest
+vendor/bin/codecept run -c tests/backend unit ResidentImportTemplateTest
+```

@@ -3,6 +3,12 @@
 namespace backend\controllers;
 
 use Yii;
+use backend\components\ResidentImportTemplate;
+use backend\components\ResidentImportBatch;
+use backend\models\ResidentImportForm;
+use yii\web\UploadedFile;
+use yii\web\BadRequestHttpException;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use common\models\Resident;
 use backend\models\search\ResidentSearch;
 use common\base\BaseController;
@@ -29,6 +35,11 @@ class ResidentController extends BaseController
                     'delete' => ['post'],
                     'restore' => ['post'],
                     'reference-search' => ['get'],
+                    'download-template' => ['get'],
+                    'import' => ['get'],
+                    'validate-import' => ['post'],
+                    'confirm-import' => ['post'],
+                    'cancel-import' => ['post'],
                 ],
             ],
         ];
@@ -52,6 +63,108 @@ class ResidentController extends BaseController
             throw new \yii\web\BadRequestHttpException();
         }
         return Resident::searchReferences($term, (int) $page);
+    }
+
+    public function actionDownloadTemplate(): Response
+    {
+        $this->checkAccess('resident.create');
+        $workbook = (new ResidentImportTemplate())->build($this->referenceOptions());
+        $stream = fopen('php://temp', 'w+b');
+        if ($stream === false) {
+            $workbook->disconnectWorksheets();
+            throw new \RuntimeException('Unable to create template stream.');
+        }
+        try {
+            (new Xlsx($workbook))->save($stream);
+            rewind($stream);
+            Yii::$app->response->headers->set('Cache-Control', 'no-store');
+            return Yii::$app->response->sendStreamAsFile($stream, 'resident-template.xlsx', [
+                'mimeType' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        } catch (\Throwable $exception) {
+            fclose($stream);
+            throw $exception;
+        } finally {
+            $workbook->disconnectWorksheets();
+        }
+    }
+
+    public function actionImport(): string
+    {
+        $this->checkAccess('resident.create');
+        return $this->renderImport(new ResidentImportForm());
+    }
+
+    public function actionValidateImport(): string
+    {
+        $this->checkAccess('resident.create');
+        $model = new ResidentImportForm();
+        $model->file = UploadedFile::getInstance($model, 'file');
+        if (!$model->validate()) {
+            return $this->renderImport($model);
+        }
+        try {
+            $prepared = (new ResidentImportBatch())->prepare($model->file->tempName, (int) Yii::$app->user->id);
+        } catch (\Throwable $exception) {
+            $model->addError('file', Yii::t('backend', 'Unable to validate the upload. Select a new file and try again.'));
+            return $this->renderImport($model);
+        }
+        return $this->renderImport($model, $prepared['report'], $prepared['token']);
+    }
+
+    public function actionConfirmImport(): string|Response
+    {
+        $this->checkAccess('resident.create');
+        $token = $this->importToken();
+        try {
+            $result = (new ResidentImportBatch())->confirm($token, (int) Yii::$app->user->id);
+        } catch (\Throwable $exception) {
+            $result = ['success' => false, 'imported' => null, 'outcomeUnknown' => true, 'errors' => []];
+        }
+        if ($result['success']) {
+            $this->flashSuccess(Yii::t('backend', '{count} residents imported successfully.', [
+                'count' => $result['imported'],
+            ]));
+            return $this->redirect(Yii::$app->user->can('resident.index') ? ['index'] : ['import']);
+        }
+        Yii::$app->response->statusCode = 409;
+        return $this->renderImport(new ResidentImportForm(), null, null, $result);
+    }
+
+    public function actionCancelImport(): Response
+    {
+        $this->checkAccess('resident.create');
+        $cancelled = (new ResidentImportBatch())->cancel($this->importToken(), (int) Yii::$app->user->id);
+        if ($cancelled) {
+            $this->flashSuccess(Yii::t('backend', 'Import cancelled.'));
+        } else {
+            Yii::$app->session->setFlash('alert', [
+                'body' => \yii\helpers\Html::encode(Yii::t('backend', 'The import batch is unavailable or already used.')),
+                'options' => ['class' => 'alert-warning'],
+            ]);
+        }
+        return $this->redirect(['import']);
+    }
+
+    private function importToken(): string
+    {
+        $token = Yii::$app->request->post('token');
+        if (!is_string($token) || !preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            throw new BadRequestHttpException(Yii::t('backend', 'Invalid import token.'));
+        }
+        return $token;
+    }
+
+    private function renderImport(ResidentImportForm $model, ?array $report = null, ?string $token = null, ?array $result = null): string
+    {
+        Yii::$app->response->headers->set('Cache-Control', 'no-store, private');
+        Yii::$app->response->headers->set('Referrer-Policy', 'no-referrer');
+        return $this->render('import', [
+            'model' => $model,
+            'report' => $report,
+            'token' => $token,
+            'result' => $result,
+        ]);
     }
 
     public function actionIndex(): string
@@ -122,6 +235,7 @@ class ResidentController extends BaseController
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
+            $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -156,6 +270,7 @@ class ResidentController extends BaseController
                         && (string) Resident::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             } catch (StaleObjectException $exception) {
@@ -192,6 +307,7 @@ class ResidentController extends BaseController
             throw new \yii\web\ConflictHttpException($model->getFirstError('resident_name') ?? Yii::t('common', 'Unable to delete the record.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -208,6 +324,7 @@ class ResidentController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 

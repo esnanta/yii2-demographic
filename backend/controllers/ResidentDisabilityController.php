@@ -108,10 +108,7 @@ class ResidentDisabilityController extends BaseController
                 // Restoring an existing record also requires update permission.
                 $this->checkAccess('residentDisability.update', $deleted);
                 if ($deleted->restore()) {
-                    Yii::$app->session->setFlash('alert', [
-                        'body' => Yii::t('common', 'The existing disability record has been restored. Its original notes were retained.'),
-                        'options' => ['class' => 'alert-success'],
-                    ]);
+                    $this->flashSuccess(Yii::t('common', 'The existing disability record has been restored. Its original notes were retained.'));
                     return $this->redirect(['view', 'id' => $deleted->id]);
                 }
                 foreach ($deleted->getErrors() as $attribute => $errors) {
@@ -122,6 +119,7 @@ class ResidentDisabilityController extends BaseController
                 }
             } else {
                 if ($this->savePair($model)) {
+                    $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
@@ -158,6 +156,7 @@ class ResidentDisabilityController extends BaseController
                         && (string) ResidentDisability::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             } catch (StaleObjectException $exception) {
@@ -195,6 +194,7 @@ class ResidentDisabilityController extends BaseController
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -211,6 +211,7 @@ class ResidentDisabilityController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 

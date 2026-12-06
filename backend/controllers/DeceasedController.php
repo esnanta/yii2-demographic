@@ -111,10 +111,7 @@ class DeceasedController extends BaseController
             if ($deleted !== null) {
                 $this->checkAccess('deceased.update', $deleted);
                 if ($this->persistDeath($deleted, true)) {
-                    Yii::$app->session->setFlash('alert', [
-                        'body' => Yii::t('common', 'The previous death record has been restored. Review its original details before making corrections.'),
-                        'options' => ['class' => 'alert-success'],
-                    ]);
+                    $this->flashSuccess(Yii::t('common', 'The previous death record has been restored. Review its original details before making corrections.'));
                     return $this->redirect(['view', 'id' => $deleted->id]);
                 }
                 $model->addErrors($deleted->getErrors());
@@ -123,6 +120,7 @@ class DeceasedController extends BaseController
                 }
             } else {
                 if ($this->persistDeath($model)) {
+                    $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             }
@@ -160,6 +158,7 @@ class DeceasedController extends BaseController
                         && (string) Deceased::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             } catch (StaleObjectException $exception) {
@@ -199,6 +198,7 @@ class DeceasedController extends BaseController
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -220,6 +220,7 @@ class DeceasedController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 

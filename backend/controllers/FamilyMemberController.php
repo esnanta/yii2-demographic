@@ -110,6 +110,7 @@ class FamilyMemberController extends BaseController
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
+            $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -143,6 +144,7 @@ class FamilyMemberController extends BaseController
                         && (string) FamilyMember::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             } catch (StaleObjectException $exception) {
@@ -182,7 +184,7 @@ class FamilyMemberController extends BaseController
             try {
                 if ($model->transferTo((int) $form->family_id, $form->transfer_date,
                     $form->family_relationship === null || $form->family_relationship === '' ? null : (int) $form->family_relationship)) {
-                    Yii::$app->session->setFlash('success', Yii::t('common', 'Family membership transferred.'));
+                    $this->flashSuccess(Yii::t('common', 'Family membership transferred.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
                 // Domain workflows return false on stale locked sources; preserve HTTP conflict semantics.
@@ -238,6 +240,7 @@ class FamilyMemberController extends BaseController
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -254,6 +257,7 @@ class FamilyMemberController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 

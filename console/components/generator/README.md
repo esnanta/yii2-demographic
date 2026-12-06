@@ -51,7 +51,7 @@ Edit `config/config.php` to configure table groups, generator classes, template 
 
 The `groups` setting maps group names to lists of logical table names. The `master` and `transaction` groups are used by the corresponding CRUD commands. Consult the configuration for the available tables.
 
-The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. The model Gii generator also enforces a table allowlist in `_gii/model/Generator.php`; update that allowlist when adding supported tables. The model namespace and shared base classes are fixed by that generator. The CRUD generator implements shared mechanics in `_gii/crud/Generator.php`. Project-specific reference/helper mappings, listing profiles, numeric fields, hints and default ordering are configured in `config/config.php`.
+The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. Console model generation passes the configured table groups as the model Gii allowlist; the standalone web model generator retains its existing default table list. The model namespace and shared base classes are fixed by that generator. The CRUD generator implements shared mechanics in `_gii/crud/Generator.php`. Project-specific reference/helper mappings, listing profiles, numeric fields, hints and default ordering are configured in `config/config.php`.
 
 ## Commands
 
@@ -62,6 +62,15 @@ php console/yii generator/model-list
 ```
 
 Replace `TABLE_NAME`, `ANOTHER_TABLE`, `MODEL_NAME` and `ANOTHER_MODEL` in the examples with actual configured table names or model class names before running the commands.
+
+### Shared foundation
+
+```bash
+php console/yii generator/base --dryRun=1
+php console/yii generator/base
+```
+
+Creates missing `common/base/{BaseActiveRecord,BaseController,BaseQuery}.php` and `common/behaviors/{AuditBehavior,UuidBehavior}.php` from self-contained console templates. Existing regular files are preserved even when customized; identical files are unchanged. Unsafe targets (including symlink directories) are rejected. No overwrite option is provided. No database schema changes are performed. Model generation commands automatically preview and offer missing foundation files before rendering dependent models. A dry run with missing foundation reports blocked model generation without writing; declining foundation creation stops dependent generation. All selected table schemas are checked before any files are written. The target must use the existing common/backend/console namespace and alias conventions, shared audit/UUID/soft-delete/verlock schema, configured RBAC and the existing alert flash layout and translations. Review the target project configuration and dependencies before use.
 
 ### Models
 
@@ -154,11 +163,13 @@ A clean model generation produces four files per table (base, extended, query an
 - Table names use Yii prefix placeholders.
 - Native Gii schema rules and foreign-key relations are reused; relations target canonical models.
 - UUID and audit behaviors are inherited, not generated repeatedly.
-- Internal audit, UUID, soft-delete and verlock fields are excluded from user input rules. The schema must already contain verlock; its PHPDoc metadata and label are generated, and optimistic locking is inherited from BaseActiveRecord.
+- Internal audit, UUID, soft-delete and verlock fields are excluded from user input rules. The schema must already contain all shared foundation columns, a single integer id primary key, a non-null integer verlock defaulting to 0, a non-null is_deleted flag defaulting to 0 and nullable audit actor/deletion/update fields; its PHPDoc metadata and label are generated, and optimistic locking is inherited from BaseActiveRecord.
 - Unique validation includes soft-deleted records to match database uniqueness constraints.
 - Custom business validation belongs in extended models, not generated base models.
 
 ## CRUD conventions
+
+- Generated Create, Update and Delete actions call the shared `flashSuccess()` helper after successful persistence and version checks. Custom base controllers must extend `common\base\BaseController` and preserve its access, version and flash contracts. The target needs the `backend` translation catalogue and session alert layout. Existing controllers are adapted in place, not regenerated.
 
 - Controllers extend `common\base\BaseController` and check permissions such as `example.index`, `example.view`, `example.create`, `example.update` and `example.delete`. Compound model permission prefixes use lower camel case (e.g. `exampleItem.index`).
 - Delete uses POST and the model's soft-delete contract; failed deletion is not treated as success.
@@ -193,3 +204,11 @@ The demographic console templates are the source of shared MVC conventions. Chan
 Current limitations: reference dropdowns load all active choices; large reference datasets may require paginated or asynchronous lookups, and dependent dropdowns require additional implementation. Server-side domain validation, related-record access policies, sensitive grid fields, restore UI and RBAC migrations remain separate tasks. A successful preview does not prove generated PHP or database operations work at runtime. VL.3 first tranche adds generator ownership and internal-field protections; Generated CRUD templates now carry hidden update versions and POST delete versions, validate expected versions and map stale conflicts to HTTP 409 (malformed/missing versions to 400). Runtime template and domain integration verification remains pending; existing MVC is not changed. Do not regenerate existing controllers/views for the verlock revision.
 
 The backend development Gii model registration points to the same model generator; the starter-kit CRUD generator remains separate. Console generation is the preferred project workflow.
+
+### Notification verification
+
+The project uses the `backend` catalogue for standard CRUD success messages and the existing alert session layout. The receiving layout must retrieve the alert payload once with `getFlash('alert', null, true)` and render its body and options from that payload; explicit consumption prevents repeated alerts on refresh. Run `ConsoleGeneratorTest`, `FoundationGeneratorTest`, `DemographicTranslationTest`, and the backend functional suite using the commands in [testing documentation](../../../tests/README.md). Existing-project dry-run and full regression checks passed (131 tests, 20494 assertions); isolated clean-target generation also passed.
+
+### Clean-target smoke test
+
+Run `vendor/bin/codecept run -c tests/common unit FoundationGeneratorTest` with the dedicated `TEST_DB_*` connection. The clean-target case starts a fresh PHP process, redirects common/backend aliases to a disposable directory, uses the existing test schema for metadata (no schema or data writes), and exercises the real generator confirmation/write flow. It checks generated class origins, syntax, repeatability, protected customizations and standard BaseController inheritance. This is not a complete independent Yii2 installation or a browser test; verify target-specific dependencies, user model, reference helpers, translations, RBAC and layout separately. Owner-local verification passed on 2026-12-06: FoundationGeneratorTest 4 tests, 44 assertions, including the clean-target case.

@@ -23,7 +23,8 @@ Before changing code:
 - Prefer small, focused, reversible changes over broad refactors.
 - Do not modify unrelated files.
 - Preserve existing uncommitted or remote work.
-- Complete and verify one logical change before proceeding to the next.
+- Prefer coherent implementation batches; split a batch into smaller stages only when its scope or risk warrants it. Keep commits small, focused and independently reviewable.
+- Complete and verify each logical change within the batch before proceeding to the next batch.
 - Review the diff before committing.
 - Stage and commit only files related to the current logical change.
 - Use clear, descriptive commit messages in English.
@@ -59,6 +60,8 @@ Follow Yii2 MVC conventions and the detailed design guidance in `.agents/se_prin
 - Check existing relations, validators, behaviors, events, query classes, and components before adding duplicate logic.
 
 ### Controllers
+
+- Emit user-facing success notifications through the shared controller helper only after successful persistence, transaction completion and expected-version checks. Preserve failure responses and specialized workflow messages; do not emit success for GET forms, rejected requests or rollbacks.
 
 - Keep controllers focused on request/command orchestration.
 - Controllers should receive input, load or construct models, invoke model/service/component behavior, and return the appropriate response.
@@ -129,6 +132,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 ## Testing and verification
 
 - Follow `tests/AGENTS.md` for testing instructions, `.agents/testing_principles.md` for testing design decisions, and `tests/README.md` for runnable commands.
+- Runtime verification is performed locally by the repository owner. Provide runnable commands and record the owner's reported results; do not claim unexecuted tests passed.
 - Start with the smallest relevant test or command.
 - Verify that existing behavior remains intact.
 - Do not remove or weaken tests merely to make an implementation pass.
@@ -142,9 +146,9 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
   php console/yii help project-rbac-migrate
   ```
 
-- Use targeted lint and relevant tests for narrow changes. Run full regression at stage closeout or when shared behavior or broad changes warrant it; do not require all suites for each small module change.
+- Use targeted lint and tests relevant to the current batch. Defer full regression testing to final implementation closeout.
 - If verification cannot be completed, state the limitation clearly.
-- Always present `git pull --ff-only origin dev` in its own shell code block, separate from verification, migration and testing commands. Present related verification commands together in one copyable shell code block in execution order: PHP lint, migration when applicable, targeted test, full affected suite, and relevant regression suite. Keep lint commands compact, one command per line without blank lines between lint commands; combine with related execution commands when practical. Keep destructive operations separately gated by confirmed database targets. Keep the explicit PHP CLI buffering option for functional tests.
+- Always present `git pull --ff-only origin dev` in its own shell code block, separate from verification, migration and testing commands. Present all verification commands relevant to the current batch together in one copyable shell code block in execution order: PHP lint, migration when applicable, and targeted tests. Include full regression commands in the final closeout batch only. Keep lint commands compact, one command per line without blank lines between lint commands; combine with related execution commands when practical. Keep destructive operations separately gated by confirmed database targets. Keep the explicit PHP CLI buffering option for functional tests.
 - Review the final diff for unintended changes before committing.
 
 ## Documentation

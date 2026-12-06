@@ -112,7 +112,11 @@ After confirming the disposable target and reviewing dependencies, remove dummy 
 php console/yii project-dummy-migrate/down all --interactive=0
 ```
 
-Roll back dummy migrations before project schema/reference rollback. The controller preserves all native Yii migration actions and options. Never use project-dummy-migrate/fresh: it can drop the entire schema, not only dummy data. Do not override the configured path, history or DB connection in routine use. Each migration is atomic, but up/down across both migrations is not a single transaction. If an operation stops partway, inspect dummy history and resolve the reported dependency or prerequisite before retrying. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
+Roll back dummy migrations before project schema/reference rollback. The controller preserves all native Yii migration actions and options and adds a guarded reset action. Never use project-dummy-migrate/fresh: it can drop the entire schema, not only dummy data. Do not override the configured path, history or DB connection in routine use. Each migration is atomic, but up/down across both migrations is not a single transaction. If an operation stops partway, inspect dummy history and resolve the reported dependency or prerequisite before retrying. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
+
+## Reset demographic transaction data
+
+On a verified disposable development database, stop application writes and back up needed data. Run `php console/yii project-dummy-migrate/reset`, review database and row counts, then type `RESET <database-name>`. This permanently removes deceased, marriage, resident_disability, family_member, family and resident records (including soft-deleted/manual/imported data), and clears dummy migration entries except the base marker. It uses transactional DELETE with foreign keys enabled, requires interactive development/test mode and InnoDB, and preserves other tables, schema and auto-increment counters. No ordinary migration history is changed. Run `php console/yii project-dummy-migrate/up` to restore the synthetic baseline. Use `php tests/bin/yii project-dummy-migrate/reset` only when intentionally resetting a separate disposable test database. Do not run concurrently with application writes or imports.
 
 ## Project RBAC migration workflow
 
@@ -196,3 +200,7 @@ When adding or modifying migrations:
 - keep the four normal migration streams and the optional dummy stream separate and use `{{%table_name}}` with the configured `DB_TABLE_PREFIX`.
 
 For general Yii2 console commands, continue to use [`docs/console.md`](console.md).
+
+## Project code generation
+
+Use `php console/yii generator/base --dryRun=1` to preview the five shared foundation files, then `php console/yii generator/base` to create missing files with interactive confirmation. Existing foundation files are never overwritten. Model generation checks selected schemas and offers missing foundation files before dependent model generation. Use `php console/yii generator/model religion --dryRun=1` and `php console/yii generator/crud-master --dryRun=1` for non-writing previews. Review generated files before committing; do not regenerate existing custom controllers for notification changes. For compatible target prerequisites, translation/alert layout, schema and separate RBAC setup, see [console generator documentation](../console/components/generator/README.md). Clean-project end-to-end portability is not yet verified.

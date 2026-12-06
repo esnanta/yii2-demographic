@@ -92,6 +92,24 @@ class ConsoleGeneratorTest extends Unit
                 $this->assertStringNotContainsString('white-space: nowrap', $listing);
             }
             $controller = $rendered[$name . 'Controller.php'];
+            $this->assertSame(3, substr_count($controller, '$this->flashSuccess('));
+            foreach (['saved', 'updated', 'deleted'] as $operation) {
+                $message = 'Data ' . $operation . ' successfully.';
+                $this->assertNotEmpty($translations[$message] ?? null);
+                $this->assertStringContainsString(
+                    "\$this->flashSuccess(Yii::t('backend', " . var_export($message, true) . "));",
+                    $controller
+                );
+            }
+            $existingController = file_get_contents(Yii::getAlias('@backend/controllers/' . $name . 'Controller.php'));
+            foreach (['saved', 'updated', 'deleted', 'restored'] as $operation) {
+                $message = 'Data ' . $operation . ' successfully.';
+                $this->assertSame(1, substr_count(
+                    $existingController,
+                    "\$this->flashSuccess(Yii::t('backend', " . var_export($message, true) . "));"
+                ), $name . ': ' . $operation);
+            }
+            $this->assertStringNotContainsString("setFlash('success'", $existingController);
             // Full CRUD previews must preserve all existing application-owned files.
             foreach ($full as $file) {
                 $this->assertArrayHasKey($file->path, $before);
@@ -116,6 +134,34 @@ class ConsoleGeneratorTest extends Unit
             foreach ($before as $path => $hash) {
                 $this->assertSame($hash, hash_file('sha256', $path));
             }
+        }
+    }
+
+    public function testSharedSchemaContractRejectsIncompatibleTables(): void
+    {
+        $db = Yii::$app->db;
+        $table = $db->tablePrefix . 'religion';
+        $schema = $db->getTableSchema($table, true);
+        $check = [\console\components\generator\_gii\model\Generator::class, 'assertCompatibleSchema'];
+        $check($schema, $table);
+        $this->assertNotNull($schema);
+        foreach (['uuid', 'verlock', 'is_deleted', 'created_by'] as $column) {
+            $invalid = clone $schema;
+            unset($invalid->columns[$column]);
+            try {
+                $check($invalid, $table);
+                $this->fail('Missing column was accepted: ' . $column);
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString($column, $exception->getMessage());
+            }
+        }
+        $invalid = clone $schema;
+        $invalid->primaryKey = ['id', 'uuid'];
+        try {
+            $check($invalid, $table);
+            $this->fail('Composite primary key was accepted.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('primary key', $exception->getMessage());
         }
     }
 
