@@ -43,13 +43,13 @@ Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome
 
 ## 1. Dynamic XLSX template
 
-- [ ] Generate XLSX on demand from the application; do not commit static generated workbooks.
+- [x] Generate XLSX on demand from the application; do not commit static generated workbooks.
 - [x] Use Residents (data entry), Instructions (format, required fields, examples, limits) and References sheets; workbook structure verified by owner test. Live reference freshness remains pending.
 - [x] Define an explicit import allowlist aligned with canonical Resident safe attributes; share the column definition between template and parser.
 - [x] Preserve stable headers and document the expected sheet/header layout; reject unknown or disallowed data columns.
 - [x] Format NIK, passport and stay permit identifiers as text; protect 16-digit NIK against Excel numeric precision loss; document YYYY-MM-DD birth dates. Template round-trip passed; reader date rejection tested separately in Batch 3.
 - [ ] Provide dropdowns where practical for sex, blood type and active database references; derive code/label lists from existing helpers and reference models, not duplicated hardcoded business rules.
-- [ ] Provide clear reference ID/label instructions and unambiguous mapping; validate server-side against current active references regardless of Excel dropdowns.
+- [x] Provide clear reference ID/label instructions and unambiguous mapping; validate server-side against current active references regardless of Excel dropdowns.
 - [ ] Verify template round-trip, blank data area, headers, text formats, instructions and reference freshness.
 
 ### Batch 2 source delivery (2026-12-06)
@@ -61,6 +61,8 @@ Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome
 - [ ] Verify actual reference freshness with current database and access denial for unauthorized users. Automated route/access coverage remains pending.
 
 ### Approved import columns
+
+The current workbook has 17 headers: display-only `No` in A, followed by the 16 attributes below in B–Q. `No` is prefilled 1–500, ignored by persistence, and number-only rows are skipped. The old 16-column template is no longer accepted.
 
 | Attribute | Format / rule | Required |
 | --- | --- | --- |
@@ -92,7 +94,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [x] Reject numeric NIK cells that cannot reliably preserve all 16 digits; do not silently round, reconstruct or coerce identifiers.
 - [x] Validate all rows and collect all actionable errors before any resident write; reuse canonical Resident validators and explicit allowlist, including active references.
 - [x] Detect duplicate nonblank NIK within the file and against active and soft-deleted database rows. Report related row numbers for internal duplicates.
-- [ ] Keep NIK optional as in the existing model; warn that re-uploading a new batch with blank NIK may create duplicates. Do not deduplicate by name or upsert.
+- [x] Keep NIK optional as in the existing model; warn that re-uploading a new batch with blank NIK may create duplicates. Do not deduplicate by name or upsert.
 - [ ] Report data number, actual Excel row, attribute/column and actionable message; distinguish structural, validation and persistence/conflict errors. Summarize valid/invalid rows separately from error count.
 - [ ] Show a read-only preview and summary only allowing confirmation if every row passes; no resident writes during validation.
 - [ ] Verify valid/invalid/boundary files, multiple errors in one row, blank-row numbering, exact NIK preservation and no database changes.
@@ -109,9 +111,9 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 - [ ] Follow content module temporary-file/token conventions where they satisfy requirements; proposed fallback: private runtime storage, no new table.
 - [x] Bind a cryptographically random batch token to the authenticated operator and validated file/payload, verify SHA-256 integrity, and enforce 30-minute expiry.
-- [ ] Keep files outside public web paths with restricted permissions; never trust client-submitted preview attributes or file paths.
+- [x] Keep files outside public web paths with restricted permissions; never trust client-submitted preview attributes or file paths.
 - [ ] Prevent concurrent/repeated execution of the same batch with atomic claim/locking and single-use confirmation; address commit/response failure and replay behavior, including rows without NIK.
-- [ ] Remove temporary data on successful import, cancellation and expiry; implement bounded cleanup and define failed-import behavior.
+- [x] Remove temporary data on successful import, cancellation and expiry; implement bounded cleanup and define failed-import behavior.
 - [ ] Enforce resident.create on all import/download/validation/confirmation routes, plus POST and CSRF for upload/confirmation/cancellation mutations; reject unauthorized direct requests.
 - [ ] Escape report/preview content, avoid logging full NIK or other resident personal data, and do not expose raw SQL/exception details.
 - [ ] Verify ownership, tampering, expiration, repeat/concurrent confirmation, unauthorized access, HTTP methods and CSRF.
@@ -142,7 +144,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 - [x] Add "Download Template" and "Import Residents" alongside existing Add New Resident in backend/views/resident/index.php, gated by resident.create.
 - [ ] Keep index simple; do not change existing search, visibility filters, GridView or CRUD behavior.
-- [ ] Add dedicated import page (not modal) with upload, instructions, validation report, preview, confirmation and navigation back to index.
+- [x] Add dedicated import page (not modal) with upload, instructions, validation report, preview, confirmation and navigation back to index.
 - [x] Keep controller focused on request orchestration and views on presentation; place substantial parsing/transaction logic in an appropriate Resident-specific component/form following existing content module conventions.
 - [ ] Use existing Yii translation conventions, UI styling and safe rendering.
 - [x] No new RBAC permission/migration, no planned schema migration, generic import framework, queue or permanent import-history table.
@@ -160,7 +162,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Run PHP lint and targeted common/backend tests after each logical implementation stage.
 - [ ] Run full affected common unit and backend functional suites (PHP CLI output_buffering=65536 for functional tests), plus relevant frontend regression according to tests/README.md.
 - [ ] Verify dedicated TEST_DB_* target before database-backed tests; use synthetic data and do not reset production/development databases.
-- [ ] Measure 500-row validation/import runtime and memory use; verify limits are practical and synchronous workflow remains suitable.
+- [x] Measure 500-row validation/import runtime and memory use; verify limits are practical and synchronous workflow remains suitable.
 - [ ] Perform manual browser review: download, fill, upload, error correction, preview, confirmation, success, cancellation and existing index.
 - [ ] Update relevant user/developer documentation to describe verified behavior only.
 - [ ] Review focused diffs, commit each verified logical change with English messages, push approved scope only to dev using fast-forward updates, verify remote HEAD.
@@ -174,7 +176,19 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Owner runs lint and final regression with dedicated TEST_DB_* configuration, verifies cleanup command under the application OS account and schedules it in deployment. Verify workbook in browser, correct two cells, cancel and confirm, inspect CSRF and audit records. Record actual runtime and memory.
 - [ ] Remaining limitations to acknowledge at final sign-off: actual deadlock/commit-uncertainty fault injection, separate PHP process contention and failure near row 500 not yet exercised; existing controlled two-session tests passed. Archive hardening is defense in depth, not a complete proof against every malformed workbook. Multi-host independent runtime unsupported. Scheduled cleanup requires deployment configuration. No claim of completed full regression or production readiness until owner evidence.
 
+### Final verification gate
+
+- [x] Owner verified numbered workbook template, reader and atomic batch tests; manual import succeeded.
+- [x] Owner verified consolidated dummy reset controller: both PHP lint checks, both console help commands, console unit 3 tests/14 assertions (0.097s, 18 MB).
+- [ ] Rerun ResidentImportPreviewTest after isolated asset manager correction (05c6ec3e); last reported run failed before assertions.
+- [ ] Start acceptance test HTTP server and rerun full Codeception regression against dedicated TEST_DB_*; prior full run had four connection errors and one translation failure, translation subsequently passed.
+- [ ] On a confirmed disposable development database, verify interactive reset removes imported and soft-deleted records, preserves references/users/RBAC and allows dummy reseed. Bootstrap and guard tests do not prove destructive execution. Discard old import previews and stop application writes before reset.
+- [ ] Verify browser progress overlay during validation/confirmation, actual imported-count alert after commit, cancellation and error handling; confirm remaining manual template/reference/CSRF checks.
+- [ ] Record final owner results and accept or resolve remaining concurrency/fault-injection limitations before closeout. No additional feature expansion planned.
+
 ## Progress log
+
+- 2026-12-06 — Owner reported consolidated ProjectDummyMigrateController lint PASS (2 files), help resolves in development and test console, 3 tests/14 assertions PASS (0.097s, 18 MB), including noninteractive rejection. Recorded final verification gate and reconciled checklist against earlier reported evidence. Actual reset/reseed, latest preview test, browser feedback and full regression still pending. No source changes or database writes in this update.
 
 - 2026-12-06 — Owner approved consolidation of reset into ProjectDummyMigrateController. Commit `aa753451693e02d724672a80bda1175aa1567b75` replaces `demographic-data/reset` with `project-dummy-migrate/reset`, deletes the separate controller without alias, preserves native migration actions, retains all reset safeguards and rejects alternate DB/history configuration. README and console/dummy docs now use the single reset route. Console unit coverage added for action placement and noninteractive rejection; local runtime and disposable database reset/reseed verification pending. No database deletion performed.
 
