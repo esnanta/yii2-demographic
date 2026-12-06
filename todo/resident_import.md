@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 1 static preparation partially completed; implementation and runtime verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 2 local dependency smoke test passed (owner evidence); dependency push and feature implementation pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -34,10 +34,12 @@ Batch boundary: no feature code written. GitHub connection permits source inspec
 
 - [x] Owner approved `phpoffice/phpspreadsheet`; owner will execute targeted local tests, with full regression deferred to final closeout. Provide all related verification commands together in one shell block, separate from the synchronization command.
 - [x] Inspect `backend/controllers/UserProfileController.php`, `backend/views/user-profile/index.php` and `common/config/base.php`: existing avatar upload uses file-kit UploadAction/DeleteAction, CSRF enabled, verb filtering, size/type validation, user-scoped session key and server-side ownership/path checks. Default fileStorage writes to `@storage/web/source` and exposes a base URL. Reuse applicable security conventions, not the public avatar storage or image-specific action. Resident XLSX upload should use a Yii UploadedFile/form validator and private runtime batch storage, with no public download URL for uploaded data.
-- [ ] Owner resolves Composer dependency on local dev using `composer require phpoffice/phpspreadsheet`; review both composer.json and generated composer.lock, verify platform requirements, validate lock and run XLSX round-trip smoke test. Commit dependency files together after successful verification; no unrelated package upgrades.
-- [ ] Record owner-side Composer version, selected package version, dependency commit and targeted verification evidence; inspect updated dev before implementing template generator and its tests.
+- [x] Owner installed PhpSpreadsheet 5.12.0 locally on dev using `composer require phpoffice/phpspreadsheet` (constraint ^5.12). Seven packages added, zero updated or removed; composer validate, platform checks (PHP 8.4.28) and XLSX round-trip preserving leading-zero 16-digit identifier passed in supplied log.
+- [x] Owner approved exact private storage directory `backend/runtime/resident-import/` (Yii alias `@backend/runtime/resident-import`); keep outside web root, restrict permissions and apply batch cleanup.
+- [ ] Review complete generated composer.lock diff and commit/push both dependency files together. Supplied log ends during diff and contains no commit or push evidence; remote dev composer.json still lacks PhpSpreadsheet.
+- [ ] Record dependency commit and inspect updated remote dev before implementing template generator and its tests. Composer plugin/runtime API versions reported, executable version not reported.
 
-Dependency gate: the available isolated environment has PHP CLI but no Composer executable, repository checkout/vendor or reachable Packagist DNS. A correct generated lockfile cannot be produced here. Do not manually fabricate composer.lock or commit a manifest-only dependency change. No feature source or dependency files changed in this preparation step. Local test database and working tree verification remain owner-side.
+Dependency gate: local dependency installation verified by owner log; remote dependency files not yet synchronized. Do not fabricate composer.lock or commit a manifest-only dependency change. Local database baseline remains owner-side. Audit reports six advisories in symfony/http-foundation and symfony/yaml, two abandoned packages (swiftmailer/swiftmailer and trntv/cheatsheet), and test-support PSR-4 warnings. No advisory for PhpSpreadsheet in supplied output. Track dependency/security remediation separately; do not expand resident import scope into unrelated upgrades.
 
 ## 1. Dynamic XLSX template
 
@@ -133,6 +135,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Owner supplied successful local PhpSpreadsheet 5.12.0 installation/platform/round-trip log and approved private runtime path. Remote manifest still unchanged. Root AGENTS.md updated with batch workflow, owner-local runtime verification, grouped targeted commands and final-only full regression (`99be0305e83d6940b7fd953edbc5e9f6b3a65afd`). Dependency synchronization remains pending.
 
 - 2026-12-06 — Batch 2 preparation: owner approved PhpSpreadsheet and targeted owner-side verification; UserProfileController upload conventions inspected. Public avatar storage is unsuitable for resident PII; private Yii upload workflow retained. Composer resolution and template implementation pending dependency gate.
 
