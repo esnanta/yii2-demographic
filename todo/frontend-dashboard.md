@@ -1,0 +1,88 @@
+# TODO — Frontend Demographic Dashboard
+
+Status: scope approved by owner, 2026-12-06. Planning only; implementation and runtime verification pending.
+
+## 0. Scope and implementation contract
+
+- [x] Public, read-only dashboard at existing frontend site/index; no login, filters, CRUD, individual detail links or report generation.
+- [x] Dataset represents one village within one district, regency/city and province. Exclude geographic distribution charts and geographic filters.
+- [x] Use server-side aggregate statistics and the existing Flot dependency (npm-asset/flot) and common/assets/Flot.php. No new chart library or dependency.
+- [x] Use the existing Bootstrap 4, AdminLTE, Font Awesome, Yii2 MVC, translation and asset conventions.
+- [x] Include all agreed indicators below; five calendar years including the current year, annual event buckets; population pyramid with five-year age groups.
+- [x] Owner approved incremental implementation with related tasks batched for efficiency.
+- [x] Review root AGENTS.md, engineering principles, tests/AGENTS.md, existing dashboard placeholder, declared dependencies, demographic models/query scopes and dummy dataset documentation; confirm dev exists.
+- [ ] Before implementation, recheck dev HEAD, local working tree where available, applicable instructions, README, testing principles, suite configuration, fixtures, reference labels/helpers and actual asset usage.
+- [ ] Verify Flot asset distribution and required chart options/plugins in installed environment; prefer existing assets and only register additional already-installed scripts if necessary. Use bar visualization rather than requiring a new doughnut plugin.
+- [ ] Confirm dedicated TEST_DB_* connection before any test writes; use synthetic fixtures, no production data.
+
+### Architecture and statistical contract
+
+Proposed files: frontend/controllers/SiteController.php (existing actionIndex), frontend/models/Dashboard.php (new yii\base\Model for aggregate read model), frontend/views/site/index.php (existing), frontend/views/site/_dashboard/ partials (_summary.php, _population.php, _events.php, _distribution.php as needed). Reuse common/assets/Flot.php, existing common model/query scopes and helpers. Keep SQL out of views; thin controller; no new API, service hierarchy, repository layer, database migration, or RBAC change planned. Use ActiveQuery/Query Builder, yii\db\Expression, ArrayHelper, Json, View::registerJs, AssetBundle, formatter and Yii::t as appropriate. Aggregate in SQL where practical; never serialize individual rows to the browser.
+
+Use a consistent application-local as-of date. Population characteristics use non-deleted living residents (Resident::find()->alive()); BaseQuery excludes soft-deleted rows by default. Family count is non-deleted administrative family records; family membership uses FamilyMember::find()->current(as-of date), living residents and non-deleted families. Deduplicate residents within a family and avoid join multiplication. Average family size = qualifying membership count / non-deleted family count; no families means not applicable. Include zero-member families separately when present so distribution reconciles with family count. This is a proposed edge-case convention, not a new domain rule.
+
+Count dated marriage, divorce and death events, not record creation dates, and exclude future events. Use confirmed(), divorced() and byDeathPeriod() as applicable. Historical events remain countable irrespective of current life/marital status; proposal/engagement-only records do not count as marriages. Use annual buckets for current year minus four through current year, zero-fill missing years, and label current year as partial. All-time dummy event totals are not automatically the five-year or current-year totals.
+
+Keep unknown/null values visible as appropriate, distinguish unavailable data from zero, and exclude missing/invalid/future birth dates from age calculations with an unknown-age count. Use reference/helper labels rather than hardcoded codes, and meaningful order for ordinal categories. Disability counts are distinct living residents per type; multiple types can overlap. Public output contains aggregates only; avoid small-cell cross-tabulation and personal identifiers. Consider disclosure risk for very small sensitive groups; any material suppression policy or changed indicator scope needs owner agreement.
+
+## 1. FD.1 — Dashboard foundation and KPI summary
+
+- [ ] Implement frontend Dashboard read model and prepare aggregate data in SiteController::actionIndex().
+- [ ] Replace placeholder with responsive dashboard shell; retain existing frontend layout and behavior of unrelated actions.
+- [ ] Display living population, families, male and female population, current-year marriages, divorces and deaths, average family size.
+- [ ] Handle unknown sex, empty database, zero denominator, soft-deleted data and historical events correctly.
+- [ ] Register existing chart assets only where needed; ensure translated titles/labels, formatted counts and no individual data in view payload.
+- [ ] Add focused tests for counts, date boundaries, guest access and read-only response. Verify and commit logical batch.
+
+## 2. FD.2 — Population structure
+
+- [ ] Population pyramid: horizontal bars, male/female mirrored around zero, five-year groups (0–4 through 70–74, 75+), symmetric axis and absolute count labels/tooltips; account for unknown sex/age outside plotted groups.
+- [ ] Age composition: stacked bar for 0–14, 15–64, 65+ with unknown age separately reported; age as of request date.
+- [ ] Marital status: horizontal bar using existing MaritalStatusHelper labels; living residents only; unknown category retained.
+- [ ] Test birthday boundaries, null/future dates, sex categories, living/soft-deleted scopes and reconciliation; verify chart rendering. Commit logical batch.
+
+## 3. FD.3 — Demographic events
+
+- [ ] Marriage/divorce trend: two-series line chart using marriage_date and divorce_date, annual counts for five calendar years.
+- [ ] Mortality trend: separate line chart using death_date and same period.
+- [ ] Show partial current year, zero-filled missing years, integer count axes; KPI year counts reconcile with last trend bucket.
+- [ ] Test proposal-only events, events ended by death/divorce, soft deletes, future dates, year rollover and historical events of deceased residents. Verify and commit logical batch.
+
+## 4. FD.4 — Socioeconomic distribution
+
+- [ ] Education: horizontal bars in reference/educational order, all relevant categories, unknown included; label as recorded education of living residents, not adult attainment rate.
+- [ ] Occupation: horizontal bars, top ten known categories plus Other and Unknown as needed; deterministic ties.
+- [ ] Income: ordered bars using existing income reference categories; distinguish unknown from zero income.
+- [ ] Test reference labels, category ordering, null categories, top-N reconciliation and living/soft-deleted scopes. Verify and commit logical batch.
+
+## 5. FD.5 — Resident characteristics
+
+- [ ] Religion: horizontal bars for recorded categories including unknown.
+- [ ] Blood type: column chart using existing helper categories including unknown.
+- [ ] Nationality: bar chart (or doughnut only if existing assets support it without new dependencies); include unknown and meaningful labels.
+- [ ] Disability: horizontal bars by type, distinct living residents per type; clearly label overlapping categories and unique total if shown; do not imply additive total.
+- [ ] Test null/reference categories, duplicate/overlapping disability links, deleted links/residents, and aggregate-only public payload. Verify and commit logical batch.
+
+## 6. FD.6 — Family composition
+
+- [ ] Family-size column chart: 1–6 members and 7+, plus zero-member category if needed; current qualifying memberships only.
+- [ ] Reconcile chart totals with family KPI and weighted membership counts before bucketing; ensure average uses same population and denominator.
+- [ ] Test ended/future memberships, deceased residents, soft-deleted families/memberships, duplicate joins, empty families and empty dataset. Verify and commit logical batch.
+
+## 7. FD.7 — Integration, verification and closeout
+
+- [ ] Assemble layout: summary, full-width pyramid, event trends, population/social distributions and family-size chart; omit geographic section. Use responsive Bootstrap cards, consistent colors, legible labels and meaningful empty states.
+- [ ] Verify Flot render/resize, tooltip and axis behavior, mobile/desktop layout, localization, no JavaScript errors, and no missing asset requests in browser.
+- [ ] Review public response/HTML/JS for absence of names, identity numbers, family numbers, addresses, individual IDs/UUIDs or individual records; verify no dashboard write paths or detail links.
+- [ ] Check query counts, joins, aggregate execution and relevant indexes; avoid N+1 and full-record materialization. Cache only if measurement justifies it, using Yii cache; obtain approval for material scope changes.
+- [ ] Verify deterministic dummy scenario in disposable environment when available: 200 resident rows, 180 living, 20 deceased, 50 families, 60 marriage rows of which 55 are dated marriage events in the documented scenario, 20 disability links. Compare event-period counts against actual fixture dates; do not assume all-time counts belong to current year.
+- [ ] Run lint, targeted tests, affected frontend functional suite and relevant regression suites per AGENTS.md and tests/README.md. Preserve unrelated tests and application behavior.
+- [ ] Update relevant documentation describing implemented behavior only; review final diff, record test commands/results and remaining limitations.
+- [ ] Commit verified logical changes with English messages; verify remote dev HEAD after authorized push. Provide separate git pull --ff-only origin dev command and grouped verification commands.
+- [ ] Mark roadmap complete only after required verification; retain blocked/unverified checklist items with reasons.
+
+## Workflow and verification log
+
+Related items may be implemented and tested together within a coherent batch; adjacent batches may share a working session, but preserve small, reviewable logical commits and verify each change. No need for repeated approval within approved scope; seek approval for material scope changes. Follow root AGENTS.md, tests/AGENTS.md and repository branch restrictions. Record date, changed files, test commands/results, commit SHA and any owner-side verification for each batch. If runtime is unavailable, report it explicitly and leave verification unchecked.
+
+- 2026-12-06: owner approved public aggregate-only dashboard, single-village scope, no filters, read-only behavior, five-year time series, population pyramid, proposed layout/structure, all non-geographic indicators and incremental batches. Roadmap prepared. No implementation, dependency changes or runtime tests performed.
