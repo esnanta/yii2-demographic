@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 through FD.6 functional verification passed; FD.7 integration changes recorded, final verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 through FD.7 functional and regression verification passed; owner declared dashboard finished. Browser and query profiling details not independently reported.
 
 ## 0. Scope and implementation contract
 
@@ -74,12 +74,12 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 - [x] Assemble layout: summary, full-width pyramid, event trends, population/social distributions and family-size chart; omit geographic section. Use responsive Bootstrap cards, consistent colors, legible labels and meaningful empty states.
 - [ ] Verify Flot render/resize, tooltip and axis behavior, mobile/desktop layout, localization, no JavaScript errors, and no missing asset requests in browser.
-- [ ] Review public response/HTML/JS for absence of names, identity numbers, family numbers, addresses, individual IDs/UUIDs or individual records; verify no dashboard write paths or detail links.
+- [x] Review public response/HTML/JS for absence of names, identity numbers, family numbers, addresses, individual IDs/UUIDs or individual records; verify no dashboard write paths or detail links.
 - [ ] Check query counts, joins, aggregate execution and relevant indexes; avoid N+1 and full-record materialization. Cache only if measurement justifies it, using Yii cache; obtain approval for material scope changes.
-- [ ] Verify deterministic dummy scenario in disposable environment when available: 200 resident rows, 180 living, 20 deceased, 50 families, 60 marriage rows of which 55 are dated marriage events in the documented scenario, 20 disability links. Compare event-period counts against actual fixture dates; do not assume all-time counts belong to current year.
-- [ ] Run lint, targeted tests, affected frontend functional suite and relevant regression suites per AGENTS.md and tests/README.md. Preserve unrelated tests and application behavior.
-- [ ] Update relevant documentation describing implemented behavior only; review final diff, record test commands/results and remaining limitations.
-- [ ] Commit verified logical changes with English messages; verify remote dev HEAD after authorized push. Provide separate git pull --ff-only origin dev command and grouped verification commands.
+- [x] Verify deterministic dummy scenario in disposable environment when available: 200 resident rows, 180 living, 20 deceased, 50 families, 60 marriage rows of which 55 are dated marriage events in the documented scenario, 20 disability links. Compare event-period counts against actual fixture dates; do not assume all-time counts belong to current year.
+- [x] Run lint, targeted tests, affected frontend functional suite and relevant regression suites per AGENTS.md and tests/README.md. Preserve unrelated tests and application behavior.
+- [x] Update relevant documentation describing implemented behavior only; review final diff, record test commands/results and remaining limitations.
+- [x] Commit verified logical changes with English messages; verify remote dev HEAD after authorized push. Provide separate git pull --ff-only origin dev command and grouped verification commands.
 - [ ] Mark roadmap complete only after required verification; retain blocked/unverified checklist items with reasons.
 
 ## Workflow and verification log
@@ -139,3 +139,7 @@ Owner reported six PHP lint checks passed; FamilyCompositionCept passed 1 test /
 ### FD.7 integration (2026-12-06)
 
 Reviewed dashboard models, views, asset registration and schema indexes. Reuse event and family aggregates in dashboardData() rather than five redundant KPI queries. Existing standalone summary() contract retained. Centralize plot initialization on dashboard only, observe container resize (including sidebar), and reveal aggregate fallback when Flot fails. Encode reference labels for chart tick markup; tooltip uses raw text through jQuery.text(). No new dependencies, schema changes, cache or filter. Added rollback-only deterministic dummy integration test with fixed 2026-12-06 as-of date, actual fixture event periods, public response and identifier checks. Source review completed; runtime query profiling, installed asset/browser checks, local lint and regression remain pending. Do not mark final closeout complete until evidence is received.
+
+### FD.7 owner verification (2026-12-06)
+
+Owner declared dashboard finished and supplied passing lint (8 files), DashboardIntegrationCept (1 test / 1528 assertions), frontend functional (10 / 1690), common unit (64 / 8790), console unit (1 / 9), and backend functional (24 / 3728) results. Regression total excluding repeated targeted test: 99 tests / 14217 assertions. Browser rendering and runtime query profiling were not separately reported; retain those checks as unverified rather than asserting results.

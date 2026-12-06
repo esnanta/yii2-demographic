@@ -1,6 +1,6 @@
 # Public village dashboard
 
-The frontend home route (site/index) displays eight KPI cards and thirteen charts for a single village. It is public and read-only; no geographic comparisons, filters or individual detail links are provided. It uses the existing Flot asset, Bootstrap 4 and AdminLTE. No additional database migrations or packages are required beyond ordinary project setup.
+The frontend home route (site/index) displays eight KPI cards and thirteen charts for a single village. It is public and read-only; no geographic comparisons, filters or individual detail links are provided. It uses the existing Flot asset, Bootstrap 4 and AdminLTE. No additional database migrations or packages are required beyond ordinary project setup. Authenticated frontend users see a Backend link in the upper-right navbar, using the configured backend URL. Backend authentication and authorization remain unchanged.
 
 ## Statistical definitions
 

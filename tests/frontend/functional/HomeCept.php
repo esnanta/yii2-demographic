@@ -17,6 +17,7 @@ $I->dontSeeElement('.site-index form');
 $I->seeLink(Yii::t('frontend', 'Dashboard'));
 $I->seeLink(Yii::t('frontend', 'Login'));
 $I->dontSeeLink(Yii::t('frontend', 'Logout'));
+$I->dontSeeElement('#frontend-backend-link');
 
 $I->click(Yii::t('frontend', 'Login'), '.main-sidebar');
 $I->seeResponseCodeIs(200);
