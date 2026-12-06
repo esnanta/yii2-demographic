@@ -168,6 +168,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
+            $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
             return $this->redirect(['view', <?php echo $urlParams ?>]);
         }
 
@@ -202,6 +203,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
                         (string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', <?php echo $urlParams ?>]);
                 }
                 // A domain save may report a stale locked source by returning false.
@@ -247,6 +249,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             );
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
