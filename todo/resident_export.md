@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Export
 
-Status: owner-approved functional scope, 2026-12-06. Planning only; no export implementation or runtime verification yet. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
+Status: owner-approved functional scope, 2026-12-06. Batch 1–2 source delivered; owner-local runtime verification pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
 
 ## 0. Scope and preparation
 
@@ -160,4 +160,12 @@ git pull --ff-only origin dev
 
 Provide grouped targeted lint, applicable migration and test commands per batch. For backend functional tests use `php -d output_buffering=65536 vendor/bin/codecept run -c tests/backend functional` with the relevant target. Full regression belongs to closeout. Verify remote dev HEAD after delivery.
 
-Initial planning limitation: GitHub source inspection is not a local checkout or hosting benchmark. Actual query plans, installed runtime, local working tree and test execution remain unverified. No feature code is delivered by this checklist.
+Initial planning limitation: GitHub source inspection is not a local checkout or hosting benchmark. Actual query plans, installed runtime, local working tree and test execution remain unverified. Hosting capacity is unknown; use the approved assumed limits. Runtime verification is owner-local; group related implementation steps and provide all verification commands in one shell block, separately from synchronization.
+
+
+### Batch 1–2 — combined source delivery (2026-12-06)
+
+- [x] Owner directed grouped batches, assumed hosting limits and local testing; no hosting benchmark prerequisite.
+- [x] Source commit `d262e6c68d0647a114692fd057d6e1650564ebe9`: ResidentExportForm, backend params and ResidentExportFormTest. Reuses ResidentSearch without changes; bounded ID preview, literal prefix and dynamic limit-plus-one export query. Reviewed changed file diff; only three source/test/config files.
+- [ ] Owner-local lint and targeted backend unit verification pending. Do not mark original implementation/test checklist complete before reported verification.
+- [ ] Writer must enforce overflow and zero-result rejection before delivery; actual row batching and workbook resource handling belong to next batch. Concurrent-change and broader reference-filter coverage remain open.
