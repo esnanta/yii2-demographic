@@ -1,0 +1,115 @@
+# TODO — Resident XLSX Import
+
+Status: owner-approved functional scope, 2026-12-06. Implementation and runtime verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+
+## 0. Scope and preparation
+
+- [x] Owner approved a dynamic XLSX template and dedicated import page, with a maximum of 500 residents and 5 MB per file.
+- [x] Owner approved insert-only import, complete pre-validation, preview, explicit confirmation, revalidation, atomic transaction and concurrency protection.
+- [x] Owner approved the exact download button label "Download Template", preserving existing index search and GridView.
+- [x] Owner approved excluding marital_status and life_status, using existing ActiveRecord lifecycle instead of batchInsert, and using resident.create rather than a new permission.
+- [x] Owner instructed reuse of import conventions in backend/modules/content and preference for existing libraries.
+- [x] Remote dev branch existence verified; root AGENTS.md, README.md, .agents/se_principle.md, tests/AGENTS.md, Resident model/base model, BaseActiveRecord, ActiveReferenceGuard, controller, index view and code helpers inspected for initial design.
+- [ ] Verify local dev branch, working tree, remote HEAD and distinct development/test DB targets before implementation.
+- [ ] Review applicable nested AGENTS.md, relevant domain documentation, testing principles, tests/README.md, existing tests and fixtures.
+- [ ] Inventory backend/modules/content import implementation (actions, forms, components, views, temporary storage, validation, error reporting, permissions, tests); reuse compatible conventions and components without changing content behavior.
+- [ ] Inspect composer.lock and installed dependencies for XLSX support; add a compatible maintained library only if no suitable existing dependency exists. Verify platform requirements, lockfile and installation.
+- [ ] Inspect Resident migrations and actual unique index on identity_number (including soft-deleted records), nullable NIK semantics, AuditBehavior, UUID and status defaults, existing database locking/transaction contracts.
+- [ ] Establish targeted baseline tests and finalize minimal file inventory. Obtain owner approval if findings materially change the approved scope.
+
+## 1. Dynamic XLSX template
+
+- [ ] Generate XLSX on demand from the application; do not commit static generated workbooks.
+- [ ] Use Residents (data entry), Instructions (format, required fields, examples, limits) and References (current active reference choices and code descriptions) sheets.
+- [ ] Define an explicit import allowlist aligned with canonical Resident safe attributes; share the column definition between template and parser.
+- [ ] Preserve stable headers and document the expected sheet/header layout; reject unknown or disallowed data columns.
+- [ ] Format NIK, passport and stay permit identifiers as text; protect 16-digit NIK against Excel numeric precision loss; require YYYY-MM-DD birth dates.
+- [ ] Provide dropdowns where practical for sex, blood type and active database references; derive code/label lists from existing helpers and reference models, not duplicated hardcoded business rules.
+- [ ] Provide clear reference ID/label instructions and unambiguous mapping; validate server-side against current active references regardless of Excel dropdowns.
+- [ ] Verify template round-trip, blank data area, headers, text formats, instructions and reference freshness.
+
+### Approved import columns
+
+| Attribute | Format / rule | Required |
+| --- | --- | --- |
+| identity_number | Text; exactly 16 digits when present; unique including soft-deleted residents | No |
+| resident_name | Text; max 200 characters | Yes |
+| sex_code | Existing helper codes (1 male, 2 female) | No |
+| birth_place | Text; max 100 characters | No |
+| birth_date | YYYY-MM-DD; valid calendar date, not in future | No |
+| blood_type | Existing BloodTypeHelper code | No |
+| religion_id | Active religion reference ID | No |
+| education_id | Active education reference ID | No |
+| occupation_id | Active occupation reference ID | No |
+| income_id | Active income reference ID | No |
+| nationality_id | Active nationality reference ID | No |
+| passport_number | Text; max 50 characters | No |
+| stay_permit_number | Text; max 50 characters | No |
+| father_name | Text; max 150 characters | No |
+| mother_name | Text; max 150 characters | No |
+| notes | Text; respect schema/model constraints | No |
+
+Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by, is_deleted, deleted_at, deleted_by, marital_status or life_status from the workbook. Use existing persistence behaviors/defaults: timestamps at actual save time, current actor, generated UUID, verlock = 0, existing deletion defaults, existing marital status rules and life_status default Alive. Do not bypass derived-status rules or introduce historical event imports.
+
+## 2. Upload and pre-validation
+
+- [ ] Follow existing content import conventions for upload and workflow where compatible; use a dedicated form model as needed.
+- [ ] Accept only genuine XLSX; check file extension/type, structure, size (5 MB), empty/corrupt/encrypted files and required sheets/headers.
+- [ ] Bound decompressed workbook size, sheet/row/column processing and memory usage; do not trust compressed file size or workbook metadata alone. Reject formulas in imported cells without evaluating them.
+- [ ] Accept 1–500 nonblank resident rows; reject 501 or more rather than truncating. Ignore completely blank rows but retain original worksheet row numbers.
+- [ ] Reject numeric NIK cells that cannot reliably preserve all 16 digits; do not silently round, reconstruct or coerce identifiers.
+- [ ] Validate all rows and collect all actionable errors before any resident write; reuse canonical Resident validators and explicit allowlist, including active references.
+- [ ] Detect duplicate nonblank NIK within the file and against active and soft-deleted database rows. Report related row numbers for internal duplicates.
+- [ ] Keep NIK optional as in the existing model; warn that re-uploading a new batch with blank NIK may create duplicates. Do not deduplicate by name or upsert.
+- [ ] Report data number, actual Excel row, attribute/column and actionable message; distinguish structural, validation and persistence/conflict errors. Summarize valid/invalid rows separately from error count.
+- [ ] Show a read-only preview and summary only allowing confirmation if every row passes; no resident writes during validation.
+- [ ] Verify valid/invalid/boundary files, multiple errors in one row, blank-row numbering, exact NIK preservation and no database changes.
+
+## 3. Validated batch lifecycle and security
+
+- [ ] Follow content module temporary-file/token conventions where they satisfy requirements; proposed fallback: private runtime storage, no new table.
+- [ ] Bind a cryptographically random batch token to the authenticated operator and validated file/payload, verify SHA-256 integrity, and enforce 30-minute expiry.
+- [ ] Keep files outside public web paths with restricted permissions; never trust client-submitted preview attributes or file paths.
+- [ ] Prevent concurrent/repeated execution of the same batch with atomic claim/locking and single-use confirmation; address commit/response failure and replay behavior, including rows without NIK.
+- [ ] Remove temporary data on successful import, cancellation and expiry; implement bounded cleanup and define failed-import behavior.
+- [ ] Enforce resident.create on all import/download/validation/confirmation routes, plus POST and CSRF for upload/confirmation/cancellation mutations; reject unauthorized direct requests.
+- [ ] Escape report/preview content, avoid logging full NIK or other resident personal data, and do not expose raw SQL/exception details.
+- [ ] Verify ownership, tampering, expiration, repeat/concurrent confirmation, unauthorized access, HTTP methods and CSRF.
+
+## 4. Atomic persistence and concurrency
+
+- [ ] Re-read the exact validated batch and revalidate all rows against current state at confirmation; reject changes or conflicts before writing where detectable.
+- [ ] Use a single outer transaction on Resident::getDb() for all rows; save new Resident instances through saveSafely()/existing ActiveRecord lifecycle, never batchInsert or direct SQL bypass.
+- [ ] Preserve AuditBehavior, UuidBehavior, BaseActiveRecord insert verlock initialization and ActiveReferenceGuard; do not modify stable shared behavior without demonstrated need and approval.
+- [ ] Verify nested transactions/savepoints and rollback semantics on false saves, validation failures, unique/FK violations, deadlocks and exceptions; discard rolled-back model instances and do not report success before commit.
+- [ ] Map row-specific persistence failures to original data/Excel row and field where known; report batch-level conflicts clearly when a precise row cannot be established.
+- [ ] Enforce NIK uniqueness with the database constraint, not only pre-validation; ensure competing CRUD/import operations cannot create duplicate NIK.
+- [ ] Reuse active-reference locking so references cannot become invalid during dependent writes; test concurrent reference deactivation.
+- [ ] Permit independent operators to import distinct data concurrently; do not take a global import/table lock. Handle deadlocks/lock timeouts by rolling back the entire batch and reporting a safe retry path; no silent partial commit.
+- [ ] Verify 1 and 500 successful inserts, failure near the end of a batch with zero committed rows, timestamps at save time, actor, UUID, verlock = 0 and derived status defaults.
+- [ ] Exercise real concurrency using separate database connections/processes: overlapping NIK, distinct batches, concurrent CRUD insert, reference deactivation and duplicate confirmation. Assert resulting database state.
+
+## 5. Backend integration
+
+- [ ] Add "Download Template" and "Import Residents" alongside existing Add New Resident in backend/views/resident/index.php, gated by resident.create.
+- [ ] Keep index simple; do not change existing search, visibility filters, GridView or CRUD behavior.
+- [ ] Add dedicated import page (not modal) with upload, instructions, validation report, preview, confirmation and navigation back to index.
+- [ ] Keep controller focused on request orchestration and views on presentation; place substantial parsing/transaction logic in an appropriate Resident-specific component/form following existing content module conventions.
+- [ ] Use existing Yii translation conventions, UI styling and safe rendering.
+- [ ] No new RBAC permission/migration, no planned schema migration, generic import framework, queue or permanent import-history table.
+- [ ] Verify existing content import and Resident CRUD/search regressions.
+
+## 6. Verification and closeout
+
+- [ ] Run PHP lint and targeted common/backend tests after each logical implementation stage.
+- [ ] Run full affected common unit and backend functional suites (PHP CLI output_buffering=65536 for functional tests), plus relevant frontend regression according to tests/README.md.
+- [ ] Verify dedicated TEST_DB_* target before database-backed tests; use synthetic data and do not reset production/development databases.
+- [ ] Measure 500-row validation/import runtime and memory use; verify limits are practical and synchronous workflow remains suitable.
+- [ ] Perform manual browser review: download, fill, upload, error correction, preview, confirmation, success, cancellation and existing index.
+- [ ] Update relevant user/developer documentation to describe verified behavior only.
+- [ ] Review focused diffs, commit each verified logical change with English messages, push approved scope only to dev using fast-forward updates, verify remote HEAD.
+- [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
+
+## Progress log
+
+- 2026-12-06: Functional requirements and design approved by owner. Initial static source review completed; content import implementation, dependency inventory, schema verification and runtime baseline still pending. No feature code, migrations or tests implemented or executed. This document is the implementation checklist.
