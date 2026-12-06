@@ -18,11 +18,10 @@ $this->params['breadcrumbs'][] = $this->title;
 <div class="resident-index">
     <div class="card">
         <div class="card-header">
-            <?php if (Yii::$app->user->can('resident.create')): ?>            <?php echo Html::a(FAS::icon('user-plus').' '.Yii::t('backend', 'Add New {modelClass}', [
-    'modelClass' => Yii::t('backend', 'Resident'),
-]), ['create'], ['class' => 'btn btn-success']); ?>
-                <?= Html::a(FAS::icon('download').' '.Yii::t('backend', 'Download Template'), ['download-template'], ['class' => 'btn btn-outline-primary', 'data-pjax' => '0']) ?>
-                <?= Html::a(FAS::icon('file-import').' '.Yii::t('backend', 'Import Residents'), ['import'], ['class' => 'btn btn-primary']) ?>
+            <?php if (Yii::$app->user->can('resident.create')): ?><?php echo Html::a(FAS::icon('user-plus') . ' ' . Yii::t('backend', 'Add New {modelClass}', [
+                    'modelClass' => Yii::t('backend', 'Resident'),
+                ]), ['create'], ['class' => 'btn btn-success']); ?>
+                <?= Html::a(FAS::icon('file-import') . ' ' . Yii::t('backend', 'Import Residents'), ['import'], ['class' => 'btn btn-primary']) ?>
             <?php endif; ?>        </div>
 
         <?php if (Yii::$app->user->can('resident.viewDeleted')): ?>
@@ -39,7 +38,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 <summary><?= Html::encode(Yii::t('backend', 'Search')) ?></summary>
                 <?= $this->render('_search', ['model' => $searchModel, 'options' => $options, 'visibility' => $visibility]) ?>
             </details>
-    
+
             <?php echo GridView::widget([
                 'layout' => "{items}\n<div class='p-2'>{pager}</div>",
                 'options' => [
@@ -64,41 +63,41 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                     [
                         'attribute' => 'sex_code',
-                        'value' => static fn ($model) => $model->sex_code === null ? null : \common\helpers\SexCodeHelper::getLabel((int) $model->sex_code),
+                        'value' => static fn($model) => $model->sex_code === null ? null : \common\helpers\SexCodeHelper::getLabel((int)$model->sex_code),
                     ],
                     [
                         'attribute' => 'birth_date',
                     ],
                     [
                         'attribute' => 'marital_status',
-                        'value' => static fn ($model) => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int) $model->marital_status),
+                        'value' => static fn($model) => $model->marital_status === null ? null : \common\helpers\MaritalStatusHelper::getLabel((int)$model->marital_status),
                     ],
                     [
                         'attribute' => 'life_status',
-                        'value' => static fn ($model) => \common\helpers\LifeStatusHelper::getLabel((int) $model->life_status),
+                        'value' => static fn($model) => \common\helpers\LifeStatusHelper::getLabel((int)$model->life_status),
                     ],
                     [
                         'label' => Yii::t('common', 'Record status'),
-                        'value' => static fn ($model) => Yii::t('common', (bool) $model->is_deleted ? 'Deleted records' : 'Active records'),
+                        'value' => static fn($model) => Yii::t('common', (bool)$model->is_deleted ? 'Deleted records' : 'Active records'),
                         'visible' => $visibility !== 'active',
                     ],
                     [
                         'class' => \common\widgets\ActionColumn::class,
                         'template' => '{view} {update} {delete} {restore}',
-                        'urlCreator' => static fn ($action, $model) => \yii\helpers\Url::to(
-                            $action === 'view' && (bool) $model->is_deleted
+                        'urlCreator' => static fn($action, $model) => \yii\helpers\Url::to(
+                            $action === 'view' && (bool)$model->is_deleted
                                 ? ['view', 'id' => $model->id, 'visibility' => 'deleted']
                                 : [$action, 'id' => $model->id]
                         ),
                         'buttons' => [
-                            'restore' => static fn ($url, $model) => Html::a(Yii::t('common', 'Restore'), $url, [
+                            'restore' => static fn($url, $model) => Html::a(Yii::t('common', 'Restore'), $url, [
                                 'class' => 'btn btn-success btn-xs text-wrap text-break mw-100 mb-1',
                                 'data-pjax' => '0',
                                 'data-method' => 'post',
                                 'data-confirm' => Yii::t('common', 'Restore this record?'),
                                 'data-params' => ['verlock' => $model->verlock],
                             ]),
-                            'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]), $url, [
+                            'delete' => static fn($url, $model) => Html::a(FAS::icon('trash', ['aria' => ['hidden' => true], 'class' => ['fa-fw']]), $url, [
                                 'class' => ['btn', 'btn-danger', 'btn-xs', 'text-wrap', 'text-break', 'mw-100', 'mb-1'],
                                 'title' => Yii::t('yii', 'Delete'),
                                 'aria-label' => Yii::t('yii', 'Delete'),
@@ -109,19 +108,19 @@ $this->params['breadcrumbs'][] = $this->title;
                             ]),
                         ],
                         'visibleButtons' => [
-                            'view' => static fn ($model) => Yii::$app->user->can('resident.view', ['model' => $model])
-                                && (!(bool) $model->is_deleted || Yii::$app->user->can('resident.viewDeleted', ['model' => $model])),
-                            'restore' => static fn ($model) => (bool) $model->is_deleted
+                            'view' => static fn($model) => Yii::$app->user->can('resident.view', ['model' => $model])
+                                && (!(bool)$model->is_deleted || Yii::$app->user->can('resident.viewDeleted', ['model' => $model])),
+                            'restore' => static fn($model) => (bool)$model->is_deleted
                                 && Yii::$app->user->can('resident.viewDeleted', ['model' => $model])
                                 && Yii::$app->user->can('resident.restore', ['model' => $model]),
-                            'update' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('resident.update', ['model' => $model]),
-                            'delete' => static fn ($model) => !(bool) $model->is_deleted && Yii::$app->user->can('resident.delete', ['model' => $model]),
+                            'update' => static fn($model) => !(bool)$model->is_deleted && Yii::$app->user->can('resident.update', ['model' => $model]),
+                            'delete' => static fn($model) => !(bool)$model->is_deleted && Yii::$app->user->can('resident.delete', ['model' => $model]),
                         ],
                         'options' => ['style' => 'width: 12%;'],
                     ],
                 ],
             ]); ?>
-    
+
         </div>
         <div class="card-footer">
             <?php echo getDataProviderSummary($dataProvider) ?>
