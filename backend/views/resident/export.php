@@ -35,29 +35,34 @@ $dropdowns = [
     <div class="card">
         <div class="card-header"><?= Html::encode(Yii::t('backend', 'Required primary filter')) ?></div>
         <div class="card-body row" id="resident-export-filters">
-            <div class="col-md-6"><?= $form->field($model, 'primaryField')->dropDownList($primary, ['prompt' => Yii::t('backend', 'Select ...')]) ?></div>
-            <div class="col-md-6"><?= $form->field($model, 'prefix')->textInput(['maxlength' => 200]) ?></div>
-            <div class="col-12"><p class="text-muted"><?= Html::encode(Yii::t('backend', 'Optional filters')) ?></p></div>
-            <div class="col-md-4"><?= $form->field($model, 'identity_number')->textInput(['maxlength' => 16]) ?></div>
-            <div class="col-md-4"><?= $form->field($model, 'birth_date')->input('date') ?></div>
-            <?php foreach ($dropdowns as $attribute => $items): ?>
-                <div class="col-md-4"><?= $form->field($model, $attribute)->dropDownList($items, ['prompt' => '']) ?></div>
+            <div class="col-md-4"><?= $form->field($model, 'primaryField')->dropDownList($primary, ['prompt' => Yii::t('backend', 'Select ...')]) ?></div>
+            <?php foreach (['rangeStart', 'rangeEnd'] as $endpoint): ?>
+                <div class="col-md-4"><?= $form->field($model, $endpoint)->input($model->primaryField === 'birth_date' ? 'date' : 'text', ['maxlength' => ResidentExportForm::PRIMARY_FIELDS[$model->primaryField] ?? 200, 'data-export-endpoint' => '1']) ?></div>
             <?php endforeach; ?>
+            <div class="col-12">
+                <details id="resident-export-optional" <?= array_filter($model->getAttributes(array_keys($dropdowns)), static fn ($value) => $value !== null && $value !== '') ? 'open' : '' ?>>
+                    <summary class="mb-3"><?= Html::encode(Yii::t('backend', 'Optional filters')) ?></summary>
+                    <div class="row">
+                        <?php foreach ($dropdowns as $attribute => $items): ?>
+                            <div class="col-md-4"><?= $form->field($model, $attribute)->dropDownList($items, ['prompt' => Yii::t('backend', 'All')]) ?></div>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
+            </div>
         </div>
     </div>
     <div class="card">
         <div class="card-header"><?= Html::encode(Yii::t('backend', 'Excel columns')) ?></div>
         <div class="card-body">
             <label><?= Html::checkbox('selectAll', false, ['id' => 'resident-export-all', 'name' => null]) ?> <?= Html::encode(Yii::t('backend', 'Select all')) ?></label>
-            <?= $form->field($model, 'selectedColumns')->checkboxList($columns, [
-                'id' => 'resident-export-columns',
-                'item' => static function ($index, $label, $name, $checked, $value) {
-                    return Html::tag('div', Html::checkbox($name, $checked, [
-                        'value' => $value, 'label' => Html::encode($label),
-                    ]), ['class' => 'col-sm-6 col-lg-4']);
-                },
-                'class' => 'row',
-            ])->label(false) ?>
+            <div id="resident-export-columns" class="row">
+                <?php foreach ($columns as $attribute => $label): ?>
+                    <div class="col-sm-6 col-lg-4">
+                        <?= Html::checkbox(Html::getInputName($model, 'selectedColumns') . '[]', in_array($attribute, $model->selectedColumns, true), ['value' => $attribute, 'label' => Html::encode($label), 'id' => 'resident-export-column-' . $attribute]) ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <?= Html::error($model, 'selectedColumns', ['class' => 'text-danger']) ?>
         </div>
     </div>
     <div class="card">
@@ -89,6 +94,7 @@ $dropdowns = [
 </div>
 <?php
 $config = Json::htmlEncode([
+    'fieldLengths' => ResidentExportForm::PRIMARY_FIELDS,
     'count' => $preview['residentCount'] ?? null,
     'lowerBound' => $preview['countIsLowerBound'] ?? false,
     'maxRows' => $limits['residentExportMaxRows'],
@@ -141,6 +147,18 @@ $this->registerJs(<<<JS
         put('status', selected === 0 ? config.choose : count === null ? config.check :
             count === 0 ? config.empty : allowed ? config.allowed : config.over);
     }
+    const primary = document.getElementById('residentexportform-primaryfield');
+    function configureEndpoints(clear) {
+        document.querySelectorAll('[data-export-endpoint]').forEach(input => {
+            if (clear) input.value = '';
+            input.type = primary.value === 'birth_date' ? 'date' : 'text';
+            input.maxLength = config.fieldLengths[primary.value] || 200;
+            input.inputMode = primary.value === 'identity_number' ? 'numeric' : 'text';
+            input.required = true;
+        });
+    }
+    primary.addEventListener('change', () => configureEndpoints(true));
+    configureEndpoints(false);
     function invalidate() { count = null; lower = false; update(); }
     filters.addEventListener('input', invalidate);
     filters.addEventListener('change', invalidate);

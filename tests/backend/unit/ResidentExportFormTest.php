@@ -13,22 +13,22 @@ class ResidentExportFormTest extends Unit
 {
     private function form(string $field = 'resident_name', string $prefix = 'Synthetic'): ResidentExportForm
     {
-        return new ResidentExportForm(['primaryField' => $field, 'prefix' => $prefix]);
+        return new ResidentExportForm(['primaryField' => $field, 'rangeStart' => $prefix, 'rangeEnd' => $prefix]);
     }
 
     public function testPrimaryAndColumnValidation(): void
     {
         $this->assertFalse((new ResidentExportForm())->validate());
-        foreach (ResidentExportForm::PRIMARY_FIELDS as $field => $length) {
+        foreach (array_slice(ResidentExportForm::PRIMARY_FIELDS, 0, 4, true) as $field => $length) {
             $form = $this->form($field, '  Example  ');
             $this->assertTrue($form->validate(), json_encode($form->errors));
-            $this->assertSame('Example', $form->prefix);
-            $form->prefix = str_repeat('x', $length + 1);
+            $this->assertSame('Example', $form->rangeStart);
+            $form->rangeStart = str_repeat('x', $length + 1);
             $this->assertFalse($form->validate());
         }
         foreach ([' ', '', [], 123] as $value) {
             $form = $this->form();
-            $form->prefix = $value;
+            $form->rangeStart = $value;
             $this->assertFalse($form->validate());
         }
         foreach ([[], ['uuid'], ['resident_name', 'resident_name'], [['resident_name']], 'resident_name'] as $columns) {
@@ -47,8 +47,27 @@ class ResidentExportFormTest extends Unit
         $form->religion_id = [];
         $this->assertFalse($form->validate());
         $form = $this->form();
-        $this->assertTrue($form->load(['ResidentExportForm' => ['primaryField' => 'resident_name', 'prefix' => 'A']]));
+        $this->assertTrue($form->load(['ResidentExportForm' => ['primaryField' => 'resident_name', 'rangeStart' => 'A', 'rangeEnd' => 'A']]));
         $this->assertFalse($form->validate());
+    }
+
+    public function testTypedRanges(): void
+    {
+        foreach ([
+            ['resident_name', 'Budi', 'Anton', false],
+            ['resident_name', 'anton', 'Anton', true],
+            ['identity_number', '0000000000000001', '0000000000000002', true],
+            ['identity_number', '0000000000000002', '0000000000000001', false],
+            ['identity_number', '1', '2', false],
+            ['birth_date', '2000-02-29', '2001-01-01', true],
+            ['birth_date', '2001-02-29', '2002-01-01', false],
+            ['birth_date', '2001-01-01', '2000-01-01', false],
+            ['birth_date', '2000-01-01', '', false],
+        ] as [$field, $start, $end, $valid]) {
+            $form = $this->form($field, $start);
+            $form->rangeEnd = $end;
+            $this->assertSame($valid, $form->validate(), json_encode($form->errors));
+        }
     }
 
     public function testDimensionsAndLimits(): void
@@ -81,7 +100,7 @@ class ResidentExportFormTest extends Unit
         }
     }
 
-    public function testBoundedQueryLiteralPrefixOptionalFiltersAndActiveScope(): void
+    public function testBoundedQueryLiteralRangeOptionalFiltersAndActiveScope(): void
     {
         $tag = 'ExportTest-' . bin2hex(random_bytes(8));
         $db = Resident::getDb();
@@ -102,7 +121,7 @@ class ResidentExportFormTest extends Unit
             ])->execute();
             $ids[] = (int) $db->getLastInsertID();
         }
-        foreach (array_keys(ResidentExportForm::PRIMARY_FIELDS) as $field) {
+        foreach (array_slice(array_keys(ResidentExportForm::PRIMARY_FIELDS), 0, 4) as $field) {
             $form = $this->form($field, $tag . '%_!\\');
             $this->assertSame(3, $form->preview()['residentCount']);
             $form->sex_code = 1;
@@ -129,7 +148,7 @@ class ResidentExportFormTest extends Unit
         } finally {
             Yii::$app->params = $previous;
         }
-        $form->prefix = $tag . '-missing';
+        $form->rangeStart = $form->rangeEnd = $tag . '-missing';
         $this->assertSame(0, $form->preview()['residentCount']);
         $this->assertFalse($form->preview()['allowed']);
     }

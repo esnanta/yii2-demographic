@@ -62,6 +62,12 @@ try {
     $I->seeResponseCodeIs(200);
     $I->seeElement('select[name="ResidentExportForm[primaryField]"]');
     $I->seeElement('#resident-export-download[disabled]');
+    $I->seeNumberOfElements('#resident-export-columns input[type=checkbox]', 18);
+    $I->seeNumberOfElements('#resident-export-columns input[checked]', 4);
+    $I->seeNumberOfElements('select[name="ResidentExportForm[primaryField]"] option', 7);
+    $I->seeElement('#resident-export-optional:not([open])');
+    $I->seeElement('input[name="ResidentExportForm[rangeStart]"]');
+    $I->seeElement('input[name="ResidentExportForm[rangeEnd]"]');
     foreach (['preview-export', 'download-export'] as $action) {
         $I->amOnPage(Url::to(['/resident/' . $action]));
         $I->seeResponseCodeIs(405);
@@ -70,24 +76,25 @@ try {
     $I->seeResponseCodeIs(405);
     $payload = ['ResidentExportForm' => [
         'primaryField' => 'resident_name',
-        'prefix' => $record->resident_name,
+        'rangeStart' => $record->resident_name, 'rangeEnd' => $record->resident_name,
         'selectedColumns' => ['resident_name'],
     ]];
     $I->amOnPage(Url::to(['/resident/export']));
     $I->submitForm('#resident-export-form', [
         'ResidentExportForm[primaryField]' => 'resident_name',
-        'ResidentExportForm[prefix]' => $record->resident_name,
+        'ResidentExportForm[rangeStart]' => $record->resident_name,
+        'ResidentExportForm[rangeEnd]' => $record->resident_name,
     ], '#resident-export-preview');
     $I->seeResponseCodeIs(200);
     $I->seeElement('#resident-export-count');
     $I->see('1', '#resident-export-count');
     $I->sendAjaxPostRequest(Url::to(['/resident/download-export']), ['ResidentExportForm' => [
-        'primaryField' => ['resident_name'], 'prefix' => ['bad'], 'selectedColumns' => [['bad']],
+        'primaryField' => ['resident_name'], 'rangeStart' => ['bad'], 'rangeEnd' => ['bad'], 'selectedColumns' => [['bad']],
     ]]);
     $I->seeResponseCodeIs(200);
     $I->seeElement('#resident-export-form');
     $I->sendAjaxPostRequest(Url::to(['/resident/download-export']), [
-        'ResidentExportForm' => ['primaryField' => 'resident_name', 'prefix' => '', 'selectedColumns' => ['resident_name']],
+        'ResidentExportForm' => ['primaryField' => 'resident_name', 'rangeStart' => '', 'rangeEnd' => '', 'selectedColumns' => ['resident_name']],
         'residentCount' => 1,
     ]);
     $I->seeResponseCodeIs(200);

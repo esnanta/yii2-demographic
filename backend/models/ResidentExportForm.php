@@ -16,6 +16,8 @@ final class ResidentExportForm extends Model
         'birth_place' => 100,
         'father_name' => 150,
         'mother_name' => 150,
+        'identity_number' => 16,
+        'birth_date' => 10,
     ];
 
     public const COLUMNS = [
@@ -26,7 +28,7 @@ final class ResidentExportForm extends Model
     ];
 
     private const OPTIONAL_FILTERS = [
-        'identity_number', 'sex_code', 'birth_date', 'blood_type', 'religion_id',
+        'sex_code', 'blood_type', 'religion_id',
         'education_id', 'occupation_id', 'income_id', 'marital_status', 'life_status',
         'nationality_id',
     ];
@@ -38,11 +40,10 @@ final class ResidentExportForm extends Model
     ];
 
     public $primaryField;
-    public $prefix;
+    public $rangeStart;
+    public $rangeEnd;
     public $selectedColumns = ['resident_name', 'sex_code', 'birth_place', 'birth_date'];
-    public $identity_number;
     public $sex_code;
-    public $birth_date;
     public $blood_type;
     public $religion_id;
     public $education_id;
@@ -56,7 +57,8 @@ final class ResidentExportForm extends Model
     {
         return array_merge((new \common\models\Resident())->attributeLabels(), [
             'primaryField' => Yii::t('backend', 'Primary filter'),
-            'prefix' => Yii::t('backend', 'Starts with'),
+            'rangeStart' => Yii::t('backend', 'Range start'),
+            'rangeEnd' => Yii::t('backend', 'Range end'),
             'selectedColumns' => Yii::t('backend', 'Excel columns'),
         ]);
     }
@@ -73,11 +75,12 @@ final class ResidentExportForm extends Model
         }
 
         return array_merge([
-            [['primaryField', 'prefix', ...self::OPTIONAL_FILTERS], 'validateScalar', 'skipOnEmpty' => false],
-            ['prefix', 'filter', 'filter' => static fn ($value) => is_string($value) ? trim($value) : $value],
-            [['primaryField', 'prefix'], 'required'],
+            [['primaryField', 'rangeStart', 'rangeEnd', ...self::OPTIONAL_FILTERS], 'validateScalar', 'skipOnEmpty' => false],
+            [['rangeStart', 'rangeEnd'], 'filter', 'filter' => static fn ($value) => is_string($value) ? trim($value) : $value],
+            [['primaryField', 'rangeStart', 'rangeEnd'], 'required'],
             ['primaryField', 'in', 'range' => array_keys(self::PRIMARY_FIELDS), 'strict' => true],
-            ['prefix', 'validatePrefix'],
+            [['rangeStart', 'rangeEnd'], 'validateEndpoint'],
+            ['rangeEnd', 'validateRangeOrder'],
             ['selectedColumns', 'validateColumns', 'skipOnEmpty' => false],
         ], $optionalRules);
     }
@@ -96,7 +99,7 @@ final class ResidentExportForm extends Model
 
     public function sanitizeForDisplay(): void
     {
-        foreach (['primaryField', 'prefix', ...self::OPTIONAL_FILTERS] as $attribute) {
+        foreach (['primaryField', 'rangeStart', 'rangeEnd', ...self::OPTIONAL_FILTERS] as $attribute) {
             if (!is_string($this->$attribute) && !is_int($this->$attribute)) {
                 $this->$attribute = null;
             }
@@ -114,12 +117,52 @@ final class ResidentExportForm extends Model
         }
     }
 
-    public function validatePrefix(string $attribute): void
+    public function validateEndpoint(string $attribute): void
     {
-        if (!is_string($this->prefix) || !is_string($this->primaryField)
-            || !isset(self::PRIMARY_FIELDS[$this->primaryField])
-            || mb_strlen($this->prefix) > self::PRIMARY_FIELDS[$this->primaryField]) {
-            $this->addError($attribute, Yii::t('backend', 'Invalid export prefix.'));
+        $value = $this->$attribute;
+        $field = $this->primaryField;
+        $valid = is_string($value) && is_string($field)
+            && isset(self::PRIMARY_FIELDS[$field])
+            && mb_strlen($value) <= self::PRIMARY_FIELDS[$field];
+        if ($valid && $field === 'identity_number') {
+            $valid = preg_match('/\A[0-9]{16}\z/', $value) === 1;
+        }
+        if ($valid && $field === 'birth_date') {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            $valid = $date !== false && $date->format('Y-m-d') === $value
+                && substr($value, 0, 4) !== '0000';
+        }
+        if (!$valid) {
+            $this->addError($attribute, Yii::t('backend', 'Invalid export range value.'));
+        }
+    }
+
+    public function validateRangeOrder(string $attribute): void
+    {
+        if ($this->hasErrors('primaryField') || $this->hasErrors('rangeStart')) {
+            return;
+        }
+        if (in_array($this->primaryField, ['identity_number', 'birth_date'], true)) {
+            $ordered = strcmp($this->rangeStart, $this->rangeEnd) <= 0;
+        } else {
+            // Compare using the actual column collation, not PHP byte order.
+            $db = \common\models\Resident::getDb();
+            $table = $db->schema->getRawTableName(\common\models\Resident::tableName());
+            $collation = $db->createCommand(
+                'SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :table AND COLUMN_NAME = :column',
+                [':table' => $table, ':column' => $this->primaryField]
+            )->queryScalar();
+            if (!is_string($collation) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $collation)) {
+                throw new InvalidConfigException('Resident export column collation unavailable.');
+            }
+            $charset = explode('_', $collation)[0];
+            $ordered = (bool) $db->createCommand(
+                "SELECT CONVERT(:start USING {$charset}) COLLATE {$collation} <= CONVERT(:end USING {$charset}) COLLATE {$collation}",
+                [':start' => $this->rangeStart, ':end' => $this->rangeEnd]
+            )->queryScalar();
+        }
+        if (!$ordered) {
+            $this->addError($attribute, Yii::t('backend', 'Range end must not precede range start.'));
         }
     }
 
@@ -208,12 +251,16 @@ final class ResidentExportForm extends Model
         /** @var ResidentQuery $query */
         $query = $provider->query;
         $query->with = [];
-        // The column is allowlisted. Use an explicit escape character so user
-        // percent, underscore, backslash and exclamation marks stay literal.
-        $pattern = strtr($this->prefix, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-        $query->andWhere("[[{$this->primaryField}]] LIKE :residentExportPrefix ESCAPE '!'", [
-            ':residentExportPrefix' => $pattern,
-        ]);
+        $field = $this->primaryField;
+        $query->andWhere(['>=', $field, $this->rangeStart]);
+        if (in_array($field, ['identity_number', 'birth_date'], true)) {
+            $query->andWhere(['<=', $field, $this->rangeEnd]);
+        } else {
+            // Include the entire final prefix (Budi includes Budi Santoso).
+            $pattern = strtr($this->rangeEnd, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $query->andWhere(['or', ['<=', $field, $this->rangeEnd],
+                new \yii\db\Expression("[[{$field}]] LIKE :residentExportEnd ESCAPE '!'", [':residentExportEnd' => $pattern])]);
+        }
         return $query;
     }
 

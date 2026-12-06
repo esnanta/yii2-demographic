@@ -29,7 +29,7 @@ class ResidentExportTest extends Unit
         ]);
         $this->assertTrue($resident->save(), json_encode($resident->errors));
         $form = new ResidentExportForm([
-            'primaryField' => 'resident_name', 'prefix' => $prefix,
+            'primaryField' => 'resident_name', 'rangeStart' => $prefix, 'rangeEnd' => $prefix,
             'selectedColumns' => ['notes', 'religion_id', 'identity_number', 'sex_code', 'resident_name', 'birth_place'],
         ]);
         $workbook = (new ResidentExport())->build($form);
@@ -69,7 +69,7 @@ class ResidentExportTest extends Unit
     public function testEmptyAndChangedBudgetRejectDownload(): void
     {
         $prefix = 'Export-limit-' . bin2hex(random_bytes(8));
-        $form = new ResidentExportForm(['primaryField' => 'resident_name', 'prefix' => $prefix]);
+        $form = new ResidentExportForm(['primaryField' => 'resident_name', 'rangeStart' => $prefix, 'rangeEnd' => $prefix]);
         try {
             (new ResidentExport())->build($form);
             $this->fail('Empty export should be rejected.');

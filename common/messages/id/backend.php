@@ -313,4 +313,9 @@ return [
     'Invalid export prefix.' => 'Awalan ekspor tidak valid.',
     'Invalid or duplicate export column.' => 'Kolom ekspor tidak valid atau duplikat.',
     'No residents found or export limit exceeded. Check the filters again.' => 'Tidak ada penduduk atau batas ekspor terlampaui. Periksa kembali filter.',
+    'Range start' => 'Awal',
+    'Range end' => 'Akhir',
+    'Invalid export range value.' => 'Nilai rentang ekspor tidak valid.',
+    'Range end must not precede range start.' => 'Nilai akhir tidak boleh mendahului nilai awal.',
+    'All' => 'Semua',
 ];

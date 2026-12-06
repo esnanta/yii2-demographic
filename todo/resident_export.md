@@ -197,3 +197,10 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - [ ] Run full Codeception regression on isolated test DB using `php -d output_buffering=65536 vendor/bin/codecept run`.
 - [ ] Verify actual browser preview, checklist recalculation, stale-filter invalidation and XLSX download; benchmark synthetic maximum-size workbook locally. Existing small-fixture memory figures are not maximum-size benchmarks.
 - [ ] Resolve or document test RBAC history/fixture discrepancy independently; do not reset or manually mark migrations. Development cleanup migration passed. No test migration success claimed.
+
+
+### Owner-approved browser revision
+
+- Replace prefix-only filter with required start/end range for name, birthplace, father, mother, NIK and birth date. Text upper endpoint includes matching final prefix; NIK/date inclusive exact bounds. Validate order using database collation for text.
+- Remove standalone NIK/date optional inputs; retain both output columns. Collapse remaining optional filters. Render all 18 checkboxes explicitly and verify four defaults in functional test.
+- Prior targeted PASS remains historical; rerun revised tests and browser checks before closeout. No schema, permission or resource budget changes.
