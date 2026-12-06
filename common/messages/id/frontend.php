@@ -104,4 +104,12 @@ return [
     'No data available for this chart.' => 'Belum ada data untuk grafik ini.',
     'Unknown age: {age}; known age but unknown sex: {sex}.' => 'Usia tidak diketahui: {age}; usia diketahui tetapi jenis kelamin tidak diketahui: {sex}.',
     'Unknown age: {count}' => 'Usia tidak diketahui: {count}',
+    'Demographic events' => 'Peristiwa demografi',
+    'Marriage and divorce trend' => 'Tren pernikahan dan perceraian',
+    'Mortality trend' => 'Tren kematian',
+    'Marriages' => 'Pernikahan',
+    'Divorces' => 'Perceraian',
+    'Deaths' => 'Kematian',
+    'Year' => 'Tahun',
+    '* {year}: current year, data through the dashboard date.' => '* {year}: tahun berjalan, data sampai tanggal dasbor.',
 ];

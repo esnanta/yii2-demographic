@@ -64,6 +64,7 @@ class SiteController extends Controller
         return $this->render('index', [
             'summary' => $dashboard->summary($asOf),
             'populationStructure' => $dashboard->populationStructure($asOf),
+            'eventTrends' => $dashboard->eventTrends($asOf),
         ]);
     }
 

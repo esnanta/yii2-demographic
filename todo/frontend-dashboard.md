@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 functional verification passed; FD.2 source implementation recorded, runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 and FD.2 functional verification passed; FD.3 source implementation recorded, runtime verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -36,10 +36,11 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 ## 2. FD.2 — Population structure
 
-- [ ] Population pyramid: horizontal bars, male/female mirrored around zero, five-year groups (0–4 through 70–74, 75+), symmetric axis and absolute count labels/tooltips; account for unknown sex/age outside plotted groups.
-- [ ] Age composition: stacked bar for 0–14, 15–64, 65+ with unknown age separately reported; age as of request date.
-- [ ] Marital status: horizontal bar using existing MaritalStatusHelper labels; living residents only; unknown category retained.
-- [ ] Test birthday boundaries, null/future dates, sex categories, living/soft-deleted scopes and reconciliation; verify chart rendering. Commit logical batch.
+- [x] Population pyramid: horizontal bars, male/female mirrored around zero, five-year groups (0–4 through 70–74, 75+), symmetric axis and absolute count labels/tooltips; account for unknown sex/age outside plotted groups.
+- [x] Age composition: stacked bar for 0–14, 15–64, 65+ with unknown age separately reported; age as of request date.
+- [x] Marital status: horizontal bar using existing MaritalStatusHelper labels; living residents only; unknown category retained.
+- [x] Test birthday boundaries, null/future dates, sex categories, living/soft-deleted scopes and reconciliation. Commit logical batch.
+- [ ] Verify chart rendering in browser (also tracked in FD.7).
 
 ## 3. FD.3 — Demographic events
 
@@ -98,3 +99,11 @@ Owner reported all seven PHP lint checks passed; DashboardSummaryCept passed 1 t
 ### FD.2 source implementation (2026-12-06)
 
 Population pyramid, age composition and marital status aggregates and presentation added in one batch. Existing Flot bundle registered on the dashboard; no new packages. SQL age aggregation uses MySQL TIMESTAMPDIFF with one shared request date. Unknown age and known-age/unknown-sex counts are separate to reconcile pyramid totals. Age segments use Flot partial bars with explicit baseline coordinates; no additional stack dependency. Aggregate text/table alternatives are available. Added focused functional coverage for age boundaries, unknowns, soft deletes, deceased records, totals and public response. Owner-side PHP lint, functional tests and browser verification remain pending; keep FD.2 checklist open.
+
+### FD.2 owner verification (2026-12-06)
+
+Owner reported all six PHP lint checks passed; PopulationStructureCept passed 1 test / 22 assertions and full frontend functional suite passed 5 tests / 66 assertions (includes targeted test). FD.2 functional scope closed; actual browser rendering remains unverified and is tracked in FD.7.
+
+### FD.3 source implementation (2026-12-06)
+
+Added five calendar years of marriage, divorce and death aggregates, using three grouped queries with existing event scopes and the same request date as KPI cards. Separate two-series marriage/divorce and single-series mortality line charts use existing Flot, explicit integer ticks, zero-filled years, partial-year markers and aggregate table alternatives. Added focused functional coverage for empty periods, boundary dates, historical events, proposal-only records, soft deletes, future dates, year rollover and KPI reconciliation. Source review only; owner-side lint, functional and browser checks remain pending. No new packages or schema changes.

@@ -139,4 +139,36 @@ class Dashboard extends Model
             'marital' => array_values($marital),
         ];
     }
+
+    /**
+     * Five calendar years of recorded events, including the current partial year.
+     */
+    public function eventTrends(?DateTimeImmutable $asOf = null): array
+    {
+        $asOf ??= new DateTimeImmutable('today');
+        $date = $asOf->format('Y-m-d');
+        $year = (int) $asOf->format('Y');
+        $start = sprintf('%04d-01-01', $year - 4);
+        $years = [];
+        for ($bucket = $year - 4; $bucket <= $year; $bucket++) {
+            $years[$bucket] = ['year' => $bucket, 'marriages' => 0, 'divorces' => 0, 'deaths' => 0];
+        }
+
+        $events = [
+            'marriages' => [Marriage::find()->confirmed($date)->andWhere(['>=', 'marriage_date', $start]), 'marriage_date'],
+            'divorces' => [Marriage::find()->divorced($date)->andWhere(['>=', 'divorce_date', $start]), 'divorce_date'],
+            'deaths' => [Deceased::find()->byDeathPeriod($start, $date), 'death_date'],
+        ];
+        foreach ($events as $key => [$query, $column]) {
+            $rows = $query->select([
+                'event_year' => new Expression('YEAR([[' . $column . ']])'),
+                'total' => new Expression('COUNT(*)'),
+            ])->groupBy('event_year')->asArray()->all();
+            foreach ($rows as $row) {
+                $years[(int) $row['event_year']][$key] = (int) $row['total'];
+            }
+        }
+
+        return array_values($years);
+    }
 }
