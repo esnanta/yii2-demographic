@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. Planning only; implementation and runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 source implementation recorded; runtime verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -86,3 +86,7 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 Related items may be implemented and tested together within a coherent batch; adjacent batches may share a working session, but preserve small, reviewable logical commits and verify each change. No need for repeated approval within approved scope; seek approval for material scope changes. Follow root AGENTS.md, tests/AGENTS.md and repository branch restrictions. Record date, changed files, test commands/results, commit SHA and any owner-side verification for each batch. If runtime is unavailable, report it explicitly and leave verification unchecked.
 
 - 2026-12-06: owner approved public aggregate-only dashboard, single-village scope, no filters, read-only behavior, five-year time series, population pyramid, proposed layout/structure, all non-geographic indicators and incremental batches. Roadmap prepared. No implementation, dependency changes or runtime tests performed.
+
+### FD.1 source implementation (2026-12-06)
+
+Dashboard read model, existing site action, eight responsive KPI cards, Indonesian translations and focused frontend functional coverage prepared. Reuses canonical scopes, distinct current living family memberships, and database aggregation; no Flot registration until a chart is introduced in FD.2. Existing HomeCept placeholder assertion replaced with KPI assertions; login/navigation coverage retained. Source diff reviewed; PHP 8.4.24 lint passed for all seven changed PHP files using temporary copies whose Git blob hashes matched the proposed commit. Repository runtime, installed vendor assets and dedicated test database are unavailable in this session. Leave FD.1 verification/checklist open until owner-side functional tests and applicable runtime checks pass. No schema, dependency, RBAC or unrelated changes.

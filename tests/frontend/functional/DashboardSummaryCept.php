@@ -1,0 +1,95 @@
+<?php
+
+use common\helpers\LifeStatusHelper;
+use common\helpers\SexCodeHelper;
+use frontend\models\Dashboard;
+use PHPUnit\Framework\Assert;
+use tests\frontend\FunctionalTester;
+
+/** @var Codeception\Scenario $scenario */
+$I = new FunctionalTester($scenario);
+$I->wantTo('verify public demographic summary counts and date boundaries');
+
+$db = Yii::$app->db;
+if ($db->dsn !== env('TEST_DB_DSN')
+    || !preg_match('/(?:^mysql:|;)dbname=([^;]+)/i', $db->dsn, $testMatch)
+    || !preg_match('/(?:^mysql:|;)dbname=([^;]+)/i', env('DB_DSN'), $developmentMatch)
+    || strcasecmp($testMatch[1], $developmentMatch[1]) === 0
+    || $db->createCommand('SELECT DATABASE()')->queryScalar() !== $testMatch[1]) {
+    throw new RuntimeException('A separate test database is required.');
+}
+
+$transaction = $db->beginTransaction();
+try {
+    // Isolate existing rows in a rollback-only test transaction.
+    foreach (['family_member', 'marriage', 'deceased', 'family', 'resident'] as $table) {
+        $db->createCommand()->update('{{%' . $table . '}}', ['is_deleted' => 1])->execute();
+    }
+    $model = new Dashboard();
+    $date = new DateTimeImmutable('2026-06-15');
+    $empty = $model->summary($date);
+    foreach (['population', 'families', 'male', 'female', 'unknownSex', 'marriages', 'divorces', 'deaths'] as $key) {
+        Assert::assertSame(0, $empty[$key]);
+    }
+    Assert::assertNull($empty['averageFamilySize']);
+
+    // Raw fixture rows deliberately cover boundary and legacy states without domain writes.
+    $insert = static function (string $table, array $attributes) use ($db): int {
+        $hex = bin2hex(random_bytes(16));
+        $uuid = substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4)
+            . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20);
+        $db->createCommand()->insert('{{%' . $table . '}}', $attributes + [
+            'uuid' => $uuid, 'created_at' => '2026-06-15 00:00:00',
+        ])->execute();
+        return (int) $db->getLastInsertID();
+    };
+    $resident = static fn (array $attributes) => $insert('resident', $attributes + [
+        'resident_name' => 'Dashboard private test resident',
+        'life_status' => LifeStatusHelper::ALIVE,
+    ]);
+    $male = $resident(['sex_code' => SexCodeHelper::MALE]);
+    $female = $resident(['sex_code' => SexCodeHelper::FEMALE]);
+    $unknown = $resident([]);
+    $dead = $resident(['life_status' => LifeStatusHelper::DECEASED]);
+    $deleted = $resident(['is_deleted' => 1, 'sex_code' => SexCodeHelper::MALE]);
+    $family = $insert('family', []);
+    $insert('family', []);
+    $deletedFamily = $insert('family', ['is_deleted' => 1]);
+    $member = static fn (int $familyId, int $residentId, array $attributes = []) =>
+        $insert('family_member', $attributes + ['family_id' => $familyId, 'resident_id' => $residentId]);
+    $member($family, $male);
+    $member($family, $male);
+    $member($family, $female, ['start_date' => '2026-06-15']);
+    $member($family, $unknown, ['start_date' => '2026-06-16']);
+    $member($family, $unknown, ['end_date' => '2026-06-15']);
+    $member($family, $unknown, ['is_deleted' => 1]);
+    $member($family, $dead);
+    $member($family, $deleted);
+    $member($deletedFamily, $unknown);
+
+    $marriage = static fn (array $attributes) => $insert('marriage', $attributes + [
+        'groom_name' => 'Dashboard private groom', 'bride_name' => 'Dashboard private bride',
+    ]);
+    $marriage(['marriage_date' => '2026-01-01', 'divorce_date' => '2026-06-15', 'groom_id' => $dead]);
+    $marriage(['marriage_date' => '2025-12-31', 'divorce_date' => '2026-01-01']);
+    $marriage(['marriage_date' => '2026-06-16', 'divorce_date' => '2026-06-17']);
+    $marriage(['proposal_date' => '2026-06-15']);
+    $marriage(['marriage_date' => '2026-06-15', 'is_deleted' => 1]);
+    $insert('deceased', ['resident_id' => $dead, 'death_date' => '2026-06-15']);
+    $insert('deceased', ['resident_id' => $deleted, 'death_date' => '2026-06-15', 'is_deleted' => 1]);
+
+    $summary = $model->summary($date);
+    Assert::assertSame([
+        'population' => 3, 'families' => 2, 'male' => 1, 'female' => 1,
+        'unknownSex' => 1, 'marriages' => 1, 'divorces' => 2, 'deaths' => 1,
+        'averageFamilySize' => 1.0, 'asOf' => '2026-06-15', 'year' => 2026,
+    ], $summary);
+    $I->amOnPage(Yii::$app->homeUrl);
+    $I->seeResponseCodeIs(200);
+    $I->see('3', '#dashboard-population .info-box-number');
+    Assert::assertStringNotContainsString('Dashboard private test resident', $I->grabPageSource());
+    Assert::assertStringNotContainsString('Dashboard private groom', $I->grabPageSource());
+    Assert::assertStringNotContainsString('Dashboard private bride', $I->grabPageSource());
+} finally {
+    $transaction->rollBack();
+}

@@ -1,6 +1,7 @@
 <?php
 /**
  * @var yii\web\View $this
+ * @var array $summary
  */
 
 use yii\helpers\Html;
@@ -9,10 +10,8 @@ $this->title = Yii::t('frontend', 'Dashboard');
 ?>
 <div class="site-index">
     <h1 class="h3 mb-3"><?php echo Html::encode($this->title) ?></h1>
-
-    <div class="card">
-        <div class="card-body">
-            <p class="mb-0"><?php echo Html::encode(Yii::t('frontend', 'Demographic data will be displayed here when available.')) ?></p>
-        </div>
-    </div>
+    <p class="text-muted"><?php echo Html::encode(Yii::t('frontend', 'Village demographic statistics as of {date}.', [
+        'date' => Yii::$app->formatter->asDate($summary['asOf']),
+    ])) ?></p>
+    <?php echo $this->render('_dashboard/_summary', ['summary' => $summary]) ?>
 </div>

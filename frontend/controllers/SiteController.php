@@ -5,6 +5,7 @@ namespace frontend\controllers;
 use cheatsheet\Time;
 use common\sitemap\UrlsIterator;
 use frontend\models\ContactForm;
+use frontend\models\Dashboard;
 use Sitemaped\Element\Urlset\Urlset;
 use Sitemaped\Sitemap;
 use Yii;
@@ -57,7 +58,9 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        return $this->render('index');
+        return $this->render('index', [
+            'summary' => (new Dashboard())->summary(),
+        ]);
     }
 
     /**
