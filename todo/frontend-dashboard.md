@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 source implementation recorded; runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 functional verification passed; FD.2 source implementation recorded, runtime verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -27,12 +27,12 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 ## 1. FD.1 — Dashboard foundation and KPI summary
 
-- [ ] Implement frontend Dashboard read model and prepare aggregate data in SiteController::actionIndex().
-- [ ] Replace placeholder with responsive dashboard shell; retain existing frontend layout and behavior of unrelated actions.
-- [ ] Display living population, families, male and female population, current-year marriages, divorces and deaths, average family size.
-- [ ] Handle unknown sex, empty database, zero denominator, soft-deleted data and historical events correctly.
-- [ ] Register existing chart assets only where needed; ensure translated titles/labels, formatted counts and no individual data in view payload.
-- [ ] Add focused tests for counts, date boundaries, guest access and read-only response. Verify and commit logical batch.
+- [x] Implement frontend Dashboard read model and prepare aggregate data in SiteController::actionIndex().
+- [x] Replace placeholder with responsive dashboard shell; retain existing frontend layout and behavior of unrelated actions.
+- [x] Display living population, families, male and female population, current-year marriages, divorces and deaths, average family size.
+- [x] Handle unknown sex, empty database, zero denominator, soft-deleted data and historical events correctly.
+- [x] Register existing chart assets only where needed; ensure translated titles/labels, formatted counts and no individual data in view payload.
+- [x] Add focused tests for counts, date boundaries, guest access and read-only response. Verify and commit logical batch.
 
 ## 2. FD.2 — Population structure
 
@@ -90,3 +90,11 @@ Related items may be implemented and tested together within a coherent batch; ad
 ### FD.1 source implementation (2026-12-06)
 
 Dashboard read model, existing site action, eight responsive KPI cards, Indonesian translations and focused frontend functional coverage prepared. Reuses canonical scopes, distinct current living family memberships, and database aggregation; no Flot registration until a chart is introduced in FD.2. Existing HomeCept placeholder assertion replaced with KPI assertions; login/navigation coverage retained. Source diff reviewed; PHP 8.4.24 lint passed for all seven changed PHP files using temporary copies whose Git blob hashes matched the proposed commit. Repository runtime, installed vendor assets and dedicated test database are unavailable in this session. Leave FD.1 verification/checklist open until owner-side functional tests and applicable runtime checks pass. No schema, dependency, RBAC or unrelated changes.
+
+### FD.1 owner verification (2026-12-06)
+
+Owner reported all seven PHP lint checks passed; DashboardSummaryCept passed 1 test / 15 assertions, HomeCept passed 1 test / 16 assertions, full frontend functional suite passed 4 tests / 44 assertions (includes targeted tests). FD.1 functional scope closed. Browser/layout verification remains in FD.7. Owner will execute runtime tests locally; provide grouped commands and separate sync command, without provisioning another database in the agent environment.
+
+### FD.2 source implementation (2026-12-06)
+
+Population pyramid, age composition and marital status aggregates and presentation added in one batch. Existing Flot bundle registered on the dashboard; no new packages. SQL age aggregation uses MySQL TIMESTAMPDIFF with one shared request date. Unknown age and known-age/unknown-sex counts are separate to reconcile pyramid totals. Age segments use Flot partial bars with explicit baseline coordinates; no additional stack dependency. Aggregate text/table alternatives are available. Added focused functional coverage for age boundaries, unknowns, soft deletes, deceased records, totals and public response. Owner-side PHP lint, functional tests and browser verification remain pending; keep FD.2 checklist open.

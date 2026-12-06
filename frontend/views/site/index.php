@@ -2,6 +2,7 @@
 /**
  * @var yii\web\View $this
  * @var array $summary
+ * @var array $populationStructure
  */
 
 use yii\helpers\Html;
@@ -14,4 +15,5 @@ $this->title = Yii::t('frontend', 'Dashboard');
         'date' => Yii::$app->formatter->asDate($summary['asOf']),
     ])) ?></p>
     <?php echo $this->render('_dashboard/_summary', ['summary' => $summary]) ?>
+    <?php echo $this->render('_dashboard/_population', ['populationStructure' => $populationStructure]) ?>
 </div>
