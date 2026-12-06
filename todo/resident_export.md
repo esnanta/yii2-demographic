@@ -194,9 +194,10 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 ### Batch 6 — closeout verification gate
 
 - [x] Record owner-reported targeted verification for correction commit `ba5970b6862166c513ff9ff451e927630919fc56`.
-- [ ] Run full Codeception regression on isolated test DB using `php -d output_buffering=65536 vendor/bin/codecept run`.
-- [ ] Verify actual browser preview, checklist recalculation, stale-filter invalidation and XLSX download; benchmark synthetic maximum-size workbook locally. Existing small-fixture memory figures are not maximum-size benchmarks.
-- [ ] Resolve or document test RBAC history/fixture discrepancy independently; do not reset or manually mark migrations. Development cleanup migration passed. No test migration success claimed.
+- [x] Owner-local full Codeception regression passed: 140 tests, 20710 assertions, 70.196 seconds, 166.65 MB reported process memory.
+- [x] Owner confirms JavaScript interactions and browser XLSX download successful.
+- [ ] Benchmark synthetic maximum-size workbook locally. Full-suite memory and small-fixture memory figures are not maximum-size benchmarks.
+- [x] Documented test RBAC history/fixture discrepancy independently; do not reset or manually mark migrations. Development cleanup migration passed; test migration discrepancy remains unresolved, but full regression passed using existing fixtures. No test migration success claimed.
 
 
 ### Owner-approved browser revision
@@ -212,3 +213,10 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - Use native checkbox markup with explicit associated labels and Bootstrap form-check layout. Functional test asserts unique container/summary IDs, all 18 names/values/labels and four defaults. Browser verification and local test rerun pending. No model/controller/schema changes.
 
 - [x] Owner verified checklist renders in browser: 18 visible options, four defaults checked, indeterminate Select All, range inputs and collapsed optional panel. Correction commit `9809cbcb80c0ae9529cc447b1df95f3a7cca939d` passed two PHP lint checks and targeted local tests: ResidentExportFormTest 4/77, ResidentExportTest 2/23, ResidentExportAccessCept 1/80 (7 tests, 180 assertions). Actual browser interaction/download, maximum-size benchmark and full regression remain pending.
+
+
+### Batch 6 — owner verification (2026-12-06)
+
+- [x] Browser JavaScript interactions and actual Excel download confirmed successful by owner.
+- [x] Full local regression PASS: 140 tests, 20,710 assertions, no failures/errors, 70.196 seconds, 166.65 MB reported process memory; includes export, import, CRUD, translations, concurrency, backend/frontend acceptance and API suites.
+- Functional scope verified; remaining item is maximum-size synthetic resource benchmark. Hosting capacity remains assumed, not measured; retain 1000 rows / 10000 cells / 100 batch size. No deployment or test migration reconciliation claimed.
