@@ -120,4 +120,11 @@ return [
     'Other occupations (remaining categories)' => 'Pekerjaan lainnya (kategori tersisa)',
     'Income distribution' => 'Distribusi pendapatan',
     'Recorded individual income categories; unknown is distinct from no income.' => 'Kategori pendapatan individu yang tercatat; tidak diketahui berbeda dengan tidak berpenghasilan.',
+    'Resident characteristics' => 'Karakteristik penduduk',
+    'Religion distribution' => 'Distribusi agama',
+    'Nationality distribution' => 'Distribusi kewarganegaraan',
+    'Blood type distribution' => 'Distribusi golongan darah',
+    'Recorded disability types' => 'Jenis disabilitas tercatat',
+    'Residents with recorded disabilities: {count}' => 'Penduduk dengan disabilitas tercatat: {count}',
+    'A resident may have multiple disability types. Category counts may overlap.' => 'Seorang penduduk dapat memiliki beberapa jenis disabilitas. Jumlah per kategori dapat saling tumpang tindih.',
 ];

@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 through FD.3 functional verification passed; FD.4 source implementation recorded, runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 through FD.4 functional verification passed; FD.5 source implementation recorded, runtime verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -51,10 +51,10 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 ## 4. FD.4 — Socioeconomic distribution
 
-- [ ] Education: horizontal bars in reference/educational order, all relevant categories, unknown included; label as recorded education of living residents, not adult attainment rate.
-- [ ] Occupation: horizontal bars, top ten known categories plus Other and Unknown as needed; deterministic ties.
-- [ ] Income: ordered bars using existing income reference categories; distinguish unknown from zero income.
-- [ ] Test reference labels, category ordering, null categories, top-N reconciliation and living/soft-deleted scopes. Verify and commit logical batch.
+- [x] Education: horizontal bars in reference/educational order, all relevant categories, unknown included; label as recorded education of living residents, not adult attainment rate.
+- [x] Occupation: horizontal bars, top ten known categories plus Other and Unknown as needed; deterministic ties.
+- [x] Income: ordered bars using existing income reference categories; distinguish unknown from zero income.
+- [x] Test reference labels, category ordering, null categories, top-N reconciliation and living/soft-deleted scopes. Verify and commit logical batch.
 
 ## 5. FD.5 — Resident characteristics
 
@@ -115,3 +115,11 @@ Owner reported all six PHP lint checks passed; DemographicEventsCept passed 1 te
 ### FD.4 source implementation (2026-12-06)
 
 Added education, occupation and income distributions with living-resident SQL aggregation and active reference labels. Education has no rank column: use reference insertion (id) order, matching the seeded educational sequence; custom categories follow their insertion order. Income uses canonical referenceOptions() ordered by min_amount; unknown is separate from zero income. Occupation uses top ten populated categories, stable ties by catalogue title/id, and separate remaining-category and unknown totals. The remaining-category label is distinct from the existing Lainnya reference. Missing/inactive references count as unknown. Three horizontal Flot charts and aggregate text alternatives use existing assets. Added functional coverage for ordering, empty population, top-N ties, deleted references and residents, unknown and reconciliation. Source review only; owner-side lint and functional tests remain pending; browser checks in FD.7. No dependencies or schema changes.
+
+### FD.4 owner verification (2026-12-06)
+
+Owner reported all six PHP lint checks passed; SocioeconomicDistributionCept passed 1 test / 20 assertions; full frontend functional suite passed 7 tests / 107 assertions (includes targeted test). Functional scope closed; browser checks remain in FD.7.
+
+### FD.5 source implementation (2026-12-06)
+
+Added religion, nationality and blood type distributions using the existing aggregate helper and canonical references/codes. Explicit unknown blood code, null and unrecognized codes merge into one unknown bucket. Disability counts use active links to living non-deleted residents and active disability references; distinct residents per type and a separate distinct overall total. Categories overlap by design. Schema already enforces unique resident/type pairs; tests cover multiple types and excluded deleted links/references/residents without defeating this constraint. Extracted the existing FD.4 bar presentation into a shared _bars partial to avoid duplication; added column orientation for blood types, preserving prior chart IDs and behavior. Added functional tests for empty state, unknowns, exclusions, reconciliation, overlap and public payload. Source review only; owner-side lint and functional tests pending; browser checks remain in FD.7. No schema or package changes.

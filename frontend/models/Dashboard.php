@@ -2,16 +2,21 @@
 
 namespace frontend\models;
 
+use common\helpers\BloodTypeHelper;
 use common\helpers\MaritalStatusHelper;
 use common\helpers\SexCodeHelper;
 use common\models\Deceased;
+use common\models\Disability;
 use common\models\Education;
 use common\models\Family;
 use common\models\FamilyMember;
 use common\models\Income;
 use common\models\Marriage;
+use common\models\Nationality;
 use common\models\Occupation;
+use common\models\Religion;
 use common\models\Resident;
+use common\models\ResidentDisability;
 use DateTimeImmutable;
 use Yii;
 use yii\base\Model;
@@ -231,5 +236,32 @@ class Dashboard extends Model
         }
         $rows[] = ['label' => Yii::t('frontend', 'Unknown'), 'count' => $unknown];
         return $rows;
+    }
+
+    public function residentCharacteristics(): array
+    {
+        $bloodOptions = BloodTypeHelper::getList();
+        unset($bloodOptions[BloodTypeHelper::UNKNOWN]);
+
+        $disabilities = Disability::referenceOptions();
+        $links = ResidentDisability::find()
+            ->andWhere(['in', 'resident_id', Resident::find()->alive()->select('id')])
+            ->andWhere(['in', 'disability_id', Disability::find()->select('id')]);
+        $counts = (clone $links)->select([
+            'disability_id', 'total' => new Expression('COUNT(DISTINCT [[resident_id]])'),
+        ])->groupBy('disability_id')->indexBy('disability_id')->asArray()->all();
+        $disabilityRows = [];
+        foreach ($disabilities as $id => $label) {
+            $disabilityRows[] = ['label' => $label, 'count' => (int) ($counts[$id]['total'] ?? 0)];
+        }
+
+        return [
+            'religion' => $this->referenceDistribution('religion_id', Religion::referenceOptions()),
+            // Explicit unknown, null and unrecognized blood codes share one bucket.
+            'blood' => $this->referenceDistribution('blood_type', $bloodOptions),
+            'nationality' => $this->referenceDistribution('nationality_id', Nationality::referenceOptions()),
+            'disability' => $disabilityRows,
+            'disabilityTotal' => (int) $links->count('DISTINCT [[resident_id]]'),
+        ];
     }
 }
