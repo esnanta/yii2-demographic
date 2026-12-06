@@ -115,7 +115,7 @@ $config = [
             ],
             [
                 'controllers' => ['resident'],
-                'actions' => ['download-template', 'import', 'validate-import', 'confirm-import', 'cancel-import'],
+                'actions' => ['download-template', 'import', 'validate-import', 'confirm-import', 'cancel-import', 'export', 'preview-export', 'download-export'],
                 'allow' => true,
                 'roles' => ['resident.create'],
             ],

@@ -22,7 +22,9 @@ $this->params['breadcrumbs'][] = $this->title;
                     'modelClass' => Yii::t('backend', 'Resident'),
                 ]), ['create'], ['class' => 'btn btn-success']); ?>
                 <?= Html::a(FAS::icon('file-import') . ' ' . Yii::t('backend', 'Import Residents'), ['import'], ['class' => 'btn btn-primary']) ?>
-            <?php endif; ?>        </div>
+                <?= Html::a(FAS::icon('file-export') . ' ' . Yii::t('backend', 'Export Residents'), ['export'], ['class' => 'btn btn-primary']) ?>
+            <?php endif; ?>
+        </div>
 
         <?php if (Yii::$app->user->can('resident.viewDeleted')): ?>
             <div class="card-header">

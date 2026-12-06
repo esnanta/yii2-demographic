@@ -4,6 +4,8 @@ namespace backend\controllers;
 
 use Yii;
 use backend\components\ResidentImportTemplate;
+use backend\components\ResidentExport;
+use backend\models\ResidentExportForm;
 use backend\components\ResidentImportBatch;
 use backend\models\ResidentImportForm;
 use yii\web\UploadedFile;
@@ -37,6 +39,9 @@ class ResidentController extends BaseController
                     'reference-search' => ['get'],
                     'download-template' => ['get'],
                     'import' => ['get'],
+                    'export' => ['get'],
+                    'preview-export' => ['post'],
+                    'download-export' => ['post'],
                     'validate-import' => ['post'],
                     'confirm-import' => ['post'],
                     'cancel-import' => ['post'],
@@ -87,6 +92,76 @@ class ResidentController extends BaseController
         } finally {
             $workbook->disconnectWorksheets();
         }
+    }
+
+    public function actionExport(): string
+    {
+        $this->checkAccess('resident.create');
+        return $this->renderExport(new ResidentExportForm());
+    }
+
+    public function actionPreviewExport(): string
+    {
+        $this->checkAccess('resident.create');
+        $model = new ResidentExportForm();
+        if (!$model->load(Yii::$app->request->post()) || !$model->validate()) {
+            return $this->renderExport($model);
+        }
+        return $this->renderExport($model, $model->preview());
+    }
+
+    public function actionDownloadExport(): string|Response
+    {
+        $this->checkAccess('resident.create');
+        $model = new ResidentExportForm();
+        if (!$model->load(Yii::$app->request->post()) || !$model->validate()) {
+            return $this->renderExport($model);
+        }
+        try {
+            $workbook = (new ResidentExport())->build($model);
+        } catch (\DomainException $exception) {
+            $model->addError('selectedColumns', Yii::t('backend', 'No residents found or export limit exceeded. Check the filters again.'));
+            return $this->renderExport($model);
+        }
+
+        $stream = null;
+        try {
+            $stream = fopen('php://temp', 'w+b');
+            if ($stream === false) {
+                throw new \RuntimeException('Unable to create export stream.');
+            }
+            (new Xlsx($workbook))->save($stream);
+            rewind($stream);
+            $this->exportHeaders();
+            return Yii::$app->response->sendStreamAsFile($stream, 'residents-' . date('Ymd-His') . '.xlsx', [
+                'mimeType' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        } catch (\Throwable $exception) {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            throw $exception;
+        } finally {
+            $workbook->disconnectWorksheets();
+        }
+    }
+
+    private function exportHeaders(): void
+    {
+        Yii::$app->response->headers->set('Cache-Control', 'no-store, private');
+        Yii::$app->response->headers->set('Referrer-Policy', 'no-referrer');
+    }
+
+    private function renderExport(ResidentExportForm $model, ?array $preview = null): string
+    {
+        $this->exportHeaders();
+        $model->sanitizeForDisplay();
+        return $this->render('export', [
+            'model' => $model,
+            'preview' => $preview,
+            'options' => $this->referenceOptions(),
+            'limits' => $model->limits(),
+        ]);
     }
 
     public function actionImport(): string
