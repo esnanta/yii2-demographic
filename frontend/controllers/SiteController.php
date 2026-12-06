@@ -4,7 +4,6 @@ namespace frontend\controllers;
 
 use cheatsheet\Time;
 use common\sitemap\UrlsIterator;
-use DateTimeImmutable;
 use frontend\models\ContactForm;
 use frontend\models\Dashboard;
 use Sitemaped\Element\Urlset\Urlset;
@@ -59,16 +58,7 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        $dashboard = new Dashboard();
-        $asOf = new DateTimeImmutable('today');
-        return $this->render('index', [
-            'summary' => $dashboard->summary($asOf),
-            'populationStructure' => $dashboard->populationStructure($asOf),
-            'eventTrends' => $dashboard->eventTrends($asOf),
-            'socioeconomic' => $dashboard->socioeconomicDistribution(),
-            'characteristics' => $dashboard->residentCharacteristics(),
-            'familyComposition' => $dashboard->familyComposition($asOf),
-        ]);
+        return $this->render('index', (new Dashboard())->dashboardData());
     }
 
     /**

@@ -4,11 +4,9 @@
  * @var array $populationStructure
  */
 
-use common\assets\Flot;
 use yii\helpers\Html;
 use yii\helpers\Json;
 
-Flot::register($this);
 
 $formatter = Yii::$app->formatter;
 $pyramid = $populationStructure['pyramid'];
@@ -66,9 +64,6 @@ $chartData = Json::htmlEncode([
 $this->registerJs(<<<JS
 (function () {
     var data = $chartData;
-    if (typeof $.plot !== 'function') {
-        return;
-    }
     var number = new Intl.NumberFormat(data.locale);
     function countLabel(value) {
         return number.format(Math.abs(value));
@@ -79,13 +74,15 @@ $this->registerJs(<<<JS
             return;
         }
         var tooltip = container.parent().find('.dashboard-chart-tooltip');
-        $.plot(container, series, {
+        if (!window.demographicDashboardPlot(container, series, {
             series: { bars: { show: true, horizontal: true, align: 'center', barWidth: 0.7, lineWidth: 0, fill: 0.9 } },
-            xaxis: $.extend({ tickDecimals: 0, tickFormatter: countLabel, autoScale: 'none' }, xaxis),
+            xaxis: $.extend({ tickDecimals: 0, minTickSize: 1, tickFormatter: countLabel, autoScale: 'none' }, xaxis),
             yaxis: $.extend({ autoScale: 'none' }, yaxis),
             grid: { hoverable: true, borderWidth: 0, mouseActiveRadius: 6 },
             legend: { show: false }
-        });
+        })) {
+            return;
+        }
         container.on('plothover', function (event, pos, item) {
             if (!item) {
                 tooltip.text('');

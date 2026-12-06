@@ -82,6 +82,9 @@ try {
     Assert::assertSame(37, $data['memberCount']);
     Assert::assertSame(37 / 9, $data['averageFamilySize']);
     $summary = $model->summary($date);
+    $page = $model->dashboardData($date);
+    Assert::assertSame($summary, $page['summary']);
+    Assert::assertSame($data, $page['familyComposition']);
     Assert::assertSame($summary['families'], array_sum(array_column($data['distribution'], 'count')));
     Assert::assertSame($summary['families'], $data['familyCount']);
     Assert::assertSame($summary['averageFamilySize'], $data['averageFamilySize']);

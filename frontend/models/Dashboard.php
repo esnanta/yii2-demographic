@@ -31,8 +31,29 @@ class Dashboard extends Model
     public function summary(?DateTimeImmutable $asOf = null): array
     {
         $asOf ??= new DateTimeImmutable('today');
+        return $this->buildSummary($asOf, $this->eventTrends($asOf), $this->familyComposition($asOf));
+    }
+
+    public function dashboardData(?DateTimeImmutable $asOf = null): array
+    {
+        $asOf ??= new DateTimeImmutable('today');
+        $events = $this->eventTrends($asOf);
+        $families = $this->familyComposition($asOf);
+
+        return [
+            'summary' => $this->buildSummary($asOf, $events, $families),
+            'populationStructure' => $this->populationStructure($asOf),
+            'eventTrends' => $events,
+            'socioeconomic' => $this->socioeconomicDistribution(),
+            'characteristics' => $this->residentCharacteristics(),
+            'familyComposition' => $families,
+        ];
+    }
+
+    private function buildSummary(DateTimeImmutable $asOf, array $events, array $families): array
+    {
         $date = $asOf->format('Y-m-d');
-        $yearStart = $asOf->format('Y-01-01');
+        $currentEvents = $events[count($events) - 1];
 
         $population = 0;
         $male = 0;
@@ -50,22 +71,16 @@ class Dashboard extends Model
             }
         }
 
-        $families = (int) Family::find()->count();
-        $members = $this->currentFamilyMembers($date);
-        $memberCount = (int) (new Query())->from(['members' => $members])->count('*', FamilyMember::getDb());
-
         return [
             'population' => $population,
-            'families' => $families,
+            'families' => $families['familyCount'],
             'male' => $male,
             'female' => $female,
             'unknownSex' => $population - $male - $female,
-            'marriages' => (int) Marriage::find()->confirmed($date)
-                ->andWhere(['>=', 'marriage_date', $yearStart])->count(),
-            'divorces' => (int) Marriage::find()->divorced($date)
-                ->andWhere(['>=', 'divorce_date', $yearStart])->count(),
-            'deaths' => (int) Deceased::find()->byDeathPeriod($yearStart, $date)->count(),
-            'averageFamilySize' => $families > 0 ? (float) ($memberCount / $families) : null,
+            'marriages' => $currentEvents['marriages'],
+            'divorces' => $currentEvents['divorces'],
+            'deaths' => $currentEvents['deaths'],
+            'averageFamilySize' => $families['averageFamilySize'],
             'asOf' => $date,
             'year' => (int) $asOf->format('Y'),
         ];

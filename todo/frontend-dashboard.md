@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 through FD.5 functional verification passed; FD.6 source implementation recorded, runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 through FD.6 functional verification passed; FD.7 integration changes recorded, final verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -66,13 +66,13 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 ## 6. FD.6 — Family composition
 
-- [ ] Family-size column chart: 1–6 members and 7+, plus zero-member category if needed; current qualifying memberships only.
-- [ ] Reconcile chart totals with family KPI and weighted membership counts before bucketing; ensure average uses same population and denominator.
-- [ ] Test ended/future memberships, deceased residents, soft-deleted families/memberships, duplicate joins, empty families and empty dataset. Verify and commit logical batch.
+- [x] Family-size column chart: 1–6 members and 7+, plus zero-member category if needed; current qualifying memberships only.
+- [x] Reconcile chart totals with family KPI and weighted membership counts before bucketing; ensure average uses same population and denominator.
+- [x] Test ended/future memberships, deceased residents, soft-deleted families/memberships, duplicate joins, empty families and empty dataset. Verify and commit logical batch.
 
 ## 7. FD.7 — Integration, verification and closeout
 
-- [ ] Assemble layout: summary, full-width pyramid, event trends, population/social distributions and family-size chart; omit geographic section. Use responsive Bootstrap cards, consistent colors, legible labels and meaningful empty states.
+- [x] Assemble layout: summary, full-width pyramid, event trends, population/social distributions and family-size chart; omit geographic section. Use responsive Bootstrap cards, consistent colors, legible labels and meaningful empty states.
 - [ ] Verify Flot render/resize, tooltip and axis behavior, mobile/desktop layout, localization, no JavaScript errors, and no missing asset requests in browser.
 - [ ] Review public response/HTML/JS for absence of names, identity numbers, family numbers, addresses, individual IDs/UUIDs or individual records; verify no dashboard write paths or detail links.
 - [ ] Check query counts, joins, aggregate execution and relevant indexes; avoid N+1 and full-record materialization. Cache only if measurement justifies it, using Yii cache; obtain approval for material scope changes.
@@ -131,3 +131,11 @@ Owner reported all eight PHP lint checks passed; ResidentCharacteristicsCept pas
 ### FD.6 source implementation (2026-12-06)
 
 Added family-size column chart through shared _bars partial, using a shared currentFamilyMembers query in the summary and family composition. A grouped SQL subquery counts actual sizes of all active families, including zero-member families, and an outer grouped query returns size frequencies only. Buckets 1–6 and 7+ are zero-filled; zero-size category is shown when applicable. Exact weighted member total before bucketing preserves average reconciliation. Added functional tests for empty data, zero members, all buckets, larger families, duplicate memberships, half-open dates, deleted rows, deceased residents, aggregate totals and public payload. Source review only; owner-side lint and functional tests pending; browser checks remain in FD.7. No schema or package changes.
+
+### FD.6 owner verification (2026-12-06)
+
+Owner reported six PHP lint checks passed; FamilyCompositionCept passed 1 test / 23 assertions; DashboardSummaryCept passed 1 test / 15 assertions; full frontend functional suite passed 9 tests / 160 assertions. Functional scope closed.
+
+### FD.7 integration (2026-12-06)
+
+Reviewed dashboard models, views, asset registration and schema indexes. Reuse event and family aggregates in dashboardData() rather than five redundant KPI queries. Existing standalone summary() contract retained. Centralize plot initialization on dashboard only, observe container resize (including sidebar), and reveal aggregate fallback when Flot fails. Encode reference labels for chart tick markup; tooltip uses raw text through jQuery.text(). No new dependencies, schema changes, cache or filter. Added rollback-only deterministic dummy integration test with fixed 2026-12-06 as-of date, actual fixture event periods, public response and identifier checks. Source review completed; runtime query profiling, installed asset/browser checks, local lint and regression remain pending. Do not mark final closeout complete until evidence is received.

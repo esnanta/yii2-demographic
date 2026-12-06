@@ -87,6 +87,7 @@ Each stream uses a separate migration history.
 - [Components](docs/components.md)
 - [Console commands](docs/console.md)
 - [Project console extensions](docs/console_project.md)
+- [Public village dashboard](docs/frontend-dashboard.md)
 - [Testing](docs/testing.md)
 - [FAQ](docs/faq.md)
 

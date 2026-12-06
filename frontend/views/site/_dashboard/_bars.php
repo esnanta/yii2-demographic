@@ -6,11 +6,9 @@
  * @var array $distributions
  */
 
-use common\assets\Flot;
 use yii\helpers\Html;
 use yii\helpers\Json;
 
-Flot::register($this);
 $formatter = Yii::$app->formatter;
 $plots = [];
 foreach ($charts as $key => $chart) {
@@ -28,7 +26,8 @@ foreach ($charts as $key => $chart) {
     $step = max(1, (int) ceil($maximum / 5));
     $plots[] = [
         'id' => 'dashboard-' . $key . '-chart',
-        'ticks' => $ticks, 'points' => $points, 'horizontal' => $horizontal,
+        'ticks' => array_map(static fn (array $tick): array => [$tick[0], Html::encode($tick[1])], $ticks),
+        'labels' => array_column($ticks, 1), 'points' => $points, 'horizontal' => $horizontal,
         'step' => $step, 'max' => (int) ceil($maximum / $step) * $step,
     ];
 }
@@ -39,9 +38,6 @@ $chartData = Json::htmlEncode([
 $this->registerJs(<<<JS
 (function () {
     var data = $chartData;
-    if (typeof $.plot !== 'function') {
-        return;
-    }
     var number = new Intl.NumberFormat(data.locale);
     data.plots.forEach(function (chart) {
         var container = $('#' + chart.id);
@@ -57,15 +53,17 @@ $this->registerJs(<<<JS
         if (chart.horizontal) {
             categoryAxis.labelWidth = labelWidth;
         }
-        $.plot(container, [{ color: '#17a2b8', data: chart.points }], {
+        if (!window.demographicDashboardPlot(container, [{ color: '#17a2b8', data: chart.points }], {
             series: { bars: { show: true, horizontal: chart.horizontal, align: 'center', barWidth: 0.7, lineWidth: 0, fill: 0.9 } },
             xaxis: chart.horizontal ? countAxis : categoryAxis,
             yaxis: chart.horizontal ? categoryAxis : countAxis,
             grid: { hoverable: true, borderWidth: 0, mouseActiveRadius: 6 },
             legend: { show: false }
-        });
+        })) {
+            return;
+        }
         container.on('plothover', function (event, pos, item) {
-            tooltip.text(item ? chart.ticks[item.dataIndex][1] + ': ' + number.format(item.datapoint[chart.horizontal ? 0 : 1]) : '');
+            tooltip.text(item ? chart.labels[item.dataIndex] + ': ' + number.format(item.datapoint[chart.horizontal ? 0 : 1]) : '');
         });
         container.on('mouseleave', function () { tooltip.text(''); });
     });

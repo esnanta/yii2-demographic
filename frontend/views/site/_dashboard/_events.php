@@ -4,11 +4,9 @@
  * @var array $eventTrends
  */
 
-use common\assets\Flot;
 use yii\helpers\Html;
 use yii\helpers\Json;
 
-Flot::register($this);
 $formatter = Yii::$app->formatter;
 $labels = [
     'marriages' => Yii::t('frontend', 'Marriages'),
@@ -55,9 +53,6 @@ $chartData = Json::htmlEncode([
 $this->registerJs(<<<JS
 (function () {
     var data = $chartData;
-    if (typeof $.plot !== 'function') {
-        return;
-    }
     var number = new Intl.NumberFormat(data.locale);
     data.plots.forEach(function (chart) {
         var container = $('#' + chart.id);
@@ -65,14 +60,16 @@ $this->registerJs(<<<JS
             return;
         }
         var tooltip = container.parent().find('.dashboard-event-tooltip');
-        $.plot(container, chart.series, {
+        if (!window.demographicDashboardPlot(container, chart.series, {
             series: { lines: { show: true, lineWidth: 2 }, points: { show: true, radius: 3 } },
             xaxis: { min: data.ticks[0][0] - 0.1, max: data.ticks[data.ticks.length - 1][0] + 0.1,
                 ticks: data.ticks, autoScale: 'none', tickDecimals: 0 },
             yaxis: { min: 0, max: chart.max, tickSize: chart.step, tickDecimals: 0, autoScale: 'none' },
             grid: { hoverable: true, borderWidth: 0, mouseActiveRadius: 8 },
             legend: { show: false }
-        });
+        })) {
+            return;
+        }
         container.on('plothover', function (event, pos, item) {
             tooltip.text(item ? item.datapoint[0] + ': ' + chart.series.map(function (series) {
                 return series.label + ' ' + number.format(series.data[item.dataIndex][1]);
