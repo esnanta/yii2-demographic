@@ -8,7 +8,6 @@ use yii\bootstrap4\ActiveForm;
 /** @var array|null $report */
 /** @var string|null $token */
 /** @var array|null $result */
-/** @var array $columns */
 
 $this->title = Yii::t('backend', 'Import Residents');
 $this->params['breadcrumbs'][] = ['label' => Yii::t('backend', 'Residents'), 'url' => ['index']];
@@ -55,7 +54,7 @@ $errors = $result['errors'] ?? $report['errors'] ?? [];
             <div class="table-responsive">
                 <table class="table table-bordered table-sm mb-0">
                     <thead><tr>
-                        <th><?= Html::encode(Yii::t('backend', 'Data number')) ?></th>
+                        <th><?= Html::encode(Yii::t('backend', 'No')) ?></th>
                         <th><?= Html::encode(Yii::t('backend', 'Excel row')) ?></th>
                         <th><?= Html::encode(Yii::t('backend', 'Column')) ?></th>
                         <th><?= Html::encode(Yii::t('backend', 'Error')) ?></th>
@@ -79,38 +78,52 @@ $errors = $result['errors'] ?? $report['errors'] ?? [];
         <div class="card">
             <div class="card-header"><?= Html::encode(Yii::t('backend', 'Read-only preview')) ?></div>
             <div class="card-body">
-                <p><?= Html::encode(Yii::t('backend', 'Review all rows. The validated batch expires after 30 minutes and can be confirmed only once.')) ?></p>
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered table-striped">
-                        <thead><tr>
-                            <th><?= Html::encode(Yii::t('backend', 'Excel row')) ?></th>
-                            <?php foreach ($columns as $column): ?>
-                                <th><?= Html::encode($column) ?></th>
-                            <?php endforeach; ?>
-                        </tr></thead>
-                        <tbody>
-                        <?php foreach ($report['rows'] as $row): ?>
-                            <tr>
-                                <td><?= Html::encode((string) $row['excelRow']) ?></td>
-                                <?php foreach ($columns as $column): ?>
-                                    <td class="text-break"><?= Html::encode((string) ($row['attributes'][$column] ?? '')) ?></td>
-                                <?php endforeach; ?>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
+                <?php $previewRows = array_slice($report['rows'], 0, 10); ?>
+                <p><?= Html::encode(Yii::t('backend', 'Showing {shown} of {total} validated residents. Confirmation imports all validated rows, not just the preview.', [
+                    'shown' => count($previewRows), 'total' => $report['total'],
+                ])) ?></p>
+                <p><?= Html::encode(Yii::t('backend', 'The validated batch expires after 30 minutes and can be confirmed only once.')) ?></p>
+                <div class="mb-3">
+                    <?= Html::beginForm(['confirm-import'], 'post', ['class' => 'd-inline-block mb-1']) ?>
+                    <?= Html::hiddenInput('token', $token) ?>
+                    <?= Html::submitButton(Yii::t('backend', 'Confirm Import'), [
+                        'class' => 'btn btn-success',
+                        'data-confirm' => Yii::t('backend', 'Import all validated residents?'),
+                    ]) ?>
+                    <?= Html::endForm() ?>
+                    <?= Html::beginForm(['cancel-import'], 'post', ['class' => 'd-inline-block mb-1']) ?>
+                    <?= Html::hiddenInput('token', $token) ?>
+                    <?= Html::submitButton(Yii::t('yii', 'Cancel'), ['class' => 'btn btn-secondary']) ?>
+                    <?= Html::endForm() ?>
                 </div>
-                <?= Html::beginForm(['confirm-import'], 'post', ['class' => 'd-inline-block']) ?>
-                <?= Html::hiddenInput('token', $token) ?>
-                <?= Html::submitButton(Yii::t('backend', 'Confirm Import'), [
-                    'class' => 'btn btn-success',
-                    'data-confirm' => Yii::t('backend', 'Import all validated residents?'),
-                ]) ?>
-                <?= Html::endForm() ?>
-                <?= Html::beginForm(['cancel-import'], 'post', ['class' => 'd-inline-block']) ?>
-                <?= Html::hiddenInput('token', $token) ?>
-                <?= Html::submitButton(Yii::t('yii', 'Cancel'), ['class' => 'btn btn-secondary']) ?>
-                <?= Html::endForm() ?>
+                <table class="resident-import-preview table table-sm table-bordered table-striped w-100 text-wrap text-break" style="table-layout: fixed;">
+                    <colgroup>
+                        <col style="width: 8%;">
+                        <col style="width: 28%;">
+                        <col>
+                        <col style="width: 18%;">
+                        <col style="width: 22%;">
+                    </colgroup>
+                    <thead><tr>
+                        <th scope="col"><?= Html::encode(Yii::t('backend', 'No')) ?></th>
+                        <th scope="col"><?= Html::encode(Yii::t('common', 'Identity Number')) ?></th>
+                        <th scope="col"><?= Html::encode(Yii::t('common', 'Resident Name')) ?></th>
+                        <th scope="col"><?= Html::encode(Yii::t('common', 'Sex Code')) ?></th>
+                        <th scope="col"><?= Html::encode(Yii::t('common', 'Birth Date')) ?></th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($previewRows as $row): ?>
+                        <tr>
+                            <td><?= Html::encode((string) $row['number']) ?></td>
+                            <td><?= Html::encode((string) ($row['attributes']['identity_number'] ?? '')) ?></td>
+                            <td><?= Html::encode((string) ($row['attributes']['resident_name'] ?? '')) ?></td>
+                            <td><?= Html::encode(isset($row['attributes']['sex_code'])
+                                ? \common\helpers\SexCodeHelper::getLabel((int) $row['attributes']['sex_code']) : '') ?></td>
+                            <td><?= Html::encode((string) ($row['attributes']['birth_date'] ?? '')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
             </div>
         </div>
     <?php else: ?>

@@ -158,7 +158,6 @@ class ResidentController extends BaseController
             'report' => $report,
             'token' => $token,
             'result' => $result,
-            'columns' => ResidentImportTemplate::columns(),
         ]);
     }
 
