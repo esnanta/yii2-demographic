@@ -117,6 +117,37 @@ class ResidentImportReaderTest extends Unit
         $this->assertSame([], $over['rows']);
     }
 
+    public function testRejectsOversizedDimensionsAndUnsafeArchiveParts(): void
+    {
+        $this->assertNotEmpty($this->read(static function ($sheet): void {
+            $sheet->setCellValue('Q2', 'Unexpected column');
+        })['errors']);
+        $this->assertNotEmpty($this->read(static function ($sheet): void {
+            $sheet->setCellValue('B2001', 'Sparse row');
+        })['errors']);
+
+        foreach (['xl/externalLinks/externalLink1.xml', 'xl/vbaProject.bin', '../escape.xml', 'xl/oversized.xml'] as $part) {
+            $book = (new ResidentImportTemplate())->build([]);
+            $file = tempnam(sys_get_temp_dir(), 'resident-archive-');
+            $this->assertNotFalse($file);
+            try {
+                $book->getActiveSheet()->setCellValue('B2', 'Synthetic archive test');
+                (new Xlsx($book))->save($file);
+                $zip = new \ZipArchive();
+                $this->assertTrue($zip->open($file));
+                $this->assertTrue($zip->addFromString($part, $part === 'xl/oversized.xml'
+                    ? str_repeat('x', 20000001) : 'untrusted'));
+                $this->assertTrue($zip->close());
+                $report = (new ResidentImportReader())->validate($file);
+                $this->assertNotEmpty($report['errors']);
+                $this->assertSame([], $report['rows']);
+            } finally {
+                $book->disconnectWorksheets();
+                unlink($file);
+            }
+        }
+    }
+
     public function testRejectsNonWorkbook(): void
     {
         $file = tempnam(sys_get_temp_dir(), 'resident-invalid-');
