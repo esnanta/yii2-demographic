@@ -6,6 +6,7 @@
  * @var array $eventTrends
  * @var array $socioeconomic
  * @var array $characteristics
+ * @var array $familyComposition
  */
 
 use yii\helpers\Html;
@@ -22,4 +23,5 @@ $this->title = Yii::t('frontend', 'Dashboard');
     <?php echo $this->render('_dashboard/_events', ['eventTrends' => $eventTrends]) ?>
     <?php echo $this->render('_dashboard/_distribution', ['socioeconomic' => $socioeconomic]) ?>
     <?php echo $this->render('_dashboard/_characteristics', ['characteristics' => $characteristics]) ?>
+    <?php echo $this->render('_dashboard/_family', ['familyComposition' => $familyComposition]) ?>
 </div>

@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 through FD.4 functional verification passed; FD.5 source implementation recorded, runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 through FD.5 functional verification passed; FD.6 source implementation recorded, runtime verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -58,11 +58,11 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 ## 5. FD.5 — Resident characteristics
 
-- [ ] Religion: horizontal bars for recorded categories including unknown.
-- [ ] Blood type: column chart using existing helper categories including unknown.
-- [ ] Nationality: bar chart (or doughnut only if existing assets support it without new dependencies); include unknown and meaningful labels.
-- [ ] Disability: horizontal bars by type, distinct living residents per type; clearly label overlapping categories and unique total if shown; do not imply additive total.
-- [ ] Test null/reference categories, duplicate/overlapping disability links, deleted links/residents, and aggregate-only public payload. Verify and commit logical batch.
+- [x] Religion: horizontal bars for recorded categories including unknown.
+- [x] Blood type: column chart using existing helper categories including unknown.
+- [x] Nationality: bar chart (or doughnut only if existing assets support it without new dependencies); include unknown and meaningful labels.
+- [x] Disability: horizontal bars by type, distinct living residents per type; clearly label overlapping categories and unique total if shown; do not imply additive total.
+- [x] Test null/reference categories, duplicate/overlapping disability links, deleted links/residents, and aggregate-only public payload. Verify and commit logical batch.
 
 ## 6. FD.6 — Family composition
 
@@ -123,3 +123,11 @@ Owner reported all six PHP lint checks passed; SocioeconomicDistributionCept pas
 ### FD.5 source implementation (2026-12-06)
 
 Added religion, nationality and blood type distributions using the existing aggregate helper and canonical references/codes. Explicit unknown blood code, null and unrecognized codes merge into one unknown bucket. Disability counts use active links to living non-deleted residents and active disability references; distinct residents per type and a separate distinct overall total. Categories overlap by design. Schema already enforces unique resident/type pairs; tests cover multiple types and excluded deleted links/references/residents without defeating this constraint. Extracted the existing FD.4 bar presentation into a shared _bars partial to avoid duplication; added column orientation for blood types, preserving prior chart IDs and behavior. Added functional tests for empty state, unknowns, exclusions, reconciliation, overlap and public payload. Source review only; owner-side lint and functional tests pending; browser checks remain in FD.7. No schema or package changes.
+
+### FD.5 owner verification (2026-12-06)
+
+Owner reported all eight PHP lint checks passed; ResidentCharacteristicsCept passed 1 test / 30 assertions; SocioeconomicDistributionCept passed 1 test / 20 assertions; full frontend functional suite passed 8 tests / 137 assertions (includes targeted tests). Functional scope closed; browser checks remain in FD.7.
+
+### FD.6 source implementation (2026-12-06)
+
+Added family-size column chart through shared _bars partial, using a shared currentFamilyMembers query in the summary and family composition. A grouped SQL subquery counts actual sizes of all active families, including zero-member families, and an outer grouped query returns size frequencies only. Buckets 1–6 and 7+ are zero-filled; zero-size category is shown when applicable. Exact weighted member total before bucketing preserves average reconciliation. Added functional tests for empty data, zero members, all buckets, larger families, duplicate memberships, half-open dates, deleted rows, deceased residents, aggregate totals and public payload. Source review only; owner-side lint and functional tests pending; browser checks remain in FD.7. No schema or package changes.

@@ -51,10 +51,7 @@ class Dashboard extends Model
         }
 
         $families = (int) Family::find()->count();
-        $members = FamilyMember::find()->current($date)
-            ->select(['family_id', 'resident_id'])->distinct()
-            ->andWhere(['in', 'family_id', Family::find()->select('id')])
-            ->andWhere(['in', 'resident_id', Resident::find()->alive()->select('id')]);
+        $members = $this->currentFamilyMembers($date);
         $memberCount = (int) (new Query())->from(['members' => $members])->count('*', FamilyMember::getDb());
 
         return [
@@ -262,6 +259,61 @@ class Dashboard extends Model
             'nationality' => $this->referenceDistribution('nationality_id', Nationality::referenceOptions()),
             'disability' => $disabilityRows,
             'disabilityTotal' => (int) $links->count('DISTINCT [[resident_id]]'),
+        ];
+    }
+
+    /**
+     * Distinct current memberships of living residents in active families.
+     */
+    private function currentFamilyMembers(string $date): \yii\db\ActiveQuery
+    {
+        return FamilyMember::find()->current($date)
+            ->select(['family_id', 'resident_id'])->distinct()
+            ->andWhere(['in', 'family_id', Family::find()->select('id')])
+            ->andWhere(['in', 'resident_id', Resident::find()->alive()->select('id')]);
+    }
+
+    public function familyComposition(?DateTimeImmutable $asOf = null): array
+    {
+        $asOf ??= new DateTimeImmutable('today');
+        $members = $this->currentFamilyMembers($asOf->format('Y-m-d'));
+
+        // Count each family's actual size, including administrative families
+        // without any qualifying members. Only size-frequency aggregates leave SQL.
+        $sizes = (new Query())->from(['families' => Family::find()->select('id')])
+            ->leftJoin(['members' => $members], '[[members.family_id]] = [[families.id]]')
+            ->select(['member_count' => new Expression('COUNT([[members.resident_id]])')])
+            ->groupBy('families.id');
+        $frequencies = (new Query())->from(['sizes' => $sizes])
+            ->select(['member_count', 'total' => new Expression('COUNT(*)')])
+            ->groupBy('member_count')->all(Family::getDb());
+
+        $buckets = array_fill(0, 8, 0);
+        $familyCount = 0;
+        $memberCount = 0;
+        foreach ($frequencies as $row) {
+            $size = (int) $row['member_count'];
+            $count = (int) $row['total'];
+            $buckets[min(7, $size)] += $count;
+            $familyCount += $count;
+            $memberCount += $size * $count;
+        }
+        $distribution = [];
+        foreach ($buckets as $size => $count) {
+            if ($size === 0 && $count === 0) {
+                continue;
+            }
+            $distribution[] = [
+                'label' => $size === 7 ? '7+' : (string) $size,
+                'count' => $count,
+            ];
+        }
+
+        return [
+            'distribution' => $distribution,
+            'familyCount' => $familyCount,
+            'memberCount' => $memberCount,
+            'averageFamilySize' => $familyCount > 0 ? (float) ($memberCount / $familyCount) : null,
         ];
     }
 }

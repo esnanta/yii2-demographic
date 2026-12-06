@@ -127,4 +127,8 @@ return [
     'Recorded disability types' => 'Jenis disabilitas tercatat',
     'Residents with recorded disabilities: {count}' => 'Penduduk dengan disabilitas tercatat: {count}',
     'A resident may have multiple disability types. Category counts may overlap.' => 'Seorang penduduk dapat memiliki beberapa jenis disabilitas. Jumlah per kategori dapat saling tumpang tindih.',
+    'Family composition' => 'Komposisi keluarga',
+    'Family size distribution' => 'Distribusi ukuran keluarga',
+    'Number of families by current living members. A size of zero means no qualifying members; 7+ includes all larger families.' => 'Jumlah keluarga berdasarkan anggota hidup yang masih tercatat aktif. Ukuran nol berarti tidak ada anggota yang memenuhi kriteria; 7+ mencakup semua keluarga yang lebih besar.',
+    'Families: {families}; current living memberships: {members}' => 'Keluarga: {families}; keanggotaan penduduk hidup yang aktif: {members}',
 ];
