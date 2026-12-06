@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Export
 
-Status: owner-approved functional scope, 2026-12-06. Batch 1–5 source delivered; owner-local form/workbook tests passed; functional correction and browser verification pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
+Status: owner-approved functional scope, 2026-12-06. Batch 1–5 source delivered; owner-local targeted tests passed (7 tests, 154 assertions). Browser, local resource benchmark and full regression pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
 
 ## 0. Scope and preparation
 
@@ -169,7 +169,7 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 
 - [x] Owner directed grouped batches, assumed hosting limits and local testing; no hosting benchmark prerequisite.
 - [x] Source commit `d262e6c68d0647a114692fd057d6e1650564ebe9`: ResidentExportForm, backend params and ResidentExportFormTest. Reuses ResidentSearch without changes; bounded ID preview, literal prefix and dynamic limit-plus-one export query. Reviewed changed file diff; only three source/test/config files.
-- [ ] Owner-local lint and targeted backend unit verification pending. Do not mark original implementation/test checklist complete before reported verification.
+- [x] Owner-local lint and targeted backend unit verification passed; see correction evidence below.
 - [ ] Writer must enforce overflow and zero-result rejection before delivery; actual row batching and workbook resource handling belong to next batch. Concurrent-change and broader reference-filter coverage remain open.
 
 
@@ -179,7 +179,7 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - [x] Source commit `8c61725f7e040c77df91ca1a7803d1728b8837c0`: workbook, bounded batch reads, recheck and overflow rejection, explicit string cells, localized headers and reference labels, private stream response, POST preview/download, GET page, separate RBAC permission, Indonesian translations and dynamic checklist summary.
 - [x] RBAC default grants to administrator and manager, following restore-permission convention; ordinary user not granted export. Existing import access remains unchanged.
 - [x] Added ResidentExportTest and ResidentExportAccessCept; reviewed scope of source diff.
-- [ ] Owner-local lint, RBAC migration, targeted form/workbook/access tests and browser verification. Owner supplied prior commands but no result output; Batch 1–2 verification remains pending.
+- [x] Owner-local lint, development RBAC migration and targeted form/workbook/access tests passed after correction; browser verification remains open.
 - [ ] Full regression, resource benchmark on synthetic local data and documentation closeout remain Batch 6. No production hosting benchmark required.
 
 
@@ -188,4 +188,12 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - [x] Owner-local PHP lint passed (12 files); development RBAC migrations passed; ResidentExportFormTest passed (3 tests, 68 assertions), ResidentExportTest passed (2 tests, 23 assertions).
 - [x] Functional export failed at preview DOM assertion after HTTP 200; import test expected Download Template on index although current import page contains it. Test database migration failed at restore migration due to absent starter-kit roles despite recorded migration history; cause of divergence not confirmed.
 - [x] Owner explicitly changed permission to resident.create. Reuse same global access rule and controller/index checks as import; revoke/create test verifies actual permission boundary. Preserve historical migration and add targeted forward cleanup (irreversible because custom grants cannot be recovered).
-- [ ] Verify normal form preview and import-template location tests locally; do not claim functional success until reported. Browser and full regression remain pending.
+- [x] Owner-local correction verification passed: seven PHP lint checks, development permission cleanup migration, ResidentExportFormTest 3/68, ResidentExportTest 2/23, ResidentExportAccessCept 1/34, ResidentImportAccessCept 1/29. Total 7 tests, 154 assertions. Browser and full regression remain pending.
+
+
+### Batch 6 — closeout verification gate
+
+- [x] Record owner-reported targeted verification for correction commit `ba5970b6862166c513ff9ff451e927630919fc56`.
+- [ ] Run full Codeception regression on isolated test DB using `php -d output_buffering=65536 vendor/bin/codecept run`.
+- [ ] Verify actual browser preview, checklist recalculation, stale-filter invalidation and XLSX download; benchmark synthetic maximum-size workbook locally. Existing small-fixture memory figures are not maximum-size benchmarks.
+- [ ] Resolve or document test RBAC history/fixture discrepancy independently; do not reset or manually mark migrations. Development cleanup migration passed. No test migration success claimed.
