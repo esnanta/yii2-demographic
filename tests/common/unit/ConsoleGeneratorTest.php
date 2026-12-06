@@ -119,6 +119,34 @@ class ConsoleGeneratorTest extends Unit
         }
     }
 
+    public function testSharedSchemaContractRejectsIncompatibleTables(): void
+    {
+        $db = Yii::$app->db;
+        $table = $db->tablePrefix . 'religion';
+        $schema = $db->getTableSchema($table, true);
+        $check = [\console\components\generator\_gii\model\Generator::class, 'assertCompatibleSchema'];
+        $check($schema, $table);
+        $this->assertNotNull($schema);
+        foreach (['uuid', 'verlock', 'is_deleted', 'created_by'] as $column) {
+            $invalid = clone $schema;
+            unset($invalid->columns[$column]);
+            try {
+                $check($invalid, $table);
+                $this->fail('Missing column was accepted: ' . $column);
+            } catch (\RuntimeException $exception) {
+                $this->assertStringContainsString($column, $exception->getMessage());
+            }
+        }
+        $invalid = clone $schema;
+        $invalid->primaryKey = ['id', 'uuid'];
+        try {
+            $check($invalid, $table);
+            $this->fail('Composite primary key was accepted.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('primary key', $exception->getMessage());
+        }
+    }
+
     /** Parse generated PHP without executing it or writing application files. */
     private function syntaxError(string $content): ?string
     {

@@ -21,6 +21,35 @@ class FoundationGeneratorTest extends Unit
         }
     }
 
+    public function testModelGenerationStopsWhenFoundationIsMissingOrDeclined(): void
+    {
+        $old = Yii::getAlias('@common');
+        $root = sys_get_temp_dir() . '/gii-model-foundation-' . bin2hex(random_bytes(12));
+        $this->assertTrue(mkdir($root, 0700));
+        Yii::setAlias('@common', $root);
+        try {
+            $controller = new class('generator', Yii::$app) extends GeneratorController {
+                public int $prompts = 0;
+                public function confirm($message, $default = false)
+                {
+                    ++$this->prompts;
+                    return false;
+                }
+            };
+            $controller->dryRun = true;
+            $this->assertSame(ExitCode::OK, $controller->actionModel('religion'));
+            $this->assertSame([], glob($root . '/*'));
+            $this->assertSame(0, $controller->prompts);
+            $controller->dryRun = false;
+            $this->assertSame(ExitCode::UNSPECIFIED_ERROR, $controller->actionModel('religion'));
+            $this->assertSame([], glob($root . '/*'));
+            $this->assertSame(1, $controller->prompts);
+        } finally {
+            Yii::setAlias('@common', $old);
+            FileHelper::removeDirectory($root);
+        }
+    }
+
     public function testCreateOnlyAndUnsafeTargets(): void
     {
         $old = Yii::getAlias('@common');

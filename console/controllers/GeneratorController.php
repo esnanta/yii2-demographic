@@ -145,6 +145,25 @@ class GeneratorController extends Controller
         return $this->execute(function () use ($group, $selection) {
             $generator = $this->models();
             $tables = $generator->listTables($group, $selection);
+            // Check every selected schema before writing any foundation or model file.
+            foreach ($tables as $table) {
+                $generator->validateSchema($table);
+            }
+            $foundation = (new BaseGenerator())->preview();
+            $this->stdout(PHP_EOL . '=== SHARED FOUNDATION ===' . PHP_EOL);
+            $result = $this->writePreview($foundation, false, 'Create missing shared foundation files?', true);
+            if ($result !== ExitCode::OK) {
+                return $result;
+            }
+            foreach ($foundation as $file) {
+                clearstatcache(true, $file->path);
+                BaseGenerator::assertSafeTarget($file->path);
+                if (!is_file($file->path)) {
+                    $this->stdout("[blocked: shared foundation is missing] " . $file->path . PHP_EOL);
+                    $this->stdout("Model and search generation require the shared foundation. Run without dryRun and approve its creation." . PHP_EOL);
+                    return $this->dryRun ? ExitCode::OK : ExitCode::UNSPECIFIED_ERROR;
+                }
+            }
             $classes = array_map([$generator, 'modelClass'], $tables);
             $root = str_replace('\\', '/', Yii::getAlias('@common/models'));
             $groups = [

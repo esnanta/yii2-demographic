@@ -7,6 +7,7 @@ use RuntimeException;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\helpers\Inflector;
+use console\components\generator\_gii\model\Generator;
 
 readonly class ModelGenerator
 {
@@ -49,6 +50,12 @@ readonly class ModelGenerator
         return 'common\\models\\' . Inflector::id2camel($logical, '_');
     }
 
+    public function validateSchema(string $table): void
+    {
+        $table = $this->listTables(null, $table)[0];
+        Generator::assertCompatibleSchema(Yii::$app->db->getTableSchema($table, true), $table);
+    }
+
     /**
      * @throws InvalidConfigException
      */
@@ -57,6 +64,7 @@ readonly class ModelGenerator
         $table = $this->listTables(null, $table)[0];
         $config = $this->settings['model'];
         $config['tableName'] = $table;
+        $config['allowedTables'] = array_values(array_unique(array_merge(...array_values($this->settings['groups']))));
         $generator = Yii::createObject($config);
         if (!$generator->validate()) {
             throw new RuntimeException(implode('; ', $generator->getFirstErrors()));

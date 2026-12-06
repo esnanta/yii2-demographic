@@ -24,12 +24,12 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 
 - [x] Add five self-contained source templates under console generator, synchronized with current shared classes/behaviors.
 - [x] Add generator/base and use existing CodeFile preview/confirmation workflow; create only, never overwrite existing custom foundation.
-- [ ] Test missing/identical/custom/unsafe files, dry run, declined confirmation and dependency completeness in isolated temporary targets.
+- [x] Test missing/identical/custom/unsafe files, dry run, declined confirmation and dependency completeness in isolated temporary targets.
 
 ## Batch 3 — Model generator integration
 
-- [ ] Ensure foundation is available before model generation and dependent class loading; dry-run must handle missing prerequisites without writes.
-- [ ] Validate required shared schema fields and primary key contract, with actionable errors; preserve configured groups and table prefix.
+- [x] Ensure foundation is available before model generation and dependent class loading; dry-run must handle missing prerequisites without writes.
+- [x] Validate required shared schema fields and primary key contract, with actionable errors; preserve configured groups and table prefix.
 - [ ] Verify clean compatible target generation, preservation, repeatability and existing model/search generation.
 
 ## Batch 4 — Console CRUD template
@@ -55,6 +55,8 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 - [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
 
 ## Progress log
+
+- 2026-12-06 — Batch 2 owner verification passed: eight PHP lint checks, generator/base help, dry run and normal run each unchanged 5; FoundationGeneratorTest 2/35 and ConsoleGeneratorTest 1/1481. Expected safety rejection messages passed. Batch 3 integrates foundation preflight in model commands, validates all selected schemas before writes, and passes configured table groups to console Gii. Tests cover missing/declined foundation and incompatible schema without DDL; runtime and clean target end-to-end generation still pending. No changes to existing domain classes or backend CRUD Gii.
 
 - 2026-12-06 — Batch 1 owner verification passed (4 tests, 1064 assertions; four lint checks). Batch 2 source adds five static foundation templates, BaseGenerator, create-only generator/base command, target safety checks, isolated temporary directory tests and usage documentation. Runtime verification pending. Model integration and schema checks remain Batch 3. No existing foundation or CRUD files changed.
 

@@ -51,7 +51,7 @@ Edit `config/config.php` to configure table groups, generator classes, template 
 
 The `groups` setting maps group names to lists of logical table names. The `master` and `transaction` groups are used by the corresponding CRUD commands. Consult the configuration for the available tables.
 
-The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. The model Gii generator also enforces a table allowlist in `_gii/model/Generator.php`; update that allowlist when adding supported tables. The model namespace and shared base classes are fixed by that generator. The CRUD generator implements shared mechanics in `_gii/crud/Generator.php`. Project-specific reference/helper mappings, listing profiles, numeric fields, hints and default ordering are configured in `config/config.php`.
+The prefix comes from the configured DB connection, not a hardcoded `t_`. Model commands accept logical names or their physical prefixed equivalents. Console model generation passes the configured table groups as the model Gii allowlist; the standalone web model generator retains its existing default table list. The model namespace and shared base classes are fixed by that generator. The CRUD generator implements shared mechanics in `_gii/crud/Generator.php`. Project-specific reference/helper mappings, listing profiles, numeric fields, hints and default ordering are configured in `config/config.php`.
 
 ## Commands
 
@@ -70,7 +70,7 @@ php console/yii generator/base --dryRun=1
 php console/yii generator/base
 ```
 
-Creates missing `common/base/{BaseActiveRecord,BaseController,BaseQuery}.php` and `common/behaviors/{AuditBehavior,UuidBehavior}.php` from self-contained console templates. Existing regular files are preserved even when customized; identical files are unchanged. Unsafe targets (including symlink directories) are rejected. No overwrite option is provided. No database schema changes are performed. On a compatible new project, run this before model generation; automatic model integration is not yet available. The target must use the existing common/backend/console namespace and alias conventions, shared audit/UUID/soft-delete/verlock schema, configured RBAC and the existing alert flash layout and translations. Review the target project configuration and dependencies before use.
+Creates missing `common/base/{BaseActiveRecord,BaseController,BaseQuery}.php` and `common/behaviors/{AuditBehavior,UuidBehavior}.php` from self-contained console templates. Existing regular files are preserved even when customized; identical files are unchanged. Unsafe targets (including symlink directories) are rejected. No overwrite option is provided. No database schema changes are performed. Model generation commands automatically preview and offer missing foundation files before rendering dependent models. A dry run with missing foundation reports blocked model generation without writing; declining foundation creation stops dependent generation. All selected table schemas are checked before any files are written. The target must use the existing common/backend/console namespace and alias conventions, shared audit/UUID/soft-delete/verlock schema, configured RBAC and the existing alert flash layout and translations. Review the target project configuration and dependencies before use.
 
 ### Models
 
@@ -163,7 +163,7 @@ A clean model generation produces four files per table (base, extended, query an
 - Table names use Yii prefix placeholders.
 - Native Gii schema rules and foreign-key relations are reused; relations target canonical models.
 - UUID and audit behaviors are inherited, not generated repeatedly.
-- Internal audit, UUID, soft-delete and verlock fields are excluded from user input rules. The schema must already contain verlock; its PHPDoc metadata and label are generated, and optimistic locking is inherited from BaseActiveRecord.
+- Internal audit, UUID, soft-delete and verlock fields are excluded from user input rules. The schema must already contain all shared foundation columns, a single integer id primary key, a non-null integer verlock defaulting to 0, a non-null is_deleted flag defaulting to 0 and nullable audit actor/deletion/update fields; its PHPDoc metadata and label are generated, and optimistic locking is inherited from BaseActiveRecord.
 - Unique validation includes soft-deleted records to match database uniqueness constraints.
 - Custom business validation belongs in extended models, not generated base models.
 

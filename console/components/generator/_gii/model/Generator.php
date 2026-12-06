@@ -26,6 +26,8 @@ class Generator extends NativeGenerator
         'is_deleted', 'deleted_at', 'deleted_by', 'verlock',
     ];
 
+    public array $allowedTables = self::TABLES;
+
     public $ns = 'common\models';
     public $baseClass = BaseActiveRecord::class;
     public $queryNs = 'common\models\query';
@@ -85,7 +87,7 @@ class Generator extends NativeGenerator
         $this->tableNames = null;
         $this->classNames = [];
         $this->modelClass = '';
-        foreach (self::TABLES as $table) {
+        foreach ($this->allowedTables as $table) {
             if ($this->tableName === $this->getTablePrefix() . $table) {
                 $this->modelClass = Inflector::id2camel($table, '_');
                 break;
@@ -98,7 +100,7 @@ class Generator extends NativeGenerator
     public function validateTableName()
     {
         if ($this->modelClass === '') {
-            $this->addError('tableName', 'Select one of the demographic tables using its actual database name.');
+            $this->addError('tableName', 'Select one of the configured tables using its actual database name.');
             return;
         }
 
@@ -150,6 +152,35 @@ class Generator extends NativeGenerator
         }
     }
 
+    /** Validate the structural prerequisites of the shared persistence contract. */
+    public static function assertCompatibleSchema(?\yii\db\TableSchema $schema, string $table): void
+    {
+        if ($schema === null) {
+            throw new \RuntimeException('Table does not exist: ' . $table);
+        }
+        $missing = array_diff(self::INTERNAL, array_keys($schema->columns));
+        if ($missing !== []) {
+            throw new \RuntimeException('Missing shared foundation columns on ' . $table . ': ' . implode(', ', $missing));
+        }
+        if ($schema->primaryKey !== ['id'] || !in_array($schema->columns['id']->type, ['integer', 'bigint', 'smallint'], true)) {
+            throw new \RuntimeException('Expected a single integer id primary key on ' . $table);
+        }
+        $version = $schema->columns['verlock'];
+        if ($version->type !== 'integer' || $version->allowNull || (string) $version->defaultValue !== '0') {
+            throw new \RuntimeException('Expected a non-null integer verlock with default 0 on ' . $table);
+        }
+        $deleted = $schema->columns['is_deleted'];
+        if (!in_array($deleted->type, ['boolean', 'tinyint', 'smallint', 'integer'], true)
+            || $deleted->allowNull || !in_array($deleted->defaultValue, [0, '0', false], true)) {
+            throw new \RuntimeException('Expected a non-null is_deleted flag with default 0 on ' . $table);
+        }
+        foreach (['created_by', 'updated_by', 'deleted_by', 'updated_at', 'deleted_at'] as $name) {
+            if (!$schema->columns[$name]->allowNull) {
+                throw new \RuntimeException('Expected nullable ' . $name . ' on ' . $table);
+            }
+        }
+    }
+
     public function generate()
     {
         $files = [];
@@ -159,9 +190,7 @@ class Generator extends NativeGenerator
             $className = $this->generateClassName($tableName);
             $queryClassName = $this->generateQueryClassName($className);
             $schema = $db->getTableSchema($tableName);
-            if (!isset($schema->columns['verlock'])) {
-                throw new \RuntimeException('Missing verlock column on ' . $tableName . '. Apply the project schema first.');
-            }
+            self::assertCompatibleSchema($schema, $tableName);
             $params = [
                 'tableName' => $tableName,
                 'className' => $className,
