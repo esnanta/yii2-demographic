@@ -169,6 +169,8 @@ A clean model generation produces four files per table (base, extended, query an
 
 ## CRUD conventions
 
+- Generated Create, Update and Delete actions call the shared `flashSuccess()` helper after successful persistence and version checks. Custom base controllers must extend `common\base\BaseController` and preserve its access, version and flash contracts. The target needs the `backend` translation catalogue and session alert layout. Existing controllers are adapted in place, not regenerated.
+
 - Controllers extend `common\base\BaseController` and check permissions such as `example.index`, `example.view`, `example.create`, `example.update` and `example.delete`. Compound model permission prefixes use lower camel case (e.g. `exampleItem.index`).
 - Delete uses POST and the model's soft-delete contract; failed deletion is not treated as success.
 - Forms use safe attributes, Bootstrap 4 and date inputs; internal attributes are excluded.
