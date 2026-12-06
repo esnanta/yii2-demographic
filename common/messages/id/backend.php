@@ -279,4 +279,8 @@ return [
     'Please do not close or reload this page until processing finishes.' => 'Jangan tutup atau muat ulang halaman ini sampai proses selesai.',
     'Validating resident file...' => 'Memvalidasi berkas penduduk...',
     'Importing residents...' => 'Mengimpor penduduk...',
+    'Data saved successfully.' => 'Data berhasil disimpan.',
+    'Data updated successfully.' => 'Data berhasil diubah.',
+    'Data deleted successfully.' => 'Data berhasil dihapus.',
+    'Data restored successfully.' => 'Data berhasil dipulihkan.',
 ];

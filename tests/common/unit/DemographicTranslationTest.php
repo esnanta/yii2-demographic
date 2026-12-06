@@ -41,6 +41,19 @@ class DemographicTranslationTest extends Unit
         }
     }
 
+    public function testCrudSuccessMessages(): void
+    {
+        foreach ([
+            'Data saved successfully.' => 'Data berhasil disimpan.',
+            'Data updated successfully.' => 'Data berhasil diubah.',
+            'Data deleted successfully.' => 'Data berhasil dihapus.',
+            'Data restored successfully.' => 'Data berhasil dipulihkan.',
+        ] as $message => $expected) {
+            $this->assertSame($expected, Yii::t('backend', $message, [], 'id'));
+            $this->assertSame($message, Yii::t('backend', $message, [], 'en-US'));
+        }
+    }
+
     public function testBusinessTerminologyAndActionFormatting(): void
     {
         $this->assertSame('Kematian', Yii::t('backend', 'Deceased', [], 'id'));

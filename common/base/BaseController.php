@@ -3,6 +3,7 @@
 namespace common\base;
 
 use Yii;
+use yii\helpers\Html;
 use yii\web\Controller;
 use yii\web\BadRequestHttpException;
 use yii\web\ConflictHttpException;
@@ -38,6 +39,15 @@ class BaseController extends Controller
             throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
         }
         return (int) $value;
+    }
+
+    /** Set a success message after the complete user operation has succeeded. */
+    protected function flashSuccess(string $message): void
+    {
+        Yii::$app->session->setFlash('alert', [
+            'body' => Html::encode($message),
+            'options' => ['class' => 'alert-success'],
+        ]);
     }
 
     protected function checkAccess(string $permission, $model = null): void

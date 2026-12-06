@@ -1,0 +1,59 @@
+# TODO — CRUD Success Notifications and Portable Console Gii Foundation
+
+Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark runtime verification only after owner-local evidence. Backend starter-kit CRUD Gii is excluded.
+
+## Requirements
+
+- Use the existing BaseController and Yii session flash alert layout. Emit one encoded success message per successful user action, after persistence, transaction completion and optimistic-lock checks. Do not emit success on validation failure, rollback, denied requests or GET form loads. Preserve failure responses and redirects.
+- Standard backend messages: Data saved successfully. / Data updated successfully. / Data deleted successfully. / Data restored successfully. Indonesian: Data berhasil disimpan. / Data berhasil diubah. / Data berhasil dihapus. / Data berhasil dipulihkan.
+- Cover all 16 demographic controllers (Religion, Education, Occupation, Nationality, Income, Disability, Province, Regency, District, Village, Resident, Family, FamilyMember, ResidentDisability, Marriage, Deceased). Keep specific messages for import, head succession, transfer, divorce and other existing special workflows. Normalize incorrect success flash keys.
+- Console project Gii must generate shared BaseActiveRecord, BaseController, BaseQuery, AuditBehavior and UuidBehavior for a compatible new Yii2 advanced-style project. Use existing GeneratorController, CodeFile and preview/write mechanism; no new framework or database migrations.
+- Provide generator/base with dryRun support and create-only policy. Never overwrite existing foundation files, including with CRUD overwrite. Reject unsafe targets; preview unchanged/preserved/missing files. Model generation must offer missing foundation before loading/rendering dependent models; declining must not cause dependent writes. Dry runs must never write.
+- Preserve current shared persistence, soft-delete, audit, UUID, RBAC and verlock contracts. Check required schema fields and compatible primary key contract before generation. Document target project namespaces, configuration, dependencies, schema, translations, flash layout and separate RBAC setup. Portability is for compatible projects, not arbitrary Yii2 schemas.
+- Update console CRUD template first, then adapt existing controllers in place without regenerating custom files. Leave backend/views/_gii unchanged.
+
+## Batch 1 — Notification foundation
+
+- [x] Inspect BaseController, BaseActiveRecord, BaseQuery, existing alert layout, console/backend Gii templates, controller workflows, repository/testing principles.
+- [x] Owner approved scope and requested roadmap and initial implementation.
+- [x] Add protected flashSuccess(string message) to existing BaseController using encoded text and alert-success payload.
+- [x] Add Indonesian catalogue keys and tests for translation and helper payload, escaping and one-time consumption.
+- [ ] Owner-local lint and targeted tests.
+
+## Batch 2 — Portable shared foundation generator
+
+- [ ] Add five self-contained source templates under console generator, synchronized with current shared classes/behaviors.
+- [ ] Add generator/base and use existing CodeFile preview/confirmation workflow; create only, never overwrite existing custom foundation.
+- [ ] Test missing/identical/custom/unsafe files, dry run, declined confirmation and dependency completeness in isolated temporary targets.
+
+## Batch 3 — Model generator integration
+
+- [ ] Ensure foundation is available before model generation and dependent class loading; dry-run must handle missing prerequisites without writes.
+- [ ] Validate required shared schema fields and primary key contract, with actionable errors; preserve configured groups and table prefix.
+- [ ] Verify clean compatible target generation, preservation, repeatability and existing model/search generation.
+
+## Batch 4 — Console CRUD template
+
+- [ ] Emit success notifications only on confirmed Create, Update and Delete paths. Keep optimistic-lock/RBAC/CSRF semantics.
+- [ ] Verify generated code, translations and compatible custom base controller requirement. Preserve independent backend starter-kit template.
+
+## Batch 5 — Existing demographic controllers
+
+- [ ] Integrate all 16 controllers for Create/Update/Delete/Restore; preserve special domain workflows and redirects.
+- [ ] Normalize existing special success messages to the shared helper, without weakening errors or changing import count/cancellation behavior.
+- [ ] Inspect each success path individually and verify no premature or duplicate flash.
+
+## Batch 6 — Verification
+
+- [ ] Targeted helper/generator and functional CRUD success/failure, flash lifecycle, special workflow and security regression tests.
+- [ ] Owner manual verification and full Codeception regression with acceptance HTTP server and separate TEST_DB_*.
+- [ ] Record actual outcomes and unresolved limitations.
+
+## Batch 7 — Documentation and closeout
+
+- [ ] Update README.md, console/components/generator/README.md, docs/console_project.md and AGENTS.md with verified usage/conventions.
+- [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
+
+## Progress log
+
+- 2026-12-06 — Owner confirmed previous NIK browser fix works and approved CRUD notification/portable foundation roadmap. Batch 1 source delivered; owner-local verification pending. No controller integration or generator changes yet.
