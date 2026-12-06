@@ -56,6 +56,10 @@ try {
     Assert::assertTrue($auth->removeChild($role, $permission));
     $removed = true;
     $auth->invalidateCache();
+    // Codeception reuses the web User across requests; clear its per-identity access cache.
+    Yii::$app->user->setIdentity(Yii::$app->user->getIdentity());
+    Assert::assertFalse(Yii::$app->user->can('resident.create', [], false));
+    Assert::assertTrue(Yii::$app->user->can('resident.index', [], false));
     $I->amOnPage(Url::to(['/resident/index']));
     $I->seeResponseCodeIs(200);
     $I->dontSee('Import Residents', '.resident-index');
@@ -73,6 +77,7 @@ try {
     if ($removed) {
         $auth->addChild($role, $permission);
         $auth->invalidateCache();
+        Yii::$app->user->setIdentity(Yii::$app->user->getIdentity());
     }
     if ($added) {
         $migration->down();
