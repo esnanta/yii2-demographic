@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 2 template source implemented; owner-local verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 2 automated template verification passed; Batch 3 reader/form source delivered, targeted owner-local verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -44,10 +44,10 @@ Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome
 ## 1. Dynamic XLSX template
 
 - [ ] Generate XLSX on demand from the application; do not commit static generated workbooks.
-- [ ] Use Residents (data entry), Instructions (format, required fields, examples, limits) and References (current active reference choices and code descriptions) sheets.
+- [x] Use Residents (data entry), Instructions (format, required fields, examples, limits) and References sheets; workbook structure verified by owner test. Live reference freshness remains pending.
 - [ ] Define an explicit import allowlist aligned with canonical Resident safe attributes; share the column definition between template and parser.
 - [ ] Preserve stable headers and document the expected sheet/header layout; reject unknown or disallowed data columns.
-- [ ] Format NIK, passport and stay permit identifiers as text; protect 16-digit NIK against Excel numeric precision loss; require YYYY-MM-DD birth dates.
+- [x] Format NIK, passport and stay permit identifiers as text; protect 16-digit NIK against Excel numeric precision loss; document YYYY-MM-DD birth dates. Template round-trip passed; reader date rejection tested separately in Batch 3.
 - [ ] Provide dropdowns where practical for sex, blood type and active database references; derive code/label lists from existing helpers and reference models, not duplicated hardcoded business rules.
 - [ ] Provide clear reference ID/label instructions and unambiguous mapping; validate server-side against current active references regardless of Excel dropdowns.
 - [ ] Verify template round-trip, blank data area, headers, text formats, instructions and reference freshness.
@@ -56,7 +56,8 @@ Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome
 
 - [x] Source commit `73edc6832b3411ac86f119e356ccaaa8b3dc20b0`: add ResidentImportTemplate and focused backend unit test, GET download-template action guarded by resident.create, and Download Template link in resident index; search/GridView unchanged. Reference dropdowns use named ranges and code - label strings; direct integer codes also accepted by intended parser. All data-entry cells are text-formatted, with blank rows and stable headers. No importer, upload or persistence changes yet.
 - [x] Owner reported PHP lint passed for all four Batch 2 PHP files.
-- [ ] Owner reruns ResidentImportTemplateTest after backend unit bootstrap correction; initial run stopped before assertions (1 error, 0 assertions) because tests/config/backend/unit.php required nonexistent tests/config/unit.php. Verify XLSX download in browser, dropdowns, text preservation, active options and authorization. Original implementation checklist remains unchecked until evidence is supplied; header rejection belongs to parser batch.
+- [x] Owner reran backend unit configuration lint and ResidentImportTemplateTest: PASS (1 test, 24 assertions, 0.386s, 44 MB) after bootstrap correction.
+- [ ] Verify actual XLSX download in browser, dropdown behavior, live reference options and authorization. Header rejection belongs to parser batch.
 - [ ] Verify actual reference freshness with current database and access denial for unauthorized users. Automated route/access coverage remains pending.
 
 ### Approved import columns
@@ -95,6 +96,14 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Report data number, actual Excel row, attribute/column and actionable message; distinguish structural, validation and persistence/conflict errors. Summarize valid/invalid rows separately from error count.
 - [ ] Show a read-only preview and summary only allowing confirmation if every row passes; no resident writes during validation.
 - [ ] Verify valid/invalid/boundary files, multiple errors in one row, blank-row numbering, exact NIK preservation and no database changes.
+
+### Batch 3 — reader and pre-validation source delivery (2026-12-06)
+
+- [x] Source commit `cc6b072c23051237d78cf0dc04daa0e0969f5aa0`: add ResidentImportReader, ResidentImportForm and focused backend unit tests. Reader uses template column allowlist, XLSX-only reader, ZIP metadata limits (5 MB compressed, 20 MB expanded, 256 entries), required sheet names, worksheet bounds (2,000 physical rows and 16 columns), header validation, raw cells without formula evaluation, maximum 500 nonblank rows, original Excel row numbers, canonical Resident validation and internal NIK duplicate reporting. Form checks extension, MIME and upload size. No resident writes or HTTP upload routes.
+- [x] Source correction `ef86d52907662bb14a89060be69379af0cb18ad6`: bound row iteration and provide field-specific actionable errors without echoing sensitive cell values.
+- [x] Test coverage addition `d7e812e733293bb1115ec04c5f08e267e06a14a8`: synthetic soft-deleted NIK and inactive reference rejection, unchanged resident count during validation.
+- [ ] Owner runs lint and ResidentImportReaderTest against dedicated TEST_DB_* database. Tests cover blank rows, valid codes, multiple errors, both duplicate rows, numeric NIK, invalid date, formula, forbidden header, empty/corrupt workbook, 500/501 rows and deleted database NIK/inactive reference. Upload transport validation, malformed archive/resource-limit adversarial tests and HTTP preview remain open; do not claim complete security or runtime verification.
+- [ ] Confirm workbook dimension and ZIP bounds on representative files. Code-label parsing treats integer ID as authoritative; labels are display hints and current IDs are checked by canonical validators. Physical row limit 2,000 permits blank gaps but rejects sparse oversized sheets. Further hardening may be required for malformed XLSX before exposing upload route.
 
 ## 3. Validated batch lifecycle and security
 
@@ -142,6 +151,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Owner verified template unit test: 1 test / 24 assertions, 0.386s, 44 MB, configuration lint passed. Batch 2 automated verification accepted; browser/access checks remain pending. Batch 3 reader/form and focused tests pushed; runtime not executed here. No persistence, temporary batch or import UI implemented in this batch.
 
 - 2026-12-06 — Batch 2 owner verification: all four PHP lint checks passed. ResidentImportTemplateTest failed during suite bootstrap, before any assertion (missing tests/config/unit.php). Source correction `04916bc598b9da7d3cebecb232d7cad5ade97382` reuses existing tests/config/common/unit.php from backend unit configuration, preserving TEST_DB_* and session-free user configuration. No test assertions or application code changed. Targeted rerun pending; do not treat bootstrap correction as a passing workbook test.
 
