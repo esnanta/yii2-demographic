@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Implementation and runtime verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 1 static preparation partially completed; implementation and runtime verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -16,6 +16,19 @@ Status: owner-approved functional scope, 2026-12-06. Implementation and runtime 
 - [ ] Inspect composer.lock and installed dependencies for XLSX support; add a compatible maintained library only if no suitable existing dependency exists. Verify platform requirements, lockfile and installation.
 - [ ] Inspect Resident migrations and actual unique index on identity_number (including soft-deleted records), nullable NIK semantics, AuditBehavior, UUID and status defaults, existing database locking/transaction contracts.
 - [ ] Establish targeted baseline tests and finalize minimal file inventory. Obtain owner approval if findings materially change the approved scope.
+
+### Batch 1 — static preparation (2026-12-06)
+
+- [x] Verify remote dev HEAD at inspection: `1e4230125d8055a97b2a74a47d082acad158ebc0`; recursive tree returned without truncation.
+- [x] Inspect all 17 source files under `backend/modules/content`: Article, Category and Page controllers expose CRUD only; article/page forms use existing file-storage upload widgets for attachments/images. No spreadsheet import, preview, batch token or atomic import workflow found on dev. Repository tree also has no other import-named implementation besides this checklist. Do not read another branch to resolve this discrepancy.
+- [x] Inspect composer.json and composer.lock: no identified spreadsheet/XLSX library among locked production/development packages. Installed vendor/platform state remains unverified. PhpSpreadsheet is a candidate, not an installed dependency.
+- [x] Inspect resident schema migration `m261201_100200_create_resident_table.php`: nullable CHAR(16) identity_number; unique index `ux_resident_identity_number` covers all rows, including soft-deleted records; unique UUID and restrictive reference FKs. Physical schema and InnoDB remain unverified.
+- [x] Inspect AuditBehavior and UuidBehavior: before insert assigns UTC created_at and current actor, generates UUID; update audit is only assigned on a dirty update. BaseActiveRecord initializes verlock to zero; model defaults life_status to Alive and marital_status to null. Preserve these contracts.
+- [x] Read tests/README.md and .agents/testing_principles.md; identify ResidentIntegrityTest, ResidentMassAssignmentTest, ResidentOptimisticLockCept and existing Family/ReferenceConcurrencyTest as relevant baseline or concurrency patterns. Fixture/test source review is partial; no tests executed.
+- [ ] Resolve missing content import reference with owner (exact path in dev or approval to use a Resident-specific implementation following existing Yii upload/form conventions).
+- [ ] Confirm local platform and installed dependencies, then resolve and verify composer.json/lock changes together if a new XLSX package is needed. Do not hand-edit the lockfile.
+
+Batch boundary: no feature code written. GitHub connection permits source inspection and remote documentation edits but does not provide the owner's local checkout, installed vendor, or MySQL test target. Local branch/working tree, physical indexes, baseline tests and platform checks remain open. Original compound checklist entries stay unchecked until all conditions are satisfied. Prefer grouped implementation batches once these blockers are resolved.
 
 ## 1. Dynamic XLSX template
 
@@ -111,5 +124,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Batch 1 static preparation: full content module scan, locked dependency inventory, Resident schema/audit review and initial test inventory recorded above. Existing content import not found; no runtime verification. No feature changes.
 
 - 2026-12-06: Functional requirements and design approved by owner. Initial static source review completed; content import implementation, dependency inventory, schema verification and runtime baseline still pending. No feature code, migrations or tests implemented or executed. This document is the implementation checklist.
