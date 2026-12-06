@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 3 targeted owner-local reader verification passed; Batch 4 atomic persistence and private batch source delivered; runtime verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 backend integration source delivered, targeted verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -135,7 +135,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [x] Source corrections `a2f2554e3cc4ea7967df0242d5dd783c5e6109fc` and `26e6acdda001c760caacf5dac98375fc41ec009b`: handle transaction/commit uncertainty and disable SQL logging/profiling during persistence; skip fresh entries when bounding expired cleanup work.
 - [x] Tests added in `05173dd1f9df1b789a5aa1ceec5eb36e6f63c53e`: private permissions, wrong owner, invalid token, lock contention, single-use including blank NIK, tampering, expiry, cancellation, 500-row audit and independent connection visibility, conflicting NIK on second row rollback, distinct batch progress, concurrent reference removal and stale preview rejection. Uses separate MySQL connections with test DSN/engine checks and synthetic-prefix cleanup; no global schema changes.
 - [x] Owner reported all three Batch 4 PHP lint checks passed.
-- [ ] Owner reruns ResidentImportBatchTest in the existing common unit suite (transaction: false already configured); backend unit default transaction: true remains unchanged. The batch test creates its own persisted synthetic active user. No runtime override needed. Run on dedicated MySQL/InnoDB test DB. Do not run concurrent test processes against same test DB. Verify transaction recovery, 500-row timing and actual state after rollback; all assertions pending.
+- [x] Owner reported common unit ResidentImportBatchTest PASS: 4 tests, 5630 assertions, 6.773s total, 60 MB, lint PASS. Verified private storage, replay, 500-row audit, duplicate rollback, distinct batch progress and reference removal/revalidation. Backend unit transaction: true remains unchanged.
 - [ ] Further coverage before release: crash/orphan cleanup, late failure near row 500, true overlapping import confirmations in separate processes, malformed archives and upload form validation, actual deadlock and commit-uncertainty fault injection. Per-token flock requires common filesystem with reliable flock semantics; multi-host independent runtime storage is unsupported. Expiry prevents use immediately; physical cleanup is opportunistic on prepare/explicit cleanup, and a scheduled cleanup entry point is still needed for idle deployments. Consumed batches are not retried; reupload after checking outcome if commit is uncertain. HTTP owner binding/RBAC/CSRF, sanitized request handling and preview SQL logging protection remain Batch 5 work. No controller routes enabled here.
 
 ## 5. Backend integration
@@ -147,6 +147,12 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Use existing Yii translation conventions, UI styling and safe rendering.
 - [ ] No new RBAC permission/migration, no planned schema migration, generic import framework, queue or permanent import-history table.
 - [ ] Verify existing content import and Resident CRUD/search regressions.
+
+### Batch 5 — backend integration delivery (2026-12-06)
+
+- [x] Source `658c4aa8184aff4a01c95fddcc45457421fddf28`: add dedicated import page, index link, GET import/download and POST validate/confirm/cancel routes. Bind owner to current authenticated user, enforce resident.create in controller and global access rule, use default Yii CSRF protection, validate token shape, render encoded read-only preview/errors, show conflict/unknown-outcome warnings, no-store/private response, no-referrer, no new permissions. Reader disables SQL logging/profiling during validation and restores previous flags.
+- [x] Source `9d9ad04d34069dd2aedab01eb755d58e8c0dbfac`: targeted functional coverage for authorized/unauthorized page access, button visibility, missing upload, invalid/unavailable token, HTTP method enforcement and no resident writes. Functional test configuration disables CSRF and uses automatic transactions; actual upload/commit/CSRF must be checked in manual browser flow, with component persistence already tested in common suite.
+- [ ] Owner runs targeted lint, reader regression and ResidentImportAccessCept. Manual browser checks: template download, upload valid/invalid XLSX, preview, cancel, confirm, duplicate submission, CSRF, user access, existing index/search. Validate actual uploaded files and resource bounds before release. No full regression yet.
 
 ## 6. Verification and closeout
 
@@ -160,6 +166,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Owner verified Batch 4 (4 tests, 5630 assertions, 6.773s, 60 MB; lint PASS). Batch 5 controller/view/global access integration and functional test pushed; runtime pending. Remaining release hardening, scheduled cleanup and manual verification remain open.
 
 - 2026-12-06 — Batch 4 test isolation correction `56f45e8961b829b8bbce6bf8a3a8eb5ca8cbd2b1`: move database-backed ResidentImportBatchTest from backend unit to existing common unit suite alongside concurrency integration tests; no suite configuration changes. Add a committed test-owned active identity using schema-required values, remove it by exact ID after resident fixture cleanup, and verify visibility from independent connection. Concurrent reference removal now requires a valid reported row/Excel row pair, zero committed rows on both connections, and transaction recovery rather than assuming a particular first blocked row; locking reads on dependent indexes may block the first insert (exact local lock trace not established). Duplicate conflict test still requires rollback at row 2. Stale reference revalidation still asserts exact attribute and row. Owner-local lint and targeted tests pending. No application changes.
 
