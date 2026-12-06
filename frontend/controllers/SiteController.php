@@ -65,6 +65,7 @@ class SiteController extends Controller
             'summary' => $dashboard->summary($asOf),
             'populationStructure' => $dashboard->populationStructure($asOf),
             'eventTrends' => $dashboard->eventTrends($asOf),
+            'socioeconomic' => $dashboard->socioeconomicDistribution(),
         ]);
     }
 

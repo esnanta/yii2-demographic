@@ -1,6 +1,6 @@
 # TODO — Frontend Demographic Dashboard
 
-Status: scope approved by owner, 2026-12-06. FD.1 and FD.2 functional verification passed; FD.3 source implementation recorded, runtime verification pending.
+Status: scope approved by owner, 2026-12-06. FD.1 through FD.3 functional verification passed; FD.4 source implementation recorded, runtime verification pending.
 
 ## 0. Scope and implementation contract
 
@@ -44,10 +44,10 @@ Keep unknown/null values visible as appropriate, distinguish unavailable data fr
 
 ## 3. FD.3 — Demographic events
 
-- [ ] Marriage/divorce trend: two-series line chart using marriage_date and divorce_date, annual counts for five calendar years.
-- [ ] Mortality trend: separate line chart using death_date and same period.
-- [ ] Show partial current year, zero-filled missing years, integer count axes; KPI year counts reconcile with last trend bucket.
-- [ ] Test proposal-only events, events ended by death/divorce, soft deletes, future dates, year rollover and historical events of deceased residents. Verify and commit logical batch.
+- [x] Marriage/divorce trend: two-series line chart using marriage_date and divorce_date, annual counts for five calendar years.
+- [x] Mortality trend: separate line chart using death_date and same period.
+- [x] Show partial current year, zero-filled missing years, integer count axes; KPI year counts reconcile with last trend bucket.
+- [x] Test proposal-only events, events ended by death/divorce, soft deletes, future dates, year rollover and historical events of deceased residents. Verify and commit logical batch.
 
 ## 4. FD.4 — Socioeconomic distribution
 
@@ -107,3 +107,11 @@ Owner reported all six PHP lint checks passed; PopulationStructureCept passed 1 
 ### FD.3 source implementation (2026-12-06)
 
 Added five calendar years of marriage, divorce and death aggregates, using three grouped queries with existing event scopes and the same request date as KPI cards. Separate two-series marriage/divorce and single-series mortality line charts use existing Flot, explicit integer ticks, zero-filled years, partial-year markers and aggregate table alternatives. Added focused functional coverage for empty periods, boundary dates, historical events, proposal-only records, soft deletes, future dates, year rollover and KPI reconciliation. Source review only; owner-side lint, functional and browser checks remain pending. No new packages or schema changes.
+
+### FD.3 owner verification (2026-12-06)
+
+Owner reported all six PHP lint checks passed; DemographicEventsCept passed 1 test / 21 assertions; full frontend functional suite passed 6 tests / 87 assertions (includes targeted test). Functional scope closed; browser verification remains in FD.7.
+
+### FD.4 source implementation (2026-12-06)
+
+Added education, occupation and income distributions with living-resident SQL aggregation and active reference labels. Education has no rank column: use reference insertion (id) order, matching the seeded educational sequence; custom categories follow their insertion order. Income uses canonical referenceOptions() ordered by min_amount; unknown is separate from zero income. Occupation uses top ten populated categories, stable ties by catalogue title/id, and separate remaining-category and unknown totals. The remaining-category label is distinct from the existing Lainnya reference. Missing/inactive references count as unknown. Three horizontal Flot charts and aggregate text alternatives use existing assets. Added functional coverage for ordering, empty population, top-N ties, deleted references and residents, unknown and reconciliation. Source review only; owner-side lint and functional tests remain pending; browser checks in FD.7. No dependencies or schema changes.

@@ -112,4 +112,12 @@ return [
     'Deaths' => 'Kematian',
     'Year' => 'Tahun',
     '* {year}: current year, data through the dashboard date.' => '* {year}: tahun berjalan, data sampai tanggal dasbor.',
+    'Socioeconomic distribution' => 'Distribusi sosial ekonomi',
+    'Recorded education' => 'Pendidikan tercatat',
+    'Education recorded for all living residents, not an adult attainment rate.' => 'Pendidikan tercatat seluruh penduduk hidup, bukan tingkat pencapaian pendidikan orang dewasa.',
+    'Occupation distribution' => 'Distribusi pekerjaan',
+    'Ten largest recorded categories; remaining categories and unknown shown separately when present.' => 'Sepuluh kategori tercatat terbesar; kategori sisanya dan data tidak diketahui ditampilkan terpisah jika ada.',
+    'Other occupations (remaining categories)' => 'Pekerjaan lainnya (kategori tersisa)',
+    'Income distribution' => 'Distribusi pendapatan',
+    'Recorded individual income categories; unknown is distinct from no income.' => 'Kategori pendapatan individu yang tercatat; tidak diketahui berbeda dengan tidak berpenghasilan.',
 ];

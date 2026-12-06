@@ -5,9 +5,12 @@ namespace frontend\models;
 use common\helpers\MaritalStatusHelper;
 use common\helpers\SexCodeHelper;
 use common\models\Deceased;
+use common\models\Education;
 use common\models\Family;
 use common\models\FamilyMember;
+use common\models\Income;
 use common\models\Marriage;
+use common\models\Occupation;
 use common\models\Resident;
 use DateTimeImmutable;
 use Yii;
@@ -170,5 +173,63 @@ class Dashboard extends Model
         }
 
         return array_values($years);
+    }
+
+    public function socioeconomicDistribution(): array
+    {
+        // Education has no explicit rank column; reference insertion order is
+        // the educational sequence in the seed catalogue.
+        $education = Education::find()->select(['title', 'id'])
+            ->orderBy(['id' => SORT_ASC])->indexBy('id')->column();
+        $occupations = Occupation::referenceOptions();
+        $income = Income::referenceOptions();
+
+        $occupationRows = $this->referenceDistribution('occupation_id', $occupations);
+        $unknown = array_pop($occupationRows);
+        $occupationRows = array_values(array_filter($occupationRows, static fn (array $row): bool => $row['count'] > 0));
+        // Stable tie order follows the reference catalogue (title, then id).
+        usort($occupationRows, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+        $top = array_slice($occupationRows, 0, 10);
+        $other = array_sum(array_column(array_slice($occupationRows, 10), 'count'));
+        if ($other > 0) {
+            $top[] = ['label' => Yii::t('frontend', 'Other occupations (remaining categories)'), 'count' => $other];
+        }
+        if ($unknown['count'] > 0) {
+            $top[] = $unknown;
+        }
+
+        return [
+            'education' => $this->referenceDistribution('education_id', $education),
+            'occupation' => $top,
+            'income' => $this->referenceDistribution('income_id', $income),
+        ];
+    }
+
+    /**
+     * Count living residents by an approved reference column, retaining the
+     * catalogue order and accounting for missing or inactive references.
+     */
+    private function referenceDistribution(string $column, array $options): array
+    {
+        $counts = array_fill_keys(array_keys($options), 0);
+        $unknown = 0;
+        $groups = Resident::find()->alive()
+            ->select([$column, 'total' => new Expression('COUNT(*)')])
+            ->groupBy($column)->asArray()->all();
+        foreach ($groups as $group) {
+            $id = $group[$column];
+            $count = (int) $group['total'];
+            if ($id !== null && isset($counts[$id])) {
+                $counts[$id] += $count;
+            } else {
+                $unknown += $count;
+            }
+        }
+        $rows = [];
+        foreach ($options as $id => $label) {
+            $rows[] = ['label' => $label, 'count' => $counts[$id]];
+        }
+        $rows[] = ['label' => Yii::t('frontend', 'Unknown'), 'count' => $unknown];
+        return $rows;
     }
 }
