@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 2 automated template verification passed; Batch 3 reader/form source delivered, targeted owner-local verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 3 targeted owner-local reader verification passed; Batch 4 atomic persistence and private batch source delivered; runtime verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -102,7 +102,7 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [x] Source commit `cc6b072c23051237d78cf0dc04daa0e0969f5aa0`: add ResidentImportReader, ResidentImportForm and focused backend unit tests. Reader uses template column allowlist, XLSX-only reader, ZIP metadata limits (5 MB compressed, 20 MB expanded, 256 entries), required sheet names, worksheet bounds (2,000 physical rows and 16 columns), header validation, raw cells without formula evaluation, maximum 500 nonblank rows, original Excel row numbers, canonical Resident validation and internal NIK duplicate reporting. Form checks extension, MIME and upload size. No resident writes or HTTP upload routes.
 - [x] Source correction `ef86d52907662bb14a89060be69379af0cb18ad6`: bound row iteration and provide field-specific actionable errors without echoing sensitive cell values.
 - [x] Test coverage addition `d7e812e733293bb1115ec04c5f08e267e06a14a8`: synthetic soft-deleted NIK and inactive reference rejection, unchanged resident count during validation.
-- [ ] Owner runs lint and ResidentImportReaderTest against dedicated TEST_DB_* database. Tests cover blank rows, valid codes, multiple errors, both duplicate rows, numeric NIK, invalid date, formula, forbidden header, empty/corrupt workbook, 500/501 rows and deleted database NIK/inactive reference. Upload transport validation, malformed archive/resource-limit adversarial tests and HTTP preview remain open; do not claim complete security or runtime verification.
+- [x] Owner reported all three PHP lint checks passed and ResidentImportReaderTest PASS (5 tests, 40 assertions, 2.753s, 60 MB). Tests cover blank rows, valid codes, multiple errors, both duplicate rows, numeric NIK, invalid date, formula, forbidden header, empty/corrupt workbook, 500/501 rows and deleted database NIK/inactive reference. Upload transport validation, malformed archive/resource-limit adversarial tests and HTTP preview remain open; do not claim complete security or runtime verification.
 - [ ] Confirm workbook dimension and ZIP bounds on representative files. Code-label parsing treats integer ID as authoritative; labels are display hints and current IDs are checked by canonical validators. Physical row limit 2,000 permits blank gaps but rejects sparse oversized sheets. Further hardening may be required for malformed XLSX before exposing upload route.
 
 ## 3. Validated batch lifecycle and security
@@ -129,6 +129,14 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Verify 1 and 500 successful inserts, failure near the end of a batch with zero committed rows, timestamps at save time, actor, UUID, verlock = 0 and derived status defaults.
 - [ ] Exercise real concurrency using separate database connections/processes: overlapping NIK, distinct batches, concurrent CRUD insert, reference deactivation and duplicate confirmation. Assert resulting database state.
 
+### Batch 4 — atomic persistence and private batches (2026-12-06)
+
+- [x] Source commit `700f31a4010f010c43de32910e889c092e7f872f`: ResidentImportBatch copies uploads to private runtime token directories (0700, files 0600), validates exact copy, stores owner/expiry/SHA-256 metadata, takes per-token nonblocking exclusive flock, consumes readiness marker before persistence, cleans on confirmation/cancel and opportunistically after expiry. Invalid preview creates no usable token. ResidentImportPersistence revalidates file, requires its own outer transaction, uses Resident::saveSafely and rolls back on false save/exception. No global table lock or batchInsert.
+- [x] Source corrections `a2f2554e3cc4ea7967df0242d5dd783c5e6109fc` and `26e6acdda001c760caacf5dac98375fc41ec009b`: handle transaction/commit uncertainty and disable SQL logging/profiling during persistence; skip fresh entries when bounding expired cleanup work.
+- [x] Tests added in `05173dd1f9df1b789a5aa1ceec5eb36e6f63c53e`: private permissions, wrong owner, invalid token, lock contention, single-use including blank NIK, tampering, expiry, cancellation, 500-row audit and independent connection visibility, conflicting NIK on second row rollback, distinct batch progress, concurrent reference removal and stale preview rejection. Uses separate MySQL connections with test DSN/engine checks and synthetic-prefix cleanup; no global schema changes.
+- [ ] Owner runs targeted lint and ResidentImportBatchTest on dedicated MySQL/InnoDB test DB with a persisted active test user. Do not run concurrent test processes against same test DB. Verify transaction recovery, 500-row timing and actual state after rollback; all assertions pending.
+- [ ] Further coverage before release: crash/orphan cleanup, late failure near row 500, true overlapping import confirmations in separate processes, malformed archives and upload form validation, actual deadlock and commit-uncertainty fault injection. Per-token flock requires common filesystem with reliable flock semantics; multi-host independent runtime storage is unsupported. Expiry prevents use immediately; physical cleanup is opportunistic on prepare/explicit cleanup, and a scheduled cleanup entry point is still needed for idle deployments. Consumed batches are not retried; reupload after checking outcome if commit is uncertain. HTTP owner binding/RBAC/CSRF, sanitized request handling and preview SQL logging protection remain Batch 5 work. No controller routes enabled here.
+
 ## 5. Backend integration
 
 - [ ] Add "Download Template" and "Import Residents" alongside existing Add New Resident in backend/views/resident/index.php, gated by resident.create.
@@ -151,6 +159,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Owner verified Batch 3: 3 lint checks and 5 tests / 40 assertions pass (2.753s, 60 MB). Batch 4 private batch and atomic persistence source/tests delivered; runtime verification pending. No UI, schema, RBAC or dependency changes.
 
 - 2026-12-06 — Owner verified template unit test: 1 test / 24 assertions, 0.386s, 44 MB, configuration lint passed. Batch 2 automated verification accepted; browser/access checks remain pending. Batch 3 reader/form and focused tests pushed; runtime not executed here. No persistence, temporary batch or import UI implemented in this batch.
 
