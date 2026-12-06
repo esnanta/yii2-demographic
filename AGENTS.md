@@ -61,6 +61,8 @@ Follow Yii2 MVC conventions and the detailed design guidance in `.agents/se_prin
 
 ### Controllers
 
+- Emit user-facing success notifications through the shared controller helper only after successful persistence, transaction completion and expected-version checks. Preserve failure responses and specialized workflow messages; do not emit success for GET forms, rejected requests or rollbacks.
+
 - Keep controllers focused on request/command orchestration.
 - Controllers should receive input, load or construct models, invoke model/service/component behavior, and return the appropriate response.
 - Keep substantial reusable business rules out of controllers.
