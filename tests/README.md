@@ -175,10 +175,12 @@ Failure reports and screenshots are written to the output directory configured b
 
 ## Resident import unit verification
 
-The backend unit suite keeps Yii2 module `transaction: true` by default to preserve automatic rollback for ordinary tests. For the dedicated ResidentImportBatchTest run only, override the module setting with `-o 'modules: config: Yii2: transaction: false'` (nested YAML override). Codeception's TransactionForcer otherwise shares PDO objects for matching connection settings and starts automatic transactions. The batch test explicitly cleans its own committed synthetic fixtures. Do not run this test under the default automatic transaction mode.
+The backend unit suite retains Yii2 module `transaction: true`. Template and reader tests run normally there. The database-backed ResidentImportBatchTest lives in the existing common unit suite alongside the other concurrency integration tests, where `transaction: false` is already configured. No runtime override or new suite is necessary. The batch test creates and removes only its own synthetic records and audit identity.
 
-Run against the dedicated `TEST_DB_*` MySQL/InnoDB database, not the development or production database. A persisted active test user is required for import audit verification. Do not run concurrency tests in parallel against the same test database.
+Run against the dedicated `TEST_DB_*` MySQL/InnoDB database, not the development or production database. Do not run concurrency tests in parallel against the same test database. An interrupted process may require inspecting and removing only its synthetic fixtures.
 
 ```bash
-vendor/bin/codecept run -c tests/backend unit ResidentImportBatchTest -o 'modules: config: Yii2: transaction: false'
+vendor/bin/codecept run -c tests/common unit ResidentImportBatchTest
+vendor/bin/codecept run -c tests/backend unit ResidentImportReaderTest
+vendor/bin/codecept run -c tests/backend unit ResidentImportTemplateTest
 ```

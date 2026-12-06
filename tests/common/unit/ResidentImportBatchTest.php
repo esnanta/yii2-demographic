@@ -1,6 +1,6 @@
 <?php
 
-namespace tests\backend\unit;
+namespace tests\common\unit;
 
 use backend\components\ResidentImportBatch;
 use backend\components\ResidentImportTemplate;
@@ -22,6 +22,7 @@ class ResidentImportBatchTest extends Unit
     private Connection $other;
     private ?User $previousIdentity = null;
     private bool $setupVerified = false;
+    private ?int $actorId = null;
 
     protected function _before(): void
     {
@@ -87,6 +88,9 @@ class ResidentImportBatchTest extends Unit
                 if ($this->setupVerified) {
                     Resident::deleteAll(['like', 'resident_name', $this->prefix . ' %', false]);
                     Religion::deleteAll(['title' => $this->prefix . ' religion']);
+                    if ($this->actorId !== null) {
+                        User::deleteAll(['id' => $this->actorId]);
+                    }
                 }
                 $this->db->close();
             }
@@ -185,8 +189,22 @@ class ResidentImportBatchTest extends Unit
 
     public function testSuccessfulMaximumBatchAuditAndVisibility(): void
     {
-        $actor = User::find()->active()->orderBy('id')->one();
-        $this->assertNotNull($actor, 'A persisted active test user is required.');
+        // Insert a test-owned identity without signup notifications or unrelated fixtures.
+        $username = 'import_' . bin2hex(random_bytes(8));
+        $this->db->createCommand()->insert(User::tableName(), [
+            'username' => $username,
+            'email' => $username . '@example.invalid',
+            'auth_key' => bin2hex(random_bytes(16)),
+            'access_token' => bin2hex(random_bytes(20)),
+            'password_hash' => Yii::$app->security->generatePasswordHash(bin2hex(random_bytes(16))),
+            'status' => User::STATUS_ACTIVE,
+            'created_at' => time(),
+            'updated_at' => time(),
+        ])->execute();
+        $this->actorId = (int) $this->db->getLastInsertID();
+        $actor = User::findIdentity($this->actorId);
+        $this->assertNotNull($actor);
+        $this->assertNotNull(User::find()->where(['id' => $this->actorId])->one($this->other));
         Yii::$app->user->setIdentity($actor);
         $owner = (int) $actor->id;
         $rows = [];
@@ -270,8 +288,15 @@ class ResidentImportBatchTest extends Unit
             }
             $result = $store->confirm($token, 1);
             $this->assertFalse($result['success']);
-            $this->assertSame(2, $result['errors'][0]['number']);
+            $this->assertSame(0, $result['imported']);
+            $this->assertNotEmpty($result['errors']);
+            // Reference removal may lock dependent index gaps, blocking even the first insert.
+            // The reported row must belong to the batch; rollback is required in either case.
+            $this->assertContains($result['errors'][0]['number'], [1, 2]);
+            $this->assertSame($result['errors'][0]['number'] + 1, $result['errors'][0]['excelRow']);
             $this->assertSame(0, $this->countRows());
+            $this->assertSame(0, $this->countRows($this->other));
+            $this->assertNull($this->db->getTransaction());
             $lock->commit();
         } finally {
             if ($lock->getIsActive()) {
@@ -280,7 +305,10 @@ class ResidentImportBatchTest extends Unit
         }
         $result = $store->confirm($staleToken, 1);
         $this->assertFalse($result['success']);
+        $this->assertSame(0, $result['imported']);
         $this->assertContains('religion_id', array_column($result['errors'], 'field'));
+        $this->assertSame(1, $result['errors'][0]['number']);
+        $this->assertSame(2, $result['errors'][0]['excelRow']);
         $this->assertSame(0, $this->countRows($this->other));
     }
 }
