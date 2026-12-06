@@ -3,6 +3,8 @@
 namespace backend\controllers;
 
 use Yii;
+use backend\components\ResidentImportTemplate;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use common\models\Resident;
 use backend\models\search\ResidentSearch;
 use common\base\BaseController;
@@ -29,6 +31,7 @@ class ResidentController extends BaseController
                     'delete' => ['post'],
                     'restore' => ['post'],
                     'reference-search' => ['get'],
+                    'download-template' => ['get'],
                 ],
             ],
         ];
@@ -52,6 +55,30 @@ class ResidentController extends BaseController
             throw new \yii\web\BadRequestHttpException();
         }
         return Resident::searchReferences($term, (int) $page);
+    }
+
+    public function actionDownloadTemplate(): Response
+    {
+        $this->checkAccess('resident.create');
+        $workbook = (new ResidentImportTemplate())->build($this->referenceOptions());
+        $stream = fopen('php://temp', 'w+b');
+        if ($stream === false) {
+            $workbook->disconnectWorksheets();
+            throw new \RuntimeException('Unable to create template stream.');
+        }
+        try {
+            (new Xlsx($workbook))->save($stream);
+            rewind($stream);
+            Yii::$app->response->headers->set('Cache-Control', 'no-store');
+            return Yii::$app->response->sendStreamAsFile($stream, 'resident-template.xlsx', [
+                'mimeType' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        } catch (\Throwable $exception) {
+            fclose($stream);
+            throw $exception;
+        } finally {
+            $workbook->disconnectWorksheets();
+        }
     }
 
     public function actionIndex(): string

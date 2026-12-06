@@ -21,6 +21,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <?php if (Yii::$app->user->can('resident.create')): ?>            <?php echo Html::a(FAS::icon('user-plus').' '.Yii::t('backend', 'Add New {modelClass}', [
     'modelClass' => Yii::t('backend', 'Resident'),
 ]), ['create'], ['class' => 'btn btn-success']); ?>
+                <?= Html::a(FAS::icon('download').' '.Yii::t('backend', 'Download Template'), ['download-template'], ['class' => 'btn btn-outline-primary', 'data-pjax' => '0']) ?>
             <?php endif; ?>        </div>
 
         <?php if (Yii::$app->user->can('resident.viewDeleted')): ?>
