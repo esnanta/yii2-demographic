@@ -114,6 +114,10 @@ php console/yii project-dummy-migrate/down all --interactive=0
 
 Roll back dummy migrations before project schema/reference rollback. The controller preserves all native Yii migration actions and options. Never use project-dummy-migrate/fresh: it can drop the entire schema, not only dummy data. Do not override the configured path, history or DB connection in routine use. Each migration is atomic, but up/down across both migrations is not a single transaction. If an operation stops partway, inspect dummy history and resolve the reported dependency or prerequisite before retrying. The history table may be initialized even when no dataset migrations exist. See [dummy migration documentation](../common/migrations/project/dummy/README.md).
 
+## Reset demographic transaction data
+
+On a verified disposable development database, stop application writes and back up needed data. Run `php console/yii demographic-data/reset`, review database and row counts, then type `RESET <database-name>`. This permanently removes deceased, marriage, resident_disability, family_member, family and resident records (including soft-deleted/manual/imported data), and clears dummy migration entries except the base marker. It uses transactional DELETE with foreign keys enabled, requires interactive development/test mode and InnoDB, and preserves other tables, schema and auto-increment counters. No ordinary migration history is changed. Run `php console/yii project-dummy-migrate/up` to restore the synthetic baseline. Use `php tests/bin/yii demographic-data/reset` only when intentionally resetting a separate disposable test database. Do not run concurrently with application writes or imports.
+
 ## Project RBAC migration workflow
 
 Apply after project database migrations:

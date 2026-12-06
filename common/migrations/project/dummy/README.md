@@ -37,4 +37,8 @@ Each migration is atomic; the complete up/down sequence is not. If it stops part
 
 Rollback removes only migration-owned UUIDs, not manually created or XLSX-imported residents. Soft-deleted residents retain their reserved NIK. For repeated imports, use unused synthetic NIKs or a separate disposable database. Physical cleanup requires identifying the exact records, inspecting dependencies including deleted rows, backing up, and reviewing the targeted operation; do not truncate residents. For a full disposable database rebuild, see [destructive development reset](../../../../docs/console_project.md#destructive-development-reset).
 
-See the [implementation roadmap](../../../../todo/dummy-transaction-seed.md) for verification details and limitations.
+See the [implementation roadmap](../../../../todo/dummy-transaction-seed.md) for verification details and limitations.## Empty and reseed for manual import testing
+
+Use `php console/yii demographic-data/reset` on a disposable development database to permanently remove all six demographic transaction tables' rows, including manually imported and soft-deleted residents. Stop application writes, back up needed data, review counts and type `RESET <database-name>` when prompted. The command requires interactive development/test mode and InnoDB; foreign keys remain enabled. It clears only dummy migration history entries in the same transaction, preserving the base marker, schema, master data, users, RBAC and ordinary migration histories. Auto-increment counters are retained. Then run `php console/yii project-dummy-migrate/up` to reseed, or import XLSX directly into the empty baseline. Native dummy rollback remains limited to seed-owned records and is not the reset workflow. See [project console workflows](../../../../docs/console_project.md).
+
+
