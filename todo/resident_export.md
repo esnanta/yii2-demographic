@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Export
 
-Status: owner-approved functional scope, 2026-12-06. Batch 1–2 source delivered; owner-local runtime verification pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
+Status: owner-approved functional scope, 2026-12-06. Batch 1–5 source delivered; owner-local runtime and browser verification pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
 
 ## 0. Scope and preparation
 
@@ -169,3 +169,13 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - [x] Source commit `d262e6c68d0647a114692fd057d6e1650564ebe9`: ResidentExportForm, backend params and ResidentExportFormTest. Reuses ResidentSearch without changes; bounded ID preview, literal prefix and dynamic limit-plus-one export query. Reviewed changed file diff; only three source/test/config files.
 - [ ] Owner-local lint and targeted backend unit verification pending. Do not mark original implementation/test checklist complete before reported verification.
 - [ ] Writer must enforce overflow and zero-result rejection before delivery; actual row batching and workbook resource handling belong to next batch. Concurrent-change and broader reference-filter coverage remain open.
+
+
+### Batch 3–5 — combined source delivery (2026-12-06)
+
+- [x] Owner requested combined workbook, controller/RBAC and UI delivery; Export Residents button immediately follows Import Residents on index.
+- [x] Source commit `8c61725f7e040c77df91ca1a7803d1728b8837c0`: workbook, bounded batch reads, recheck and overflow rejection, explicit string cells, localized headers and reference labels, private stream response, POST preview/download, GET page, separate RBAC permission, Indonesian translations and dynamic checklist summary.
+- [x] RBAC default grants to administrator and manager, following restore-permission convention; ordinary user not granted export. Existing import access remains unchanged.
+- [x] Added ResidentExportTest and ResidentExportAccessCept; reviewed scope of source diff.
+- [ ] Owner-local lint, RBAC migration, targeted form/workbook/access tests and browser verification. Owner supplied prior commands but no result output; Batch 1–2 verification remains pending.
+- [ ] Full regression, resource benchmark on synthetic local data and documentation closeout remain Batch 6. No production hosting benchmark required.
