@@ -1,6 +1,6 @@
 # TODO — CRUD Success Notifications and Portable Console Gii Foundation
 
-Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark runtime verification only after owner-local evidence. Backend starter-kit CRUD Gii is excluded.
+Status: implementation and existing-project automated regression passed, 2026-12-06. Manual browser checks and clean compatible target portability verification remain open. Backend starter-kit CRUD Gii is excluded.
 
 ## Requirements
 
@@ -30,7 +30,8 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 
 - [x] Ensure foundation is available before model generation and dependent class loading; dry-run must handle missing prerequisites without writes.
 - [x] Validate required shared schema fields and primary key contract, with actionable errors; preserve configured groups and table prefix.
-- [ ] Verify clean compatible target generation, preservation, repeatability and existing model/search generation.
+- [x] Verify existing model/search generation, preservation and repeatability through owner-local previews and tests.
+- [ ] Verify clean compatible target generation end to end.
 
 ## Batch 4 — Console CRUD template
 
@@ -46,9 +47,10 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 
 ## Batch 6 — Verification
 
-- [ ] Targeted helper/generator and functional CRUD success/failure, flash lifecycle, special workflow and security regression tests.
-- [ ] Owner manual verification and full Codeception regression with acceptance HTTP server and separate TEST_DB_*.
-- [ ] Record actual outcomes and unresolved limitations.
+- [x] Targeted helper/generator and representative functional CRUD success/failure, flash lifecycle, divorce notification and security regression tests.
+- [x] Full Codeception regression with acceptance HTTP server: 131 tests, 20494 assertions, no errors or failures.
+- [ ] Owner manual browser verification.
+- [x] Record actual automated outcomes and unresolved limitations.
 
 ## Batch 7 — Documentation and closeout
 
@@ -56,6 +58,8 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 - [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
 
 ## Progress log
+
+- 2026-12-06 — Owner-local retest after explicit layout flash consumption passed: PHP lint, both HTTP endpoint checks (200), BaseControllerFlashTest 1/5, CrudNotificationCept 1/50, MarriageDivorceCept 1/64; full Codeception regression PASS 131 tests/20494 assertions in 69.047 seconds, including all four acceptance tests. A separate run without the HTTP server passed targeted tests but had four acceptance connection errors (131 tests/20451 assertions); the successful server-backed run resolves that blocker. No production change required. Representative notification lifecycle is verified; manual browser checks, clean-target generation and custom base compatibility remain open.
 
 - 2026-12-06 — Final owner-local run: lint and targeted common tests passed (3/42, 2/1679, 3/1125). Full regression reported 131 tests, 20407 assertions, 2 failures and 4 errors. CRUD and divorce notifications were rendered successfully but repeated on refresh; backend layout now explicitly consumes the alert payload once via getFlash('alert', null, true). Existing regression assertions retained. Four acceptance errors were connection refusals at 127.0.0.1:8080, not application assertions. Rerun targeted functional tests and full regression with HTTP server; clean-target and manual verification remain pending.
 
