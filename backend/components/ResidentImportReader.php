@@ -67,7 +67,8 @@ final class ResidentImportReader
             }
 
             $identities = [];
-            for ($excelRow = 2; $excelRow <= $sheet->getHighestDataRow(); $excelRow++) {
+            $lastRow = $sheet->getHighestDataRow();
+            for ($excelRow = 2; $excelRow <= $lastRow; $excelRow++) {
                 $attributes = [];
                 $rowErrors = [];
                 $nonblank = false;
@@ -77,15 +78,16 @@ final class ResidentImportReader
                     if ($value instanceof RichText) {
                         $value = $value->getPlainText();
                     }
+                    if ($cell->getDataType() === DataType::TYPE_FORMULA || $cell->getDataType() === DataType::TYPE_ERROR) {
+                        $nonblank = true;
+                        $rowErrors[$field][] = Yii::t('backend', 'Formulas and error cells are not allowed.');
+                        continue;
+                    }
                     if ($value === null || (is_string($value) && trim($value) === '')) {
                         $attributes[$field] = null;
                         continue;
                     }
                     $nonblank = true;
-                    if ($cell->getDataType() === DataType::TYPE_FORMULA || $cell->getDataType() === DataType::TYPE_ERROR) {
-                        $rowErrors[$field][] = Yii::t('backend', 'Formulas and error cells are not allowed.');
-                        continue;
-                    }
                     if (in_array($field, self::CODE_FIELDS, true)) {
                         if ((is_string($value) || is_int($value)) &&
                             preg_match('/\A([1-9][0-9]{0,9})(?: - .+)?\z/u', trim((string) $value), $match)
@@ -113,8 +115,18 @@ final class ResidentImportReader
                 $resident->validate();
                 foreach ($resident->getErrors() as $field => $messages) {
                     if (!isset($rowErrors[$field])) {
-                        // Do not echo user-supplied values from model validators into reports.
-                        $rowErrors[$field][] = Yii::t('backend', 'Invalid value or unavailable reference.');
+                        // Keep reports actionable without echoing sensitive cell contents.
+                        $rowErrors[$field][] = Yii::t('backend', match ($field) {
+                            'identity_number' => 'Identity number must contain exactly 16 digits and must not already exist, including deleted residents.',
+                            'resident_name' => 'Resident name is required and must not exceed 200 characters.',
+                            'birth_date' => 'Enter a valid date in YYYY-MM-DD format, not in the future.',
+                            'sex_code', 'blood_type' => 'Choose a valid code from References.',
+                            'religion_id', 'education_id', 'occupation_id', 'income_id', 'nationality_id' => 'Choose an existing active reference.',
+                            'birth_place' => 'Birth place must not exceed 100 characters.',
+                            'passport_number', 'stay_permit_number' => 'This value must not exceed 50 characters.',
+                            'father_name', 'mother_name' => 'This value must not exceed 150 characters.',
+                            default => 'Invalid value.',
+                        });
                     }
                 }
                 $nik = $attributes['identity_number'] ?? null;
