@@ -1,0 +1,222 @@
+<?php
+
+namespace backend\models;
+
+use backend\models\search\ResidentSearch;
+use common\models\query\ResidentQuery;
+use Yii;
+use yii\base\InvalidConfigException;
+use yii\base\Model;
+
+/** Input, resource budget and bounded query for Resident XLSX exports. */
+final class ResidentExportForm extends Model
+{
+    public const PRIMARY_FIELDS = [
+        'resident_name' => 200,
+        'birth_place' => 100,
+        'father_name' => 150,
+        'mother_name' => 150,
+    ];
+
+    public const COLUMNS = [
+        'resident_name', 'identity_number', 'sex_code', 'birth_place', 'birth_date',
+        'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id',
+        'marital_status', 'life_status', 'nationality_id', 'father_name', 'mother_name',
+        'passport_number', 'stay_permit_number', 'notes',
+    ];
+
+    private const OPTIONAL_FILTERS = [
+        'identity_number', 'sex_code', 'birth_date', 'blood_type', 'religion_id',
+        'education_id', 'occupation_id', 'income_id', 'marital_status', 'life_status',
+        'nationality_id',
+    ];
+
+    private const RELATIONS = [
+        'religion_id' => 'religion', 'education_id' => 'education',
+        'occupation_id' => 'occupation', 'income_id' => 'income',
+        'nationality_id' => 'nationality',
+    ];
+
+    public $primaryField;
+    public $prefix;
+    public $selectedColumns = ['resident_name', 'sex_code', 'birth_place', 'birth_date'];
+    public $identity_number;
+    public $sex_code;
+    public $birth_date;
+    public $blood_type;
+    public $religion_id;
+    public $education_id;
+    public $occupation_id;
+    public $income_id;
+    public $marital_status;
+    public $life_status;
+    public $nationality_id;
+
+    public function rules(): array
+    {
+        $optionalRules = [];
+        foreach ((new ResidentSearch())->rules() as $rule) {
+            $attributes = array_intersect((array) $rule[0], self::OPTIONAL_FILTERS);
+            if ($attributes !== []) {
+                $rule[0] = array_values($attributes);
+                $optionalRules[] = $rule;
+            }
+        }
+
+        return array_merge([
+            [['primaryField', 'prefix', ...self::OPTIONAL_FILTERS], 'validateScalar', 'skipOnEmpty' => false],
+            ['prefix', 'filter', 'filter' => static fn ($value) => is_string($value) ? trim($value) : $value],
+            [['primaryField', 'prefix'], 'required'],
+            ['primaryField', 'in', 'range' => array_keys(self::PRIMARY_FIELDS), 'strict' => true],
+            ['prefix', 'validatePrefix'],
+            ['selectedColumns', 'validateColumns', 'skipOnEmpty' => false],
+        ], $optionalRules);
+    }
+
+    public function load($data, $formName = null): bool
+    {
+        $scope = $formName ?? $this->formName();
+        $input = $scope === '' ? $data : ($data[$scope] ?? null);
+        if (!is_array($input)) {
+            return false;
+        }
+        // A submitted form without checkboxes must not retain the initial defaults.
+        $this->selectedColumns = [];
+        return parent::load($data, $formName);
+    }
+
+    public function validateScalar(string $attribute): void
+    {
+        $value = $this->$attribute;
+        if ($value !== null && !is_string($value) && !is_int($value)) {
+            $this->addError($attribute, Yii::t('backend', 'Invalid export filter.'));
+        }
+    }
+
+    public function validatePrefix(string $attribute): void
+    {
+        if (!is_string($this->prefix) || !is_string($this->primaryField)
+            || !isset(self::PRIMARY_FIELDS[$this->primaryField])
+            || mb_strlen($this->prefix) > self::PRIMARY_FIELDS[$this->primaryField]) {
+            $this->addError($attribute, Yii::t('backend', 'Invalid export prefix.'));
+        }
+    }
+
+    public function validateColumns(string $attribute): void
+    {
+        $columns = $this->selectedColumns;
+        if (!is_array($columns) || !array_is_list($columns) || $columns === []
+            || count($columns) > count(self::COLUMNS)) {
+            $this->addError($attribute, Yii::t('backend', 'Select at least one valid export column.'));
+            return;
+        }
+        $seen = [];
+        foreach ($columns as $column) {
+            if (!is_string($column) || !in_array($column, self::COLUMNS, true) || isset($seen[$column])) {
+                $this->addError($attribute, Yii::t('backend', 'Invalid or duplicate export column.'));
+                return;
+            }
+            $seen[$column] = true;
+        }
+        $this->selectedColumns = array_values(array_intersect(self::COLUMNS, $columns));
+    }
+
+    public function limits(): array
+    {
+        $defaults = [
+            'residentExportMaxRows' => 1000,
+            'residentExportMaxCells' => 10000,
+            'residentExportBatchSize' => 100,
+        ];
+        $limits = [];
+        foreach ($defaults as $key => $default) {
+            $value = array_key_exists($key, Yii::$app->params) ? Yii::$app->params[$key] : $default;
+            if (!is_int($value) || $value < 1) {
+                throw new InvalidConfigException("Invalid {$key}.");
+            }
+            $limits[$key] = $value;
+        }
+        if ($limits['residentExportMaxRows'] >= intdiv(PHP_INT_MAX, count(self::COLUMNS) + 1)
+            || $limits['residentExportMaxCells'] < 4) {
+            throw new InvalidConfigException('Invalid resident export resource limits.');
+        }
+        return $limits;
+    }
+
+    /** Dimensions for a validated column selection and a bounded resident count. */
+    public function dimensions(int $residentCount): array
+    {
+        if ($residentCount < 0 || $residentCount >= intdiv(PHP_INT_MAX, count(self::COLUMNS) + 1)) {
+            throw new \InvalidArgumentException('Invalid resident count.');
+        }
+        $this->validateColumns('selectedColumns');
+        if ($this->hasErrors('selectedColumns')) {
+            throw new \InvalidArgumentException('Invalid export columns.');
+        }
+        $limits = $this->limits();
+        $columns = count($this->selectedColumns) + 1;
+        $cells = ($residentCount + 1) * $columns;
+        $maxResidents = max(0, min(
+            $limits['residentExportMaxRows'],
+            intdiv($limits['residentExportMaxCells'], $columns) - 1
+        ));
+
+        return [
+            'residentCount' => $residentCount,
+            'selectedColumnCount' => $columns - 1,
+            'totalColumns' => $columns,
+            'totalCells' => $cells,
+            'maxResidents' => $maxResidents,
+            'maxRows' => $limits['residentExportMaxRows'],
+            'maxCells' => $limits['residentExportMaxCells'],
+            'cellQuotaPercent' => 100.0 * $cells / $limits['residentExportMaxCells'],
+            'allowed' => $residentCount > 0 && $residentCount <= $maxResidents,
+        ];
+    }
+
+    private function matchingQuery(): ResidentQuery
+    {
+        if (!$this->validate()) {
+            throw new \InvalidArgumentException('Invalid resident export filters or columns.');
+        }
+        $this->limits();
+        $search = new ResidentSearch();
+        $provider = $search->search([
+            $search->formName() => $this->getAttributes(self::OPTIONAL_FILTERS),
+        ], 'active');
+        /** @var ResidentQuery $query */
+        $query = $provider->query;
+        $query->with = [];
+        // The column is allowlisted. Use an explicit escape character so user
+        // percent, underscore, backslash and exclamation marks stay literal.
+        $pattern = strtr($this->prefix, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        $query->andWhere("[[{$this->primaryField}]] LIKE :residentExportPrefix ESCAPE '!'", [
+            ':residentExportPrefix' => $pattern,
+        ]);
+        return $query;
+    }
+
+    /** Count at most maxRows + 1 matches; over-limit counts are lower bounds. */
+    public function preview(): array
+    {
+        $query = $this->matchingQuery();
+        $limit = $this->limits()['residentExportMaxRows'];
+        $count = count($query->select('id')->limit($limit + 1)->column());
+        return $this->dimensions($count) + ['countIsLowerBound' => $count > $limit];
+    }
+
+    /**
+     * The extra record detects overflow during generation, including changes
+     * since preview. The writer must reject overflow, never silently truncate.
+     */
+    public function exportQuery(): ResidentQuery
+    {
+        $query = $this->matchingQuery();
+        $relations = array_intersect_key(self::RELATIONS, array_flip($this->selectedColumns));
+        return $query
+            ->select(array_values(array_unique(['id', ...$this->selectedColumns])))
+            ->with(array_values($relations))
+            ->orderBy(['resident_name' => SORT_ASC, 'id' => SORT_ASC])
+            ->limit($this->dimensions(0)['maxResidents'] + 1);
+    }
+}
