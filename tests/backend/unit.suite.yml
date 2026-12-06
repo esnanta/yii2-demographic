@@ -4,6 +4,5 @@ modules:
         - Yii2:
             part: [orm, email, fixtures]
             configFile: '../config/backend/unit.php'
-            # Real commit/rollback and independent MySQL sessions are required by import tests.
-            transaction: false
+            transaction: true
         - Asserts
