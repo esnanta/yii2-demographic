@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 backend integration source delivered, targeted verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 4 targeted owner-local persistence verification passed; Batch 5 targeted backend integration verification passed; manual browser verification and final closeout remain open. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -152,7 +152,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 
 - [x] Source `658c4aa8184aff4a01c95fddcc45457421fddf28`: add dedicated import page, index link, GET import/download and POST validate/confirm/cancel routes. Bind owner to current authenticated user, enforce resident.create in controller and global access rule, use default Yii CSRF protection, validate token shape, render encoded read-only preview/errors, show conflict/unknown-outcome warnings, no-store/private response, no-referrer, no new permissions. Reader disables SQL logging/profiling during validation and restores previous flags.
 - [x] Source `9d9ad04d34069dd2aedab01eb755d58e8c0dbfac`: targeted functional coverage for authorized/unauthorized page access, button visibility, missing upload, invalid/unavailable token, HTTP method enforcement and no resident writes. Functional test configuration disables CSRF and uses automatic transactions; actual upload/commit/CSRF must be checked in manual browser flow, with component persistence already tested in common suite.
-- [ ] Owner runs targeted lint, reader regression and ResidentImportAccessCept. Manual browser checks: template download, upload valid/invalid XLSX, preview, cancel, confirm, duplicate submission, CSRF, user access, existing index/search. Validate actual uploaded files and resource bounds before release. No full regression yet.
+- [x] Owner reported Batch 5 PHP lint PASS, reader regression PASS (5 tests, 40 assertions), and ResidentImportAccessCept PASS after access cache correction (1 test, 28 assertions, 1.019s, 26 MB); temporary project permission setup/teardown completed.
+- [ ] Manual browser checks: template download, upload valid/invalid XLSX, preview, cancel, confirm, duplicate submission, CSRF, user access, existing index/search. Validate actual uploaded files and resource bounds before release. No full regression yet.
 
 ## 6. Verification and closeout
 
@@ -166,6 +167,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Owner reran corrected ResidentImportAccessCept: PHP lint PASS, functional PASS (1 test, 28 assertions, 1.019s, 26 MB); temporary project permissions created and removed as reported. Batch 5 targeted automated verification passed. Manual browser, real CSRF/upload/commit flow, release hardening and final regression remain open. No application or test source changes in this update.
 
 - 2026-12-06 — Batch 5 owner verification: all six PHP lint checks PASS; ResidentImportReaderTest PASS (5 tests, 40 assertions, 2.352s, 60 MB). ResidentImportAccessCept failed after 19 assertions: import buttons still visible after permission removal. Locked Yii User::can caches permission decisions per identity; Codeception reuses the user component across requests (only view is recreated). Correction `746d2c9154bad22140babafb0c3884aabf23e677` resets the identity access cache after permission changes and explicitly verifies uncached create denial/index allowance before HTTP assertions. No application RBAC or suite changes. Targeted functional rerun pending.
 
