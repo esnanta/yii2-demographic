@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Import
 
-Status: owner-approved functional scope, 2026-12-06. Batch 2 local dependency smoke test passed (owner evidence); dependency push and feature implementation pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
+Status: owner-approved functional scope, 2026-12-06. Batch 2 template source implemented; owner-local verification pending. This checklist records planned behavior, not existing functionality. Mark an implementation item complete only when its stated scope is verified; record commit hashes and test evidence separately.
 
 ## 0. Scope and preparation
 
@@ -13,7 +13,7 @@ Status: owner-approved functional scope, 2026-12-06. Batch 2 local dependency sm
 - [ ] Verify local dev branch, working tree, remote HEAD and distinct development/test DB targets before implementation.
 - [ ] Review applicable nested AGENTS.md, relevant domain documentation, testing principles, tests/README.md, existing tests and fixtures.
 - [ ] Inventory backend/modules/content import implementation (actions, forms, components, views, temporary storage, validation, error reporting, permissions, tests); reuse compatible conventions and components without changing content behavior.
-- [ ] Inspect composer.lock and installed dependencies for XLSX support; add a compatible maintained library only if no suitable existing dependency exists. Verify platform requirements, lockfile and installation.
+- [x] Inspect composer.lock and installed dependencies for XLSX support; owner installed and verified PhpSpreadsheet 5.12.0; remote manifest and lock now include it.
 - [ ] Inspect Resident migrations and actual unique index on identity_number (including soft-deleted records), nullable NIK semantics, AuditBehavior, UUID and status defaults, existing database locking/transaction contracts.
 - [ ] Establish targeted baseline tests and finalize minimal file inventory. Obtain owner approval if findings materially change the approved scope.
 
@@ -26,7 +26,7 @@ Status: owner-approved functional scope, 2026-12-06. Batch 2 local dependency sm
 - [x] Inspect AuditBehavior and UuidBehavior: before insert assigns UTC created_at and current actor, generates UUID; update audit is only assigned on a dirty update. BaseActiveRecord initializes verlock to zero; model defaults life_status to Alive and marital_status to null. Preserve these contracts.
 - [x] Read tests/README.md and .agents/testing_principles.md; identify ResidentIntegrityTest, ResidentMassAssignmentTest, ResidentOptimisticLockCept and existing Family/ReferenceConcurrencyTest as relevant baseline or concurrency patterns. Fixture/test source review is partial; no tests executed.
 - [x] Owner resolved missing content import reference: inspect backend/controllers/UserProfileController.php for upload conventions and use PhpSpreadsheet for XLSX.
-- [ ] Confirm local platform and installed dependencies, then resolve and verify composer.json/lock changes together if a new XLSX package is needed. Do not hand-edit the lockfile.
+- [x] Confirm local platform and installed dependencies; owner generated Composer manifest/lock and pushed them to dev; no manually fabricated lockfile.
 
 Batch boundary: no feature code written. GitHub connection permits source inspection and remote documentation edits but does not provide the owner's local checkout, installed vendor, or MySQL test target. Local branch/working tree, physical indexes, baseline tests and platform checks remain open. Original compound checklist entries stay unchecked until all conditions are satisfied. Prefer grouped implementation batches once these blockers are resolved.
 
@@ -36,10 +36,10 @@ Batch boundary: no feature code written. GitHub connection permits source inspec
 - [x] Inspect `backend/controllers/UserProfileController.php`, `backend/views/user-profile/index.php` and `common/config/base.php`: existing avatar upload uses file-kit UploadAction/DeleteAction, CSRF enabled, verb filtering, size/type validation, user-scoped session key and server-side ownership/path checks. Default fileStorage writes to `@storage/web/source` and exposes a base URL. Reuse applicable security conventions, not the public avatar storage or image-specific action. Resident XLSX upload should use a Yii UploadedFile/form validator and private runtime batch storage, with no public download URL for uploaded data.
 - [x] Owner installed PhpSpreadsheet 5.12.0 locally on dev using `composer require phpoffice/phpspreadsheet` (constraint ^5.12). Seven packages added, zero updated or removed; composer validate, platform checks (PHP 8.4.28) and XLSX round-trip preserving leading-zero 16-digit identifier passed in supplied log.
 - [x] Owner approved exact private storage directory `backend/runtime/resident-import/` (Yii alias `@backend/runtime/resident-import`); keep outside web root, restrict permissions and apply batch cleanup.
-- [ ] Review complete generated composer.lock diff and commit/push both dependency files together. Supplied log ends during diff and contains no commit or push evidence; remote dev composer.json still lacks PhpSpreadsheet.
-- [ ] Record dependency commit and inspect updated remote dev before implementing template generator and its tests. Composer plugin/runtime API versions reported, executable version not reported.
+- [x] Owner pushed dependency files; remote dev at 8bcfad814e0fce05dc89c7fe282e7b10a2a89c58 contains manifest ^5.12 and locked PhpSpreadsheet 5.12.0.
+- [x] Inspect updated remote dev dependency snapshot at 8bcfad814e0fce05dc89c7fe282e7b10a2a89c58 before template implementation.
 
-Dependency gate: local dependency installation verified by owner log; remote dependency files not yet synchronized. Do not fabricate composer.lock or commit a manifest-only dependency change. Local database baseline remains owner-side. Audit reports six advisories in symfony/http-foundation and symfony/yaml, two abandoned packages (swiftmailer/swiftmailer and trntv/cheatsheet), and test-support PSR-4 warnings. No advisory for PhpSpreadsheet in supplied output. Track dependency/security remediation separately; do not expand resident import scope into unrelated upgrades.
+Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome/font-awesome 5.15.4 remains locked. Subsequent composer update reports one install, 45 updates and no security vulnerability advisories; remote lock confirms symfony/http-foundation 7.4.25, symfony/yaml 8.2.0, jquery 4.1.0 and select2 4.2.0. Existing abandoned packages and PSR-4 warnings remain; broad dependency changes are owner-maintained and outside import implementation. Local database baseline remains owner-side; verify browser compatibility of changed assets during relevant UI review.
 
 ## 1. Dynamic XLSX template
 
@@ -51,6 +51,12 @@ Dependency gate: local dependency installation verified by owner log; remote dep
 - [ ] Provide dropdowns where practical for sex, blood type and active database references; derive code/label lists from existing helpers and reference models, not duplicated hardcoded business rules.
 - [ ] Provide clear reference ID/label instructions and unambiguous mapping; validate server-side against current active references regardless of Excel dropdowns.
 - [ ] Verify template round-trip, blank data area, headers, text formats, instructions and reference freshness.
+
+### Batch 2 source delivery (2026-12-06)
+
+- [x] Source commit `73edc6832b3411ac86f119e356ccaaa8b3dc20b0`: add ResidentImportTemplate and focused backend unit test, GET download-template action guarded by resident.create, and Download Template link in resident index; search/GridView unchanged. Reference dropdowns use named ranges and code - label strings; direct integer codes also accepted by intended parser. All data-entry cells are text-formatted, with blank rows and stable headers. No importer, upload or persistence changes yet.
+- [ ] Owner runs PHP lint and ResidentImportTemplateTest; verify XLSX download in browser, dropdowns, text preservation, active options and authorization. Original implementation checklist remains unchecked until evidence is supplied; header rejection belongs to parser batch.
+- [ ] Verify actual reference freshness with current database and access denial for unauthorized users. Automated route/access coverage remains pending.
 
 ### Approved import columns
 
@@ -135,6 +141,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Batch 2 dependency gate resolved on remote dev; template source commit 73edc6832b3411ac86f119e356ccaaa8b3dc20b0 pushed. Owner-local lint, workbook round-trip test and browser verification pending. No full regression run.
 
 - 2026-12-06 — Owner supplied successful local PhpSpreadsheet 5.12.0 installation/platform/round-trip log and approved private runtime path. Remote manifest still unchanged. Root AGENTS.md updated with batch workflow, owner-local runtime verification, grouped targeted commands and final-only full regression (`99be0305e83d6940b7fd953edbc5e9f6b3a65afd`). Dependency synchronization remains pending.
 
