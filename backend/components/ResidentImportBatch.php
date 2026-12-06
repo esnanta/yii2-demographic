@@ -156,15 +156,15 @@ final class ResidentImportBatch
         }
         $seen = 0;
         foreach (new \FilesystemIterator($this->root, \FilesystemIterator::SKIP_DOTS) as $entry) {
-            if ($seen++ >= self::CLEANUP_LIMIT) {
-                break;
-            }
             if (!$entry->isDir() || $entry->isLink() || !preg_match('/\A[a-f0-9]{64}\z/', $entry->getFilename())) {
                 continue;
             }
             $dir = $entry->getPathname();
             if ($entry->getMTime() > time() - self::TTL) {
                 continue;
+            }
+            if ($seen++ >= self::CLEANUP_LIMIT) {
+                break;
             }
             $lockPath = $dir . '/lock';
             if (is_link($lockPath)) {
