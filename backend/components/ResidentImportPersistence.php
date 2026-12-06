@@ -15,6 +15,21 @@ final class ResidentImportPersistence
         if ($db->getTransaction() !== null) {
             throw new \LogicException('Resident import requires its own outer transaction.');
         }
+        $logging = $db->enableLogging;
+        $profiling = $db->enableProfiling;
+        $db->enableLogging = false;
+        $db->enableProfiling = false;
+        try {
+            return $this->persist($path);
+        } finally {
+            $db->enableLogging = $logging;
+            $db->enableProfiling = $profiling;
+        }
+    }
+
+    private function persist(string $path): array
+    {
+        $db = Resident::getDb();
         $report = (new ResidentImportReader())->validate($path);
         if ($report['errors'] !== []) {
             return ['success' => false, 'imported' => 0, 'errors' => $report['errors']];
@@ -36,17 +51,23 @@ final class ResidentImportPersistence
             $transaction->commit();
             return ['success' => true, 'imported' => $report['total'], 'errors' => []];
         } catch (\Throwable $exception) {
-            if ($transaction->getIsActive()) {
-                // MySQL can abort the whole transaction on deadlock, including savepoints.
-                if ($db->pdo->inTransaction()) {
+            try {
+                if ($transaction->getIsActive() && $db->pdo->inTransaction()) {
                     $transaction->rollBack();
-                } else {
+                } elseif ($row !== null) {
+                    // A deadlock may invalidate nested savepoints and Yii transaction state.
                     $db->close();
                 }
+            } catch (\Throwable $rollbackFailure) {
+                // Closing a connection with uncommitted work rolls it back server-side.
+                $db->close();
             }
             $code = $exception instanceof DbException ? (int) ($exception->errorInfo[1] ?? 0) : 0;
             if ($row === null) {
-                return $this->failure(null, [null], 'Commit outcome could not be confirmed. Check resident records before uploading again.');
+                $db->close();
+                return array_replace($this->failure(null, [null], 'Commit outcome could not be confirmed. Check resident records before uploading again.'), [
+                    'imported' => null, 'outcomeUnknown' => true,
+                ]);
             }
             $message = match ($code) {
                 1062 => 'Duplicate value conflicts with an existing resident.',
