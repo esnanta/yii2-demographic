@@ -129,6 +129,7 @@ class FamilyController extends BaseController
             $model->loadSafely(Yii::$app->request->post()) &&
             $this->saveFamily($model)
         ) {
+            $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -162,6 +163,7 @@ class FamilyController extends BaseController
                         && (string) Family::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             } catch (StaleObjectException $exception) {
@@ -204,7 +206,7 @@ class FamilyController extends BaseController
             }
             try {
                 if ($model->changeHead($form->head_id === null ? null : (int) $form->head_id)) {
-                    Yii::$app->session->setFlash('success', Yii::t('common', 'Family head changed.'));
+                    $this->flashSuccess(Yii::t('common', 'Family head changed.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
                 // Domain workflows return false on stale locked sources; preserve HTTP conflict semantics.
@@ -253,6 +255,7 @@ class FamilyController extends BaseController
             throw new \yii\web\ConflictHttpException($errors === [] ? Yii::t('common', 'Unable to delete the record.') : reset($errors));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -292,6 +295,7 @@ class FamilyController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 
