@@ -24,9 +24,21 @@ class ResidentImportPreviewTest extends Unit
         $previous = Yii::$app->controller;
         $request = Yii::$app->request;
         $previousKey = $request->cookieValidationKey;
-        $request->cookieValidationKey = bin2hex(random_bytes(32));
-        Yii::$app->controller = new \backend\controllers\ResidentController('resident', Yii::$app);
+        $assetManager = Yii::$app->assetManager;
+        $assetPath = sys_get_temp_dir() . '/resident-preview-assets-' . bin2hex(random_bytes(16));
+        $this->assertTrue(mkdir($assetPath, 0700));
+        $view = Yii::$app->view;
+        $previousBundles = $view->assetBundles;
         try {
+            Yii::$app->set('assetManager', new \yii\web\AssetManager([
+                'basePath' => $assetPath,
+                'baseUrl' => '/test-assets',
+                'bundles' => $assetManager->bundles,
+            ]));
+            $view->setAssetManager(Yii::$app->assetManager);
+            $view->assetBundles = [];
+            $request->cookieValidationKey = bin2hex(random_bytes(32));
+            Yii::$app->controller = new \backend\controllers\ResidentController('resident', Yii::$app);
             $html = Yii::$app->view->renderFile(Yii::getAlias('@backend/views/resident/import.php'), [
                 'model' => new ResidentImportForm(),
                 'report' => ['rows' => $rows, 'total' => 30, 'valid' => 30, 'invalid' => 0, 'errors' => []],
@@ -36,6 +48,10 @@ class ResidentImportPreviewTest extends Unit
         } finally {
             Yii::$app->controller = $previous;
             $request->cookieValidationKey = $previousKey;
+            Yii::$app->set('assetManager', $assetManager);
+            $view->setAssetManager($assetManager);
+            $view->assetBundles = $previousBundles;
+            \yii\helpers\FileHelper::removeDirectory($assetPath);
         }
         $page = new Crawler($html);
         $table = $page->filter('.resident-import-preview');
