@@ -118,6 +118,7 @@ Reset preserves schema, master/reference data, users, RBAC and ordinary migratio
 ## Features
 
 ### Backend
+- Demographic CRUD actions use translated, one-time success alerts after successful persistence; existing specialized workflows retain their own messages.
 - [AdminLTE 3](https://adminlte.io/themes/v3/) dashboard theme
 - Backend CRUD index grids fit the content area and wrap long values instead of scrolling horizontally. Both CRUD templates use Bootstrap 4 utilities `w-100`, `text-wrap`, and `text-break`, with `table-layout: fixed` in the GridView table options.
 - Content management: articles, categories, static pages, menus, carousels and text blocks
@@ -130,6 +131,7 @@ Reset preserves schema, master/reference data, users, RBAC and ordinary migratio
 - Translation manager
 
 ### Development
+- Project console Gii supports create-only shared foundation generation and model/CRUD previews. See [console generator documentation](console/components/generator/README.md).
 - Docker stack with PHP, nginx, MySQL 8.4, Mailpit and Node
 - `.env` configuration
 - [Webpack](https://webpack.js.org/) asset build
