@@ -58,6 +58,7 @@ try {
     $I->click($label, '.marriage-view');
     $I->seeResponseCodeIs(200);
     $I->seeElement($formSelector);
+    $I->dontSeeElement('.content .alert-success');
     $I->see('Historical groom name', '.marriage-divorce');
     $I->see('Historical bride name', '.marriage-divorce');
     $I->see($marriage->marriage_date, '.marriage-divorce');
@@ -81,6 +82,7 @@ try {
         $payload['MarriageDivorceForm'] = ($payload['MarriageDivorceForm'] ?? []) + ['verlock' => $marriage->verlock];
         $I->sendAjaxPostRequest($divorceUrl, $payload);
         $I->seeResponseCodeIs(200);
+        $I->dontSeeElement('.content .alert-success');
         Assert::assertSame($before, $snapshot());
         $page = new Crawler($I->grabPageSource());
         Assert::assertGreaterThan(0, $page->filter('.marriage-divorce .alert.alert-danger li')->count());
@@ -98,6 +100,10 @@ try {
     $I->seeElement('.marriage-view');
     $I->seeInCurrentUrl('marriage/view');
     $I->dontSeeLink($label);
+    $I->see(Yii::t('common', 'Divorce successfully recorded.'), '.content .alert-success');
+    Assert::assertCount(1, (new Crawler($I->grabPageSource()))->filter('.content .alert-success'));
+    $I->amOnPage($viewUrl);
+    $I->dontSeeElement('.content .alert-success');
 
     $after = $snapshot();
     Assert::assertSame($today, $after[0]['divorce_date']);
