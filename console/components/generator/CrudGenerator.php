@@ -52,6 +52,13 @@ readonly class CrudGenerator
             $path = Yii::getAlias('@' . str_replace('\\', '/', $generator->searchModelClass) . '.php');
             return [new CodeFile($path, $generator->render('search.php'))];
         }
+        $base = ltrim((string) $generator->baseControllerClass, '\\');
+        if (in_array($base, ['', 'yii\\web\\Controller', 'Controller'], true)) {
+            $base = 'common\\base\\BaseController';
+        }
+        if (!is_a($base, \common\base\BaseController::class, true)) {
+            throw new RuntimeException('CRUD base controller must extend common\\base\\BaseController and provide its notification and access contracts: ' . $base);
+        }
         return $generator->generate();
     }
 }
