@@ -37,7 +37,6 @@ Status: implementation and existing-project automated regression passed, 2026-12
 
 - [x] Emit success notifications only on confirmed Create, Update and Delete paths. Keep optimistic-lock/RBAC/CSRF semantics.
 - [x] Verify generated code and translations with current BaseController; preserve independent backend starter-kit template.
-- [ ] Verify custom base controller compatibility on a clean target.
 
 ## Batch 5 — Existing demographic controllers
 
@@ -58,6 +57,8 @@ Status: implementation and existing-project automated regression passed, 2026-12
 - [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
 
 ## Progress log
+
+- 2026-12-06 — Owner excluded synthetic custom/incompatible base-controller scenarios from scope. Removed their temporary class creation and assertions; retained clean-target generation and preservation using the standard BaseController. Production generator compatibility guard remains unchanged. Clean-target runtime verification is pending.
 
 - 2026-12-06 — Added clean-target generation coverage in FoundationGeneratorTest using a fresh PHP process and disposable common/backend aliases. The test uses the existing dedicated test database schema for metadata only, generates foundation/model/query/search/CRUD files, checks class origins, syntax, repeated generation, customized-file preservation and compatible/incompatible custom base classes. Owner-local execution remains pending; this is an isolated filesystem smoke test, not a separate installed application or a browser test. Manual browser verification remains open.
 
