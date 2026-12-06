@@ -544,10 +544,10 @@ if ($canAccessSystem) {
         <!-- main content -->
         <section class="content">
             <div class="container-fluid">
-                <?php if (Yii::$app->session->hasFlash('alert')) : ?>
+                <?php if (($alert = Yii::$app->session->getFlash('alert', null, true)) !== null) : ?>
                     <?php echo Alert::widget([
-                        'body' => ArrayHelper::getValue(Yii::$app->session->getFlash('alert'), 'body'),
-                        'options' => ArrayHelper::getValue(Yii::$app->session->getFlash('alert'), 'options'),
+                        'body' => ArrayHelper::getValue($alert, 'body'),
+                        'options' => ArrayHelper::getValue($alert, 'options'),
                     ]) ?>
                 <?php endif; ?>
                 <?php echo $content ?>
