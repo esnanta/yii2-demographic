@@ -34,13 +34,13 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 
 ## Batch 4 — Console CRUD template
 
-- [ ] Emit success notifications only on confirmed Create, Update and Delete paths. Keep optimistic-lock/RBAC/CSRF semantics.
+- [x] Emit success notifications only on confirmed Create, Update and Delete paths. Keep optimistic-lock/RBAC/CSRF semantics.
 - [ ] Verify generated code, translations and compatible custom base controller requirement. Preserve independent backend starter-kit template.
 
 ## Batch 5 — Existing demographic controllers
 
-- [ ] Integrate all 16 controllers for Create/Update/Delete/Restore; preserve special domain workflows and redirects.
-- [ ] Normalize existing special success messages to the shared helper, without weakening errors or changing import count/cancellation behavior.
+- [x] Integrate all 16 controllers for Create/Update/Delete/Restore; preserve special domain workflows and redirects.
+- [x] Normalize existing special success messages to the shared helper, without weakening errors or changing import count/cancellation behavior.
 - [ ] Inspect each success path individually and verify no premature or duplicate flash.
 
 ## Batch 6 — Verification
@@ -55,6 +55,8 @@ Status: owner-approved scope, 2026-12-06. Implement in focused batches; mark run
 - [ ] Review diffs, verify remote dev HEAD and finalize roadmap. No schema/dependency changes.
 
 ## Progress log
+
+- 2026-12-06 — Batch 3 owner-local lint passed (5 files); foundation and all 16 model previews unchanged, custom extended/query/search files preserved; FoundationGeneratorTest 3/42 and ConsoleGeneratorTest 2/1487 passed. Clean compatible target end-to-end generation remains pending. Batches 4–5 source delivered: console CRUD template emits standard success flashes, full CRUD preview requires compatible BaseController inheritance, all 16 controllers use shared helper for standard and special successes, and import warnings remain unchanged. Added generator/source assertions; owner-local runtime verification and functional coverage remain pending.
 
 - 2026-12-06 — Batch 2 owner verification passed: eight PHP lint checks, generator/base help, dry run and normal run each unchanged 5; FoundationGeneratorTest 2/35 and ConsoleGeneratorTest 1/1481. Expected safety rejection messages passed. Batch 3 integrates foundation preflight in model commands, validates all selected schemas before writes, and passes configured table groups to console Gii. Tests cover missing/declined foundation and incompatible schema without DDL; runtime and clean target end-to-end generation still pending. No changes to existing domain classes or backend CRUD Gii.
 
