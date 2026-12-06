@@ -29,10 +29,11 @@ try {
     $I->amOnPage(Url::to(['/resident/index']));
     $I->seeResponseCodeIs(200);
     $I->see('Import Residents', '.resident-index');
-    $I->see('Download Template', '.resident-index');
+    $I->dontSee('Download Template', '.resident-index');
 
     $I->amOnPage(Url::to(['/resident/import']));
     $I->seeResponseCodeIs(200);
+    $I->see('Download Template', '.resident-import');
     $I->seeElement('input[type=file][name="ResidentImportForm[file]"]');
     $I->dontSeeElement('input[name=token]');
     $I->sendAjaxPostRequest(Url::to(['/resident/validate-import']));

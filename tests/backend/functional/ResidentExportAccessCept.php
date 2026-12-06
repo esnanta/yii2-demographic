@@ -12,29 +12,34 @@ $I = new FunctionalTester($scenario);
 $I->wantTo('protect resident export and validate the browser preview workflow');
 
 require_once Yii::getAlias('@common/migrations/project/rbac/m261201_110000_init_demographic_permissions.php');
-require_once Yii::getAlias('@common/migrations/project/rbac/m261206_160000_add_resident_export_permission.php');
 $crudMigration = new m261201_110000_init_demographic_permissions();
-$exportMigration = new m261206_160000_add_resident_export_permission();
 $auth = Yii::$app->authManager;
 $addCrud = $auth->getPermission('resident.index') === null;
-$addExport = $auth->getPermission('resident.export') === null;
 $record = null;
 if ($addCrud) {
     $crudMigration->up();
 }
-if ($addExport) {
-    $exportMigration->up();
-}
+$role = $auth->getRole(User::ROLE_USER);
+$permission = $auth->getPermission('resident.create');
+$removed = false;
 try {
     $user = User::findOne(['username' => 'user']);
-    $manager = User::findOne(['username' => 'manager']);
     Assert::assertNotNull($user);
-    Assert::assertNotNull($manager);
     $I->amLoggedInAs($user);
     $I->amOnPage(Url::to(['/resident/index']));
     $I->seeResponseCodeIs(200);
     $I->see('Import Residents', '.resident-index');
+    $I->see('Export Residents', '.resident-index');
+    Assert::assertTrue($auth->removeChild($role, $permission));
+    $removed = true;
+    $auth->invalidateCache();
+    Yii::$app->user->setIdentity(Yii::$app->user->getIdentity());
+    Assert::assertFalse(Yii::$app->user->can('resident.create', [], false));
+    Assert::assertTrue(Yii::$app->user->can('resident.index', [], false));
+    $I->amOnPage(Url::to(['/resident/index']));
+    $I->seeResponseCodeIs(200);
     $I->dontSee('Export Residents', '.resident-index');
+    $I->dontSee('Import Residents', '.resident-index');
     $I->amOnPage(Url::to(['/resident/export']));
     $I->seeResponseCodeIs(403);
     foreach (['preview-export', 'download-export'] as $action) {
@@ -42,7 +47,11 @@ try {
         $I->seeResponseCodeIs(403);
     }
 
-    $I->amLoggedInAs($manager);
+    Assert::assertTrue($auth->addChild($role, $permission));
+    $removed = false;
+    $auth->invalidateCache();
+    Yii::$app->user->setIdentity(Yii::$app->user->getIdentity());
+    Assert::assertTrue(Yii::$app->user->can('resident.create', [], false));
     $record = new Resident(['resident_name' => 'Export access ' . bin2hex(random_bytes(8))]);
     Assert::assertTrue($record->save(), json_encode($record->errors));
     $I->amOnPage(Url::to(['/resident/index']));
@@ -64,10 +73,14 @@ try {
         'prefix' => $record->resident_name,
         'selectedColumns' => ['resident_name'],
     ]];
-    $I->sendAjaxPostRequest(Url::to(['/resident/preview-export']), $payload);
+    $I->amOnPage(Url::to(['/resident/export']));
+    $I->submitForm('#resident-export-form', [
+        'ResidentExportForm[primaryField]' => 'resident_name',
+        'ResidentExportForm[prefix]' => $record->resident_name,
+    ], '#resident-export-preview');
     $I->seeResponseCodeIs(200);
     $I->seeElement('#resident-export-count');
-    $I->seeInSource('"count":1');
+    $I->see('1', '#resident-export-count');
     $I->sendAjaxPostRequest(Url::to(['/resident/download-export']), ['ResidentExportForm' => [
         'primaryField' => ['resident_name'], 'prefix' => ['bad'], 'selectedColumns' => [['bad']],
     ]]);
@@ -98,8 +111,10 @@ try {
     if ($record !== null && !$record->getIsNewRecord()) {
         Resident::deleteAll(['id' => $record->id]);
     }
-    if ($addExport) {
-        $exportMigration->down();
+    if ($removed) {
+        $auth->addChild($role, $permission);
+        $auth->invalidateCache();
+        Yii::$app->user->setIdentity(Yii::$app->user->getIdentity());
     }
     if ($addCrud) {
         $crudMigration->down();

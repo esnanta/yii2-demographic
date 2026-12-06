@@ -96,13 +96,13 @@ class ResidentController extends BaseController
 
     public function actionExport(): string
     {
-        $this->checkAccess('resident.export');
+        $this->checkAccess('resident.create');
         return $this->renderExport(new ResidentExportForm());
     }
 
     public function actionPreviewExport(): string
     {
-        $this->checkAccess('resident.export');
+        $this->checkAccess('resident.create');
         $model = new ResidentExportForm();
         if (!$model->load(Yii::$app->request->post()) || !$model->validate()) {
             return $this->renderExport($model);
@@ -112,7 +112,7 @@ class ResidentController extends BaseController
 
     public function actionDownloadExport(): string|Response
     {
-        $this->checkAccess('resident.export');
+        $this->checkAccess('resident.create');
         $model = new ResidentExportForm();
         if (!$model->load(Yii::$app->request->post()) || !$model->validate()) {
             return $this->renderExport($model);

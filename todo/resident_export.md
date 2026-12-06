@@ -1,6 +1,6 @@
 # TODO — Resident XLSX Export
 
-Status: owner-approved functional scope, 2026-12-06. Batch 1–5 source delivered; owner-local runtime and browser verification pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
+Status: owner-approved functional scope, 2026-12-06. Batch 1–5 source delivered; owner-local form/workbook tests passed; functional correction and browser verification pending. Mark checklist items complete only after verification; record source commit hashes and owner-reported test evidence by batch.
 
 ## 0. Scope and preparation
 
@@ -103,8 +103,10 @@ Reject invalid configuration, zero selected columns, zero matching residents and
 
 ## 4. Authorization and privacy
 
-- [ ] Add project RBAC migration for resident.export; inspect existing role assignments and grant least privilege, not every resident.index user automatically. Follow docs/console_project.md and AGENTS.md migration rules; no database schema migration.
-- [ ] GET resident/export, POST resident/preview-export, POST resident/download-export; explicit VerbFilter and resident.export checks on every action; preserve CSRF.
+Owner revision (2026-12-06): use existing `resident.create` for every export route and index button, as for import. No separate export permission is needed. The historical add-permission migration is retained because it was applied locally; a forward cleanup migration removes only that obsolete permission.
+
+- [ ] Retire the previously introduced resident.export permission using a new project RBAC migration; preserve existing migration history and resident.create grants.
+- [ ] GET resident/export, POST resident/preview-export, POST resident/download-export; explicit VerbFilter and resident.create checks on every action; preserve CSRF.
 - [ ] Respect existing Resident access scope; exclude soft-deleted records. Deceased residents remain eligible unless filtered by life_status.
 - [ ] Set Cache-Control: no-store, private on sensitive responses; keep filter values out of URLs, avoid personal data in error logs and public temporary files.
 - [ ] Do not grant unrelated permissions or modify existing CRUD/import access.
@@ -134,7 +136,7 @@ Follow root AGENTS.md, tests/AGENTS.md and existing Codeception suites. Each bat
 
 ### Batch 4 — Controller and RBAC
 
-- [ ] Add actions and project RBAC migration, with authorized/unauthorized/guest, method, CSRF and tampered-preview coverage; verify no-store responses.
+- [ ] Add actions and reuse resident.create, retire obsolete permission, with authorized/unauthorized/guest, method, CSRF and tampered-preview coverage; verify no-store responses.
 - Proposed commit: feat: add authorized resident export actions
 
 ### Batch 5 — Interface and translation
@@ -179,3 +181,11 @@ Initial planning limitation: GitHub source inspection is not a local checkout or
 - [x] Added ResidentExportTest and ResidentExportAccessCept; reviewed scope of source diff.
 - [ ] Owner-local lint, RBAC migration, targeted form/workbook/access tests and browser verification. Owner supplied prior commands but no result output; Batch 1–2 verification remains pending.
 - [ ] Full regression, resource benchmark on synthetic local data and documentation closeout remain Batch 6. No production hosting benchmark required.
+
+
+### Batch 3–5 correction — 2026-12-06
+
+- [x] Owner-local PHP lint passed (12 files); development RBAC migrations passed; ResidentExportFormTest passed (3 tests, 68 assertions), ResidentExportTest passed (2 tests, 23 assertions).
+- [x] Functional export failed at preview DOM assertion after HTTP 200; import test expected Download Template on index although current import page contains it. Test database migration failed at restore migration due to absent starter-kit roles despite recorded migration history; cause of divergence not confirmed.
+- [x] Owner explicitly changed permission to resident.create. Reuse same global access rule and controller/index checks as import; revoke/create test verifies actual permission boundary. Preserve historical migration and add targeted forward cleanup (irreversible because custom grants cannot be recovered).
+- [ ] Verify normal form preview and import-template location tests locally; do not claim functional success until reported. Browser and full regression remain pending.

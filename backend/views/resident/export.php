@@ -68,7 +68,7 @@ $dropdowns = [
                 'cells' => 'Total Excel cells', 'maxrows' => 'Maximum residents', 'maxcells' => 'Maximum cells',
                 'dynamic' => 'Current resident limit', 'quota' => 'Cell quota usage',
             ] as $key => $label): ?>
-                <div class="row mb-1"><div class="col-sm-6"><?= Html::encode(Yii::t('backend', $label)) ?></div><div class="col-sm-6 font-weight-bold" id="resident-export-<?= $key ?>">—</div></div>
+                <div class="row mb-1"><div class="col-sm-6"><?= Html::encode(Yii::t('backend', $label)) ?></div><div class="col-sm-6 font-weight-bold" id="resident-export-<?= $key ?>"><?= Html::encode($key === 'count' && $preview !== null ? (($preview['countIsLowerBound'] ?? false) ? '≥ ' : '') . (string) $preview['residentCount'] : '—') ?></div></div>
             <?php endforeach; ?>
             <div class="progress mt-3 mb-2"><div id="resident-export-bar" class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="width:0%"></div></div>
             <p id="resident-export-status" class="mb-0"></p>
