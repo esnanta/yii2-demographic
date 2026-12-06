@@ -7,6 +7,22 @@ use console\controllers\ProjectDummyMigrateController;
 
 class ProjectDummyMigrateControllerTest extends Unit
 {
+    public function testResetIsExposedOnlyOnDummyController(): void
+    {
+        $this->assertTrue(method_exists(ProjectDummyMigrateController::class, 'actionReset'));
+        $this->assertFalse(class_exists(\console\controllers\DemographicDataController::class));
+        $this->assertTrue(method_exists(ProjectDummyMigrateController::class, 'actionUp'));
+        $this->assertTrue(method_exists(ProjectDummyMigrateController::class, 'actionDown'));
+    }
+
+    public function testNonInteractiveResetIsRejectedBeforeDatabaseAccess(): void
+    {
+        // Bypass migration controller initialization: this guard must run before any DB access.
+        $controller = (new \ReflectionClass(ProjectDummyMigrateController::class))->newInstanceWithoutConstructor();
+        $controller->interactive = false;
+        $this->assertSame(\yii\console\ExitCode::UNSPECIFIED_ERROR, $controller->actionReset());
+    }
+
     public function testConfigurationIsIsolated(): void
     {
         $config = require \Yii::getAlias('@console/config/console.php');

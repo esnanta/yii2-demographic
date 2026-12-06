@@ -83,7 +83,7 @@ Each stream uses a separate migration history.
 Only on a disposable development database, stop application writes and back up any data you need. Permanently clear demographic transactions (including manual and XLSX imports) using:
 
 ```bash
-php console/yii demographic-data/reset
+php console/yii project-dummy-migrate/reset
 ```
 
 Confirm the displayed database by typing `RESET <database-name>`. To populate the optional synthetic baseline again:
