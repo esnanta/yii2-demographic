@@ -122,12 +122,9 @@ class ResidentController extends BaseController
             $result = ['success' => false, 'imported' => null, 'outcomeUnknown' => true, 'errors' => []];
         }
         if ($result['success']) {
-            Yii::$app->session->setFlash('alert', [
-                'body' => \yii\helpers\Html::encode(Yii::t('backend', '{count} residents imported successfully.', [
-                    'count' => $result['imported'],
-                ])),
-                'options' => ['class' => 'alert-success'],
-            ]);
+            $this->flashSuccess(Yii::t('backend', '{count} residents imported successfully.', [
+                'count' => $result['imported'],
+            ]));
             return $this->redirect(Yii::$app->user->can('resident.index') ? ['index'] : ['import']);
         }
         Yii::$app->response->statusCode = 409;
@@ -138,11 +135,14 @@ class ResidentController extends BaseController
     {
         $this->checkAccess('resident.create');
         $cancelled = (new ResidentImportBatch())->cancel($this->importToken(), (int) Yii::$app->user->id);
-        Yii::$app->session->setFlash('alert', [
-            'body' => \yii\helpers\Html::encode(Yii::t('backend',
-                $cancelled ? 'Import cancelled.' : 'The import batch is unavailable or already used.')),
-            'options' => ['class' => $cancelled ? 'alert-success' : 'alert-warning'],
-        ]);
+        if ($cancelled) {
+            $this->flashSuccess(Yii::t('backend', 'Import cancelled.'));
+        } else {
+            Yii::$app->session->setFlash('alert', [
+                'body' => \yii\helpers\Html::encode(Yii::t('backend', 'The import batch is unavailable or already used.')),
+                'options' => ['class' => 'alert-warning'],
+            ]);
+        }
         return $this->redirect(['import']);
     }
 
@@ -235,6 +235,7 @@ class ResidentController extends BaseController
             $model->loadSafely(Yii::$app->request->post()) &&
             $model->saveSafely()
         ) {
+            $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
             return $this->redirect(['view', 'id' => $model->id]);
         }
 
@@ -269,6 +270,7 @@ class ResidentController extends BaseController
                         && (string) Resident::find()->byId($id)->select('verlock')->scalar() !== (string) $version) {
                         throw new StaleObjectException();
                     }
+                    $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     return $this->redirect(['view', 'id' => $model->id]);
                 }
             } catch (StaleObjectException $exception) {
@@ -305,6 +307,7 @@ class ResidentController extends BaseController
             throw new \yii\web\ConflictHttpException($model->getFirstError('resident_name') ?? Yii::t('common', 'Unable to delete the record.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data deleted successfully.'));
         return $this->redirect(['index']);
     }
 
@@ -321,6 +324,7 @@ class ResidentController extends BaseController
                 ?? Yii::t('common', 'Unable to restore the record. Reload and try again.'));
         }
 
+        $this->flashSuccess(Yii::t('backend', 'Data restored successfully.'));
         return $this->redirect(['index', 'visibility' => 'deleted']);
     }
 
