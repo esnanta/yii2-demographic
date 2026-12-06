@@ -208,3 +208,7 @@ The backend development Gii model registration points to the same model generato
 ### Notification verification
 
 The project uses the `backend` catalogue for standard CRUD success messages and the existing alert session layout. The receiving layout must retrieve the alert payload once with `getFlash('alert', null, true)` and render its body and options from that payload; explicit consumption prevents repeated alerts on refresh. Run `ConsoleGeneratorTest`, `FoundationGeneratorTest`, `DemographicTranslationTest`, and the backend functional suite using the commands in [testing documentation](../../../tests/README.md). Existing-project dry-run and regression checks passed; clean compatible project generation remains a separate verification requirement.
+
+### Clean-target smoke test
+
+Run `vendor/bin/codecept run -c tests/common unit FoundationGeneratorTest` with the dedicated `TEST_DB_*` connection. The clean-target case starts a fresh PHP process, redirects common/backend aliases to a disposable directory, uses the existing test schema for metadata (no schema or data writes), and exercises the real generator confirmation/write flow. It checks generated class origins, syntax, repeatability, protected customizations and custom base-controller compatibility. This is not a complete independent Yii2 installation or a browser test; verify target-specific dependencies, user model, reference helpers, translations, RBAC and layout separately. Runtime evidence for this new test is pending.
