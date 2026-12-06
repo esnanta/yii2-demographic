@@ -6,6 +6,7 @@ use backend\components\ResidentImportReader;
 use backend\components\ResidentImportTemplate;
 use Codeception\Test\Unit;
 use common\models\Resident;
+use common\models\Religion;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
@@ -61,6 +62,34 @@ class ResidentImportReaderTest extends Unit
         foreach ([[2, 'resident_name'], [2, 'sex_code'], [2, 'birth_date'], [2, 'identity_number'],
             [4, 'identity_number'], [4, 'resident_name'], [5, 'identity_number']] as $pair) {
             $this->assertContains($pair, $pairs);
+        }
+    }
+
+    public function testDatabaseDuplicatesAndInactiveReferencesWithoutWrites(): void
+    {
+        $db = Resident::getDb();
+        $transaction = $db->beginTransaction();
+        try {
+            $nik = '9' . str_pad((string) random_int(0, 999999999999999), 15, '0', STR_PAD_LEFT);
+            $existing = new Resident(['resident_name' => 'Synthetic existing resident', 'identity_number' => $nik]);
+            $this->assertTrue($existing->save());
+            $this->assertTrue($existing->softDelete());
+            $religion = new Religion(['title' => 'Synthetic import reference ' . bin2hex(random_bytes(4))]);
+            $this->assertTrue($religion->save());
+            $this->assertTrue($religion->softDelete());
+            $before = Resident::find()->withDeleted()->count();
+            $result = $this->read(static function ($sheet) use ($nik, $religion): void {
+                $sheet->setCellValueExplicit('A2', $nik, DataType::TYPE_STRING);
+                $sheet->setCellValue('B2', 'Synthetic duplicate');
+                $sheet->setCellValue('G2', (string) $religion->id);
+            });
+            $this->assertSame(1, $result['invalid']);
+            $this->assertSame(0, $result['valid']);
+            $this->assertContains('identity_number', array_column($result['errors'], 'field'));
+            $this->assertContains('religion_id', array_column($result['errors'], 'field'));
+            $this->assertSame($before, Resident::find()->withDeleted()->count());
+        } finally {
+            $transaction->rollBack();
         }
     }
 
