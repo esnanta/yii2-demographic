@@ -24,6 +24,21 @@ final class ResidentImportReader
     /** @return array{rows: array, errors: array, total: int, valid: int, invalid: int} */
     public function validate(string $path): array
     {
+        $db = Resident::getDb();
+        $logging = $db->enableLogging;
+        $profiling = $db->enableProfiling;
+        $db->enableLogging = false;
+        $db->enableProfiling = false;
+        try {
+            return $this->read($path);
+        } finally {
+            $db->enableLogging = $logging;
+            $db->enableProfiling = $profiling;
+        }
+    }
+
+    private function read(string $path): array
+    {
         $rows = [];
         $errors = [];
         if (!$this->acceptableArchive($path)) {

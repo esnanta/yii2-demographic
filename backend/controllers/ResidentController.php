@@ -4,6 +4,10 @@ namespace backend\controllers;
 
 use Yii;
 use backend\components\ResidentImportTemplate;
+use backend\components\ResidentImportBatch;
+use backend\models\ResidentImportForm;
+use yii\web\UploadedFile;
+use yii\web\BadRequestHttpException;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use common\models\Resident;
 use backend\models\search\ResidentSearch;
@@ -32,6 +36,10 @@ class ResidentController extends BaseController
                     'restore' => ['post'],
                     'reference-search' => ['get'],
                     'download-template' => ['get'],
+                    'import' => ['get'],
+                    'validate-import' => ['post'],
+                    'confirm-import' => ['post'],
+                    'cancel-import' => ['post'],
                 ],
             ],
         ];
@@ -79,6 +87,79 @@ class ResidentController extends BaseController
         } finally {
             $workbook->disconnectWorksheets();
         }
+    }
+
+    public function actionImport(): string
+    {
+        $this->checkAccess('resident.create');
+        return $this->renderImport(new ResidentImportForm());
+    }
+
+    public function actionValidateImport(): string
+    {
+        $this->checkAccess('resident.create');
+        $model = new ResidentImportForm();
+        $model->file = UploadedFile::getInstance($model, 'file');
+        if (!$model->validate()) {
+            return $this->renderImport($model);
+        }
+        try {
+            $prepared = (new ResidentImportBatch())->prepare($model->file->tempName, (int) Yii::$app->user->id);
+        } catch (\Throwable $exception) {
+            $model->addError('file', Yii::t('backend', 'Unable to validate the upload. Select a new file and try again.'));
+            return $this->renderImport($model);
+        }
+        return $this->renderImport($model, $prepared['report'], $prepared['token']);
+    }
+
+    public function actionConfirmImport(): string|Response
+    {
+        $this->checkAccess('resident.create');
+        $token = $this->importToken();
+        try {
+            $result = (new ResidentImportBatch())->confirm($token, (int) Yii::$app->user->id);
+        } catch (\Throwable $exception) {
+            $result = ['success' => false, 'imported' => null, 'outcomeUnknown' => true, 'errors' => []];
+        }
+        if ($result['success']) {
+            Yii::$app->session->setFlash('success', Yii::t('backend', '{count} residents imported successfully.', [
+                'count' => $result['imported'],
+            ]));
+            return $this->redirect(Yii::$app->user->can('resident.index') ? ['index'] : ['import']);
+        }
+        Yii::$app->response->statusCode = 409;
+        return $this->renderImport(new ResidentImportForm(), null, null, $result);
+    }
+
+    public function actionCancelImport(): Response
+    {
+        $this->checkAccess('resident.create');
+        $cancelled = (new ResidentImportBatch())->cancel($this->importToken(), (int) Yii::$app->user->id);
+        Yii::$app->session->setFlash($cancelled ? 'success' : 'warning', Yii::t('backend',
+            $cancelled ? 'Import cancelled.' : 'The import batch is unavailable or already used.'));
+        return $this->redirect(['import']);
+    }
+
+    private function importToken(): string
+    {
+        $token = Yii::$app->request->post('token');
+        if (!is_string($token) || !preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+            throw new BadRequestHttpException(Yii::t('backend', 'Invalid import token.'));
+        }
+        return $token;
+    }
+
+    private function renderImport(ResidentImportForm $model, ?array $report = null, ?string $token = null, ?array $result = null): string
+    {
+        Yii::$app->response->headers->set('Cache-Control', 'no-store, private');
+        Yii::$app->response->headers->set('Referrer-Policy', 'no-referrer');
+        return $this->render('import', [
+            'model' => $model,
+            'report' => $report,
+            'token' => $token,
+            'result' => $result,
+            'columns' => ResidentImportTemplate::columns(),
+        ]);
     }
 
     public function actionIndex(): string

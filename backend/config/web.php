@@ -114,6 +114,12 @@ $config = [
                 'roles' => ['user'],
             ],
             [
+                'controllers' => ['resident'],
+                'actions' => ['download-template', 'import', 'validate-import', 'confirm-import', 'cancel-import'],
+                'allow' => true,
+                'roles' => ['resident.create'],
+            ],
+            [
                 'controllers' => ['resident', 'family'],
                 'actions' => ['reference-search'],
                 'allow' => true,

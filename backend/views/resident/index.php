@@ -22,6 +22,7 @@ $this->params['breadcrumbs'][] = $this->title;
     'modelClass' => Yii::t('backend', 'Resident'),
 ]), ['create'], ['class' => 'btn btn-success']); ?>
                 <?= Html::a(FAS::icon('download').' '.Yii::t('backend', 'Download Template'), ['download-template'], ['class' => 'btn btn-outline-primary', 'data-pjax' => '0']) ?>
+                <?= Html::a(FAS::icon('file-import').' '.Yii::t('backend', 'Import Residents'), ['import'], ['class' => 'btn btn-primary']) ?>
             <?php endif; ?>        </div>
 
         <?php if (Yii::$app->user->can('resident.viewDeleted')): ?>
