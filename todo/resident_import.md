@@ -55,7 +55,8 @@ Dependency gate resolved. Owner also removed npm-asset/font-awesome; fortawesome
 ### Batch 2 source delivery (2026-12-06)
 
 - [x] Source commit `73edc6832b3411ac86f119e356ccaaa8b3dc20b0`: add ResidentImportTemplate and focused backend unit test, GET download-template action guarded by resident.create, and Download Template link in resident index; search/GridView unchanged. Reference dropdowns use named ranges and code - label strings; direct integer codes also accepted by intended parser. All data-entry cells are text-formatted, with blank rows and stable headers. No importer, upload or persistence changes yet.
-- [ ] Owner runs PHP lint and ResidentImportTemplateTest; verify XLSX download in browser, dropdowns, text preservation, active options and authorization. Original implementation checklist remains unchecked until evidence is supplied; header rejection belongs to parser batch.
+- [x] Owner reported PHP lint passed for all four Batch 2 PHP files.
+- [ ] Owner reruns ResidentImportTemplateTest after backend unit bootstrap correction; initial run stopped before assertions (1 error, 0 assertions) because tests/config/backend/unit.php required nonexistent tests/config/unit.php. Verify XLSX download in browser, dropdowns, text preservation, active options and authorization. Original implementation checklist remains unchecked until evidence is supplied; header rejection belongs to parser batch.
 - [ ] Verify actual reference freshness with current database and access denial for unauthorized users. Automated route/access coverage remains pending.
 
 ### Approved import columns
@@ -141,6 +142,8 @@ Do not accept id, uuid, verlock, created_at, created_by, updated_at, updated_by,
 - [ ] Record commit hashes, exact test commands/results, limitations and owner-side verification evidence; provide git pull --ff-only origin dev separately from grouped test commands.
 
 ## Progress log
+
+- 2026-12-06 — Batch 2 owner verification: all four PHP lint checks passed. ResidentImportTemplateTest failed during suite bootstrap, before any assertion (missing tests/config/unit.php). Source correction `04916bc598b9da7d3cebecb232d7cad5ade97382` reuses existing tests/config/common/unit.php from backend unit configuration, preserving TEST_DB_* and session-free user configuration. No test assertions or application code changed. Targeted rerun pending; do not treat bootstrap correction as a passing workbook test.
 
 - 2026-12-06 — Batch 2 dependency gate resolved on remote dev; template source commit 73edc6832b3411ac86f119e356ccaaa8b3dc20b0 pushed. Owner-local lint, workbook round-trip test and browser verification pending. No full regression run.
 
