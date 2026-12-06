@@ -84,11 +84,11 @@ $errors = $result['errors'] ?? $report['errors'] ?? [];
                 ])) ?></p>
                 <p><?= Html::encode(Yii::t('backend', 'The validated batch expires after 30 minutes and can be confirmed only once.')) ?></p>
                 <div class="mb-3">
-                    <?= Html::beginForm(['confirm-import'], 'post', ['class' => 'd-inline-block mb-1']) ?>
+                    <?= Html::beginForm(['confirm-import'], 'post', ['class' => 'd-inline-block mb-1', 'id' => 'resident-import-confirm']) ?>
                     <?= Html::hiddenInput('token', $token) ?>
                     <?= Html::submitButton(Yii::t('backend', 'Confirm Import'), [
                         'class' => 'btn btn-success',
-                        'data-confirm' => Yii::t('backend', 'Import all validated residents?'),
+                        'data-import-confirm' => Yii::t('backend', 'Import all validated residents?'),
                     ]) ?>
                     <?= Html::endForm() ?>
                     <?= Html::beginForm(['cancel-import'], 'post', ['class' => 'd-inline-block mb-1']) ?>
@@ -128,7 +128,7 @@ $errors = $result['errors'] ?? $report['errors'] ?? [];
         </div>
     <?php else: ?>
         <div class="card">
-            <?php $form = ActiveForm::begin(['action' => ['validate-import'], 'method' => 'post',
+            <?php $form = ActiveForm::begin(['id' => 'resident-import-validate', 'action' => ['validate-import'], 'method' => 'post',
                 'options' => ['enctype' => 'multipart/form-data']]); ?>
             <div class="card-body">
                 <?= $form->field($model, 'file')->fileInput(['accept' => '.xlsx']) ?>
@@ -140,3 +140,83 @@ $errors = $result['errors'] ?? $report['errors'] ?? [];
         </div>
     <?php endif; ?>
 </div>
+
+<div id="resident-import-progress" class="d-none position-fixed align-items-center justify-content-center" style="inset: 0; z-index: 2000; background: rgba(0, 0, 0, .55);" role="status" aria-live="polite" tabindex="-1">
+    <div class="card m-3 p-4 shadow" style="width: 32rem; max-width: calc(100% - 2rem);">
+        <h5 id="resident-import-progress-title" class="mb-3"></h5>
+        <div class="progress mb-3" aria-label="<?= Html::encode(Yii::t('backend', 'Processing')) ?>">
+            <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+        </div>
+        <p class="mb-0"><?= Html::encode(Yii::t('backend', 'Please do not close or reload this page until processing finishes.')) ?></p>
+    </div>
+</div>
+<?php
+$validationMessage = \yii\helpers\Json::htmlEncode(Yii::t('backend', 'Validating resident file...'));
+$importMessage = \yii\helpers\Json::htmlEncode(Yii::t('backend', 'Importing residents...'));
+$this->registerJs(<<<JS
+(function () {
+    const overlay = document.getElementById('resident-import-progress');
+    const title = document.getElementById('resident-import-progress-title');
+    let busy = false;
+    let frozen = [];
+    let priorOverflow = '';
+    let previousFocus = null;
+
+    function reset() {
+        if (!busy) return;
+        busy = false;
+        overlay.classList.remove('d-flex');
+        overlay.classList.add('d-none');
+        frozen.forEach(function (element) { element.inert = false; });
+        frozen = [];
+        document.body.style.overflow = priorOverflow;
+        if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+    }
+
+    function submit(form, message) {
+        if (busy) return false;
+        busy = true;
+        previousFocus = document.activeElement;
+        title.textContent = message;
+        overlay.classList.remove('d-none');
+        overlay.classList.add('d-flex');
+        priorOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        // Move the status layer outside the layout so the entire layout can be made inert.
+        document.body.appendChild(overlay);
+        Array.from(document.body.children).forEach(function (element) {
+            if (element !== overlay && !element.inert && !['SCRIPT', 'STYLE', 'LINK'].includes(element.tagName)) {
+                element.inert = true;
+                frozen.push(element);
+            }
+        });
+        overlay.focus();
+        // Allow a paint before native submission; preserve the file and CSRF form fields.
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                HTMLFormElement.prototype.submit.call(form);
+            });
+        });
+        return false;
+    }
+
+    const validation = document.getElementById('resident-import-validate');
+    if (validation) {
+        // Yii ActiveForm fires beforeSubmit only after client validation succeeds.
+        $(validation).on('beforeSubmit', function () {
+            return submit(validation, {$validationMessage});
+        });
+    }
+    const confirmation = document.getElementById('resident-import-confirm');
+    if (confirmation) {
+        confirmation.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (busy) return;
+            const button = confirmation.querySelector('[data-import-confirm]');
+            if (window.confirm(button.dataset.importConfirm)) submit(confirmation, {$importMessage});
+        });
+    }
+    window.addEventListener('pageshow', reset);
+})();
+JS);
+?>

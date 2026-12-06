@@ -122,9 +122,12 @@ class ResidentController extends BaseController
             $result = ['success' => false, 'imported' => null, 'outcomeUnknown' => true, 'errors' => []];
         }
         if ($result['success']) {
-            Yii::$app->session->setFlash('success', Yii::t('backend', '{count} residents imported successfully.', [
-                'count' => $result['imported'],
-            ]));
+            Yii::$app->session->setFlash('alert', [
+                'body' => \yii\helpers\Html::encode(Yii::t('backend', '{count} residents imported successfully.', [
+                    'count' => $result['imported'],
+                ])),
+                'options' => ['class' => 'alert-success'],
+            ]);
             return $this->redirect(Yii::$app->user->can('resident.index') ? ['index'] : ['import']);
         }
         Yii::$app->response->statusCode = 409;
@@ -135,8 +138,11 @@ class ResidentController extends BaseController
     {
         $this->checkAccess('resident.create');
         $cancelled = (new ResidentImportBatch())->cancel($this->importToken(), (int) Yii::$app->user->id);
-        Yii::$app->session->setFlash($cancelled ? 'success' : 'warning', Yii::t('backend',
-            $cancelled ? 'Import cancelled.' : 'The import batch is unavailable or already used.'));
+        Yii::$app->session->setFlash('alert', [
+            'body' => \yii\helpers\Html::encode(Yii::t('backend',
+                $cancelled ? 'Import cancelled.' : 'The import batch is unavailable or already used.')),
+            'options' => ['class' => $cancelled ? 'alert-success' : 'alert-warning'],
+        ]);
         return $this->redirect(['import']);
     }
 

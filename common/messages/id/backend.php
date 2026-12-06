@@ -275,4 +275,8 @@ return [
     'Concurrent database change. Validate a new batch before trying again.' => 'Terjadi perubahan database bersamaan. Validasi batch baru sebelum mencoba lagi.',
     'A referenced record is no longer available.' => 'Data referensi tidak lagi tersedia.',
     'Unable to save this resident. The import was not completed.' => 'Penduduk ini tidak dapat disimpan. Impor tidak selesai.',
+    'Processing' => 'Memproses',
+    'Please do not close or reload this page until processing finishes.' => 'Jangan tutup atau muat ulang halaman ini sampai proses selesai.',
+    'Validating resident file...' => 'Memvalidasi berkas penduduk...',
+    'Importing residents...' => 'Mengimpor penduduk...',
 ];
