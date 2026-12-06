@@ -1,0 +1,189 @@
+<?php
+
+namespace backend\components;
+
+use common\models\Resident;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
+use Yii;
+use ZipArchive;
+
+/** Read and validate a private uploaded workbook without persisting any resident. */
+final class ResidentImportReader
+{
+    private const MAX_EXPANDED_BYTES = 20000000;
+    private const MAX_ENTRIES = 256;
+    private const MAX_WORKSHEET_ROW = 2000;
+    private const CODE_FIELDS = [
+        'sex_code', 'blood_type', 'religion_id', 'education_id',
+        'occupation_id', 'income_id', 'nationality_id',
+    ];
+
+    /** @return array{rows: array, errors: array, total: int, valid: int, invalid: int} */
+    public function validate(string $path): array
+    {
+        $rows = [];
+        $errors = [];
+        if (!$this->acceptableArchive($path)) {
+            return $this->fileError('Invalid or oversized XLSX file.');
+        }
+
+        $reader = new Xlsx();
+        $reader->setReadDataOnly(true);
+        $reader->setLoadSheetsOnly(ResidentImportTemplate::DATA_SHEET);
+        try {
+            if (!$reader->canRead($path)) {
+                return $this->fileError('Invalid XLSX file.');
+            }
+            $names = $reader->listWorksheetNames($path);
+            if (count($names) !== 3 || array_diff(['Residents', 'Instructions', 'References'], $names)) {
+                return $this->fileError('The required template sheets are missing or have changed.');
+            }
+            foreach ($reader->listWorksheetInfo($path) as $info) {
+                if ($info['worksheetName'] === ResidentImportTemplate::DATA_SHEET
+                    && ($info['totalRows'] > self::MAX_WORKSHEET_ROW || $info['totalColumns'] > count(ResidentImportTemplate::columns()))) {
+                    return $this->fileError('The Residents sheet exceeds the allowed worksheet dimensions.');
+                }
+            }
+            $workbook = $reader->load($path);
+        } catch (\Exception $exception) {
+            return $this->fileError('The XLSX file could not be read.');
+        }
+
+        try {
+            $sheet = $workbook->getSheetByName(ResidentImportTemplate::DATA_SHEET);
+            $columns = ResidentImportTemplate::columns();
+            if ($sheet === null || $sheet->getHighestDataRow() > self::MAX_WORKSHEET_ROW
+                || Coordinate::columnIndexFromString($sheet->getHighestDataColumn()) > count($columns)) {
+                return $this->fileError('Invalid Residents sheet dimensions.');
+            }
+            foreach ($columns as $index => $field) {
+                $cell = $sheet->getCell(Coordinate::stringFromColumnIndex($index + 1) . '1');
+                if ($cell->getDataType() === DataType::TYPE_FORMULA || $cell->getValue() !== $field) {
+                    return $this->fileError('The template column headers have changed.');
+                }
+            }
+
+            $identities = [];
+            for ($excelRow = 2; $excelRow <= $sheet->getHighestDataRow(); $excelRow++) {
+                $attributes = [];
+                $rowErrors = [];
+                $nonblank = false;
+                foreach ($columns as $index => $field) {
+                    $cell = $sheet->getCell(Coordinate::stringFromColumnIndex($index + 1) . $excelRow);
+                    $value = $cell->getValue();
+                    if ($value instanceof RichText) {
+                        $value = $value->getPlainText();
+                    }
+                    if ($value === null || (is_string($value) && trim($value) === '')) {
+                        $attributes[$field] = null;
+                        continue;
+                    }
+                    $nonblank = true;
+                    if ($cell->getDataType() === DataType::TYPE_FORMULA || $cell->getDataType() === DataType::TYPE_ERROR) {
+                        $rowErrors[$field][] = Yii::t('backend', 'Formulas and error cells are not allowed.');
+                        continue;
+                    }
+                    if (in_array($field, self::CODE_FIELDS, true)) {
+                        if ((is_string($value) || is_int($value)) &&
+                            preg_match('/\A([1-9][0-9]{0,9})(?: - .+)?\z/u', trim((string) $value), $match)
+                            && (int) $match[1] <= 2147483647) {
+                            $attributes[$field] = (int) $match[1];
+                        } else {
+                            $rowErrors[$field][] = Yii::t('backend', 'Enter a valid integer code or code - label.');
+                        }
+                    } elseif (!is_string($value) || $cell->getDataType() === DataType::TYPE_NUMERIC) {
+                        $rowErrors[$field][] = Yii::t('backend', 'Enter this value as text.');
+                    } else {
+                        $attributes[$field] = trim($value);
+                    }
+                }
+                if (!$nonblank) {
+                    continue;
+                }
+                $number = count($rows) + 1;
+                if ($number > ResidentImportTemplate::MAX_ROWS) {
+                    return $this->fileError('A maximum of 500 residents is allowed.');
+                }
+
+                $resident = new Resident();
+                $resident->setAttributes($attributes);
+                $resident->validate();
+                foreach ($resident->getErrors() as $field => $messages) {
+                    if (!isset($rowErrors[$field])) {
+                        // Do not echo user-supplied values from model validators into reports.
+                        $rowErrors[$field][] = Yii::t('backend', 'Invalid value or unavailable reference.');
+                    }
+                }
+                $nik = $attributes['identity_number'] ?? null;
+                if (is_string($nik) && preg_match('/\A[0-9]{16}\z/', $nik)) {
+                    $identities[$nik][] = ['number' => $number, 'excelRow' => $excelRow];
+                }
+                $rows[] = ['number' => $number, 'excelRow' => $excelRow, 'attributes' => $attributes];
+                foreach ($rowErrors as $field => $messages) {
+                    foreach ($messages as $message) {
+                        $errors[] = ['number' => $number, 'excelRow' => $excelRow, 'field' => $field, 'message' => $message];
+                    }
+                }
+            }
+            if ($rows === []) {
+                return $this->fileError('The workbook contains no residents.');
+            }
+            foreach ($identities as $duplicates) {
+                if (count($duplicates) < 2) {
+                    continue;
+                }
+                foreach ($duplicates as $row) {
+                    $others = array_column(array_filter($duplicates, static fn ($other) => $other['number'] !== $row['number']), 'number');
+                    $errors[] = $row + [
+                        'field' => 'identity_number',
+                        'message' => Yii::t('backend', 'Duplicate identity number in data row(s): {rows}.', ['rows' => implode(', ', $others)]),
+                    ];
+                }
+            }
+            $invalid = count(array_unique(array_column($errors, 'number')));
+            return ['rows' => $rows, 'errors' => $errors, 'total' => count($rows), 'valid' => count($rows) - $invalid, 'invalid' => $invalid];
+        } finally {
+            $workbook->disconnectWorksheets();
+        }
+    }
+
+    private function fileError(string $message): array
+    {
+        return ['rows' => [], 'errors' => [[
+            'number' => null, 'excelRow' => null, 'field' => null,
+            'message' => Yii::t('backend', $message),
+        ]], 'total' => 0, 'valid' => 0, 'invalid' => 0];
+    }
+
+    private function acceptableArchive(string $path): bool
+    {
+        if (!is_file($path) || !is_readable($path) || filesize($path) > ResidentImportTemplate::MAX_FILE_BYTES) {
+            return false;
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            return false;
+        }
+        try {
+            if ($zip->numFiles > self::MAX_ENTRIES || $zip->locateName('[Content_Types].xml') === false
+                || $zip->locateName('xl/workbook.xml') === false) {
+                return false;
+            }
+            $expanded = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $stat = $zip->statIndex($i);
+                if ($stat === false || ($stat['encryption_method'] ?? 0) !== 0
+                    || $stat['size'] > self::MAX_EXPANDED_BYTES - $expanded) {
+                    return false;
+                }
+                $expanded += $stat['size'];
+            }
+            return true;
+        } finally {
+            $zip->close();
+        }
+    }
+}

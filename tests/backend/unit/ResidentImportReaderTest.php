@@ -1,0 +1,102 @@
+<?php
+
+namespace tests\backend\unit;
+
+use backend\components\ResidentImportReader;
+use backend\components\ResidentImportTemplate;
+use Codeception\Test\Unit;
+use common\models\Resident;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+
+class ResidentImportReaderTest extends Unit
+{
+    private function read(callable $fill): array
+    {
+        $book = (new ResidentImportTemplate())->build([]);
+        $file = tempnam(sys_get_temp_dir(), 'resident-read-');
+        $this->assertNotFalse($file);
+        try {
+            $fill($book->getActiveSheet());
+            (new Xlsx($book))->save($file);
+            return (new ResidentImportReader())->validate($file);
+        } finally {
+            $book->disconnectWorksheets();
+            unlink($file);
+        }
+    }
+
+    public function testValidRowsAndBlankRowNumberingWithoutWrites(): void
+    {
+        $before = Resident::find()->withDeleted()->count();
+        $result = $this->read(static function ($sheet): void {
+            $sheet->setCellValue('B2', 'Synthetic resident one');
+            $sheet->setCellValue('C2', '1 - Male');
+            $sheet->setCellValueExplicit('E2', '2000-01-01', DataType::TYPE_STRING);
+            $sheet->setCellValue('B4', 'Synthetic resident two');
+        });
+        $this->assertSame([], $result['errors']);
+        $this->assertSame(2, $result['valid']);
+        $this->assertSame([2, 4], array_column($result['rows'], 'excelRow'));
+        $this->assertSame([1, 2], array_column($result['rows'], 'number'));
+        $this->assertSame(1, $result['rows'][0]['attributes']['sex_code']);
+        $this->assertSame($before, Resident::find()->withDeleted()->count());
+    }
+
+    public function testCollectsErrorsAndMarksBothDuplicateRows(): void
+    {
+        $result = $this->read(static function ($sheet): void {
+            $sheet->setCellValueExplicit('A2', '0123456789012345', DataType::TYPE_STRING);
+            $sheet->setCellValue('C2', '999');
+            $sheet->setCellValue('E2', '2020-02-30');
+            $sheet->setCellValueExplicit('A4', '0123456789012345', DataType::TYPE_STRING);
+            $sheet->setCellValue('B4', '=1+1');
+            $sheet->setCellValueExplicit('A5', 1234567890123456, DataType::TYPE_NUMERIC);
+            $sheet->setCellValue('B5', 'Synthetic numeric NIK');
+        });
+        $this->assertSame(3, $result['total']);
+        $this->assertSame(3, $result['invalid']);
+        $this->assertSame(0, $result['valid']);
+        $pairs = array_map(static fn ($error) => [$error['excelRow'], $error['field']], $result['errors']);
+        foreach ([[2, 'resident_name'], [2, 'sex_code'], [2, 'birth_date'], [2, 'identity_number'],
+            [4, 'identity_number'], [4, 'resident_name'], [5, 'identity_number']] as $pair) {
+            $this->assertContains($pair, $pairs);
+        }
+    }
+
+    public function testLimitsAndHeaders(): void
+    {
+        $empty = $this->read(static function ($sheet): void {});
+        $this->assertNotEmpty($empty['errors']);
+        $bad = $this->read(static function ($sheet): void {
+            $sheet->setCellValue('A1', 'created_at');
+        });
+        $this->assertNotEmpty($bad['errors']);
+        $maximum = $this->read(static function ($sheet): void {
+            for ($row = 2; $row <= 501; $row++) {
+                $sheet->setCellValue('B' . $row, 'Synthetic resident ' . $row);
+            }
+        });
+        $this->assertSame(500, $maximum['valid']);
+        $this->assertSame([], $maximum['errors']);
+        $over = $this->read(static function ($sheet): void {
+            for ($row = 2; $row <= 502; $row++) {
+                $sheet->setCellValue('B' . $row, 'Synthetic resident ' . $row);
+            }
+        });
+        $this->assertNotEmpty($over['errors']);
+        $this->assertSame([], $over['rows']);
+    }
+
+    public function testRejectsNonWorkbook(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'resident-invalid-');
+        $this->assertNotFalse($file);
+        try {
+            file_put_contents($file, 'not a workbook');
+            $this->assertNotEmpty((new ResidentImportReader())->validate($file)['errors']);
+        } finally {
+            unlink($file);
+        }
+    }
+}
