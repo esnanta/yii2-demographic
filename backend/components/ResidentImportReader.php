@@ -191,7 +191,7 @@ final class ResidentImportReader
             return false;
         }
         $zip = new ZipArchive();
-        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+        if ($zip->open($path, ZipArchive::RDONLY | ZipArchive::CHECKCONS) !== true) {
             return false;
         }
         try {
@@ -200,13 +200,47 @@ final class ResidentImportReader
                 return false;
             }
             $expanded = 0;
+            $names = [];
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $stat = $zip->statIndex($i);
                 if ($stat === false || ($stat['encryption_method'] ?? 0) !== 0
                     || $stat['size'] > self::MAX_EXPANDED_BYTES - $expanded) {
                     return false;
                 }
+                $name = $stat['name'];
+                if (isset($names[$name]) || str_contains($name, '\\') || str_starts_with($name, '/')
+                    || in_array('..', explode('/', $name), true)
+                    || preg_match('~(?:^|/)(?:vbaProject\\.bin|externalLinks|embeddings|activeX)(?:/|$)~i', $name)) {
+                    return false;
+                }
+                $names[$name] = true;
                 $expanded += $stat['size'];
+                if (str_ends_with($name, '/')) {
+                    continue;
+                }
+                // Bound actual decompression as well as the advertised central-directory size.
+                $stream = $zip->getStreamIndex($i);
+                if ($stream === false) {
+                    return false;
+                }
+                try {
+                    $actual = 0;
+                    while (!feof($stream)) {
+                        $chunk = fread($stream, 8192);
+                        if ($chunk === false || ($chunk === '' && !feof($stream))) {
+                            return false;
+                        }
+                        $actual += strlen($chunk);
+                        if ($actual > $stat['size']) {
+                            return false;
+                        }
+                    }
+                    if ($actual !== $stat['size']) {
+                        return false;
+                    }
+                } finally {
+                    fclose($stream);
+                }
             }
             return true;
         } finally {

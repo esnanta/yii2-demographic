@@ -33,7 +33,9 @@ final class ResidentImportBatch
             if ($lock === false || !flock($lock, LOCK_EX)) {
                 throw new \RuntimeException('Unable to lock import batch.');
             }
-            chmod($dir . '/lock', 0600);
+            if (!chmod($dir . '/lock', 0600)) {
+                throw new \RuntimeException('Unable to protect batch lock.');
+            }
             $input = fopen($source, 'rb');
             if ($input === false) {
                 throw new \RuntimeException('Unable to read upload.');
@@ -44,7 +46,9 @@ final class ResidentImportBatch
                     throw new \RuntimeException('Unable to store upload.');
                 }
                 try {
-                    chmod($dir . '/data.xlsx', 0600);
+                    if (!chmod($dir . '/data.xlsx', 0600)) {
+                        throw new \RuntimeException('Unable to protect upload.');
+                    }
                     $bytes = stream_copy_to_stream($input, $output, ResidentImportTemplate::MAX_FILE_BYTES + 1);
                     if ($bytes === false || $bytes > ResidentImportTemplate::MAX_FILE_BYTES) {
                         throw new \RuntimeException('Invalid upload size.');
@@ -67,7 +71,9 @@ final class ResidentImportBatch
             if (file_put_contents($dir . '/ready.json', $metadata) !== strlen($metadata)) {
                 throw new \RuntimeException('Unable to store batch metadata.');
             }
-            chmod($dir . '/ready.json', 0600);
+            if (!chmod($dir . '/ready.json', 0600)) {
+                throw new \RuntimeException('Unable to protect batch metadata.');
+            }
             $keep = true;
             return ['token' => $token, 'report' => $report];
         } finally {
@@ -149,12 +155,13 @@ final class ResidentImportBatch
     }
 
     /** Bounded opportunistic cleanup; never remove a batch being processed. */
-    public function cleanup(): void
+    public function cleanup(): int
     {
         if (!is_dir($this->root) || is_link($this->root)) {
-            return;
+            return 0;
         }
         $seen = 0;
+        $removed = 0;
         foreach (new \FilesystemIterator($this->root, \FilesystemIterator::SKIP_DOTS) as $entry) {
             if (!$entry->isDir() || $entry->isLink() || !preg_match('/\A[a-f0-9]{64}\z/', $entry->getFilename())) {
                 continue;
@@ -175,6 +182,7 @@ final class ResidentImportBatch
                 // Crash before lock creation: no ready batch can exist.
                 if (!file_exists($lockPath) && !file_exists($dir . '/ready.json')) {
                     $this->remove($dir);
+                    $removed += (int) !is_dir($dir);
                 }
                 continue;
             }
@@ -183,12 +191,14 @@ final class ResidentImportBatch
                     $meta = $this->metadata($dir);
                     if ($meta === null || $meta['expires'] <= time()) {
                         $this->remove($dir);
+                        $removed += (int) !is_dir($dir);
                     }
                 }
             } finally {
                 fclose($lock);
             }
         }
+        return $removed;
     }
 
     private function metadata(string $dir): ?array
