@@ -85,7 +85,18 @@ class SignupCest
         }
 
         $I->expectTo('see that user logged in');
-        $I->click("tester", "a");
-        $I->see("Logout", "a");
+        $I->seeResponseCodeIs(200);
+        $I->seeRecord(User::class, [
+            'username' => 'tester',
+            'email' => 'tester.email@example.com',
+            'status' => User::STATUS_ACTIVE,
+        ]);
+        $I->see(\Yii::t('frontend', 'Dashboard'), '.site-index h1');
+        $I->seeLink(\Yii::t('frontend', 'Logout'));
+        $I->dontSeeLink(\Yii::t('frontend', 'Login'));
+        $I->seeElement('#frontend-backend-link');
+        $I->amOnPage('/');
+        $I->seeLink(\Yii::t('frontend', 'Logout'));
+        $I->seeElement('#frontend-backend-link');
     }
 }
