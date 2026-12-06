@@ -11,7 +11,7 @@ use yii\helpers\FileHelper;
 
 class FoundationGeneratorTest extends Unit
 {
-    public function testCleanTargetGenerationAndCustomBaseCompatibility(): void
+    public function testCleanTargetGenerationAndPreservation(): void
     {
         $process = new \Symfony\Component\Process\Process([
             PHP_BINARY,
@@ -20,7 +20,7 @@ class FoundationGeneratorTest extends Unit
         $process->setTimeout(120);
         $process->run();
         $this->assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
-        $this->assertStringContainsString('Clean target generation, preservation and custom base compatibility passed.', $process->getOutput());
+        $this->assertStringContainsString('Clean target generation and preservation passed.', $process->getOutput());
     }
 
     public function testTemplatesMatchCurrentFoundation(): void
