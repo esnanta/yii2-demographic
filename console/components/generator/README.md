@@ -63,6 +63,15 @@ php console/yii generator/model-list
 
 Replace `TABLE_NAME`, `ANOTHER_TABLE`, `MODEL_NAME` and `ANOTHER_MODEL` in the examples with actual configured table names or model class names before running the commands.
 
+### Shared foundation
+
+```bash
+php console/yii generator/base --dryRun=1
+php console/yii generator/base
+```
+
+Creates missing `common/base/{BaseActiveRecord,BaseController,BaseQuery}.php` and `common/behaviors/{AuditBehavior,UuidBehavior}.php` from self-contained console templates. Existing regular files are preserved even when customized; identical files are unchanged. Unsafe targets (including symlink directories) are rejected. No overwrite option is provided. No database schema changes are performed. On a compatible new project, run this before model generation; automatic model integration is not yet available. The target must use the existing common/backend/console namespace and alias conventions, shared audit/UUID/soft-delete/verlock schema, configured RBAC and the existing alert flash layout and translations. Review the target project configuration and dependencies before use.
+
 ### Models
 
 ```bash

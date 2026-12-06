@@ -2,6 +2,7 @@
 
 namespace console\controllers;
 
+use console\components\generator\BaseGenerator;
 use console\components\generator\CrudGenerator;
 use console\components\generator\ModelGenerator;
 use InvalidArgumentException;
@@ -34,6 +35,9 @@ class GeneratorController extends Controller
     public function options($actionID): array
     {
         $options = parent::options($actionID);
+        if ($actionID === 'base') {
+            return array_merge($options, ['dryRun']);
+        }
         if (str_starts_with($actionID, 'model')) {
             return array_merge($options, ['dryRun', 'tables']);
         }
@@ -44,6 +48,14 @@ class GeneratorController extends Controller
             return array_merge($options, ['dryRun', 'overwrite', 'modelClass', 'modelClasses']);
         }
         return $options;
+    }
+
+    /** Create missing shared base classes and behaviors; never overwrite them. */
+    public function actionBase(): int
+    {
+        return $this->execute(fn () => $this->writePreview(
+            (new BaseGenerator())->preview(), false, 'Create missing shared foundation files?', true
+        ));
     }
 
     public function actionModelList(): int
@@ -244,21 +256,24 @@ class GeneratorController extends Controller
     /**
      * @throws Exception
      */
-    private function writePreview(array $files, bool $overwrite = false, string $confirmation = 'Continue with generation?'): int
+    private function writePreview(array $files, bool $overwrite = false, string $confirmation = 'Continue with generation?', bool $foundation = false): int
     {
         $searchPath = str_replace('\\', '/', Yii::getAlias('@backend/models/search'));
         $changes = [];
         $counts = ['created' => 0, 'overwritten' => 0, 'skipped' => 0, 'unchanged' => 0];
+        if ($foundation) {
+            $counts['preserved'] = 0;
+        }
         foreach ($files as $file) {
             $path = $file->path;
             $exists = file_exists($path) || is_link($path);
-            $canOverwrite = $overwrite && str_replace('\\', '/', dirname($path)) !== $searchPath;
+            $canOverwrite = !$foundation && $overwrite && str_replace('\\', '/', dirname($path)) !== $searchPath;
             if ($exists && (is_link($path) || !is_file($path))) {
                 $status = 'skipped';
             } elseif ($exists && file_get_contents($path) === $file->content) {
                 $status = 'unchanged';
             } elseif ($exists && !$canOverwrite) {
-                $status = 'skipped';
+                $status = $foundation ? 'preserved' : 'skipped';
             } else {
                 $status = $exists ? 'overwritten' : 'created';
                 $changes[] = [$file, $exists, $exists ? hash_file('sha256', $path) : null];
@@ -281,6 +296,9 @@ class GeneratorController extends Controller
 
         foreach ($changes as [$file, $exists, $hash]) {
             $path = $file->path;
+            if ($foundation) {
+                BaseGenerator::assertSafeTarget($path);
+            }
             if (is_link($path) || ($exists ? !is_file($path) || hash_file('sha256', $path) !== $hash : file_exists($path))) {
                 throw new RuntimeException('File changed after preview: ' . $path);
             }
