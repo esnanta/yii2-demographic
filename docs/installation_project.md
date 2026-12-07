@@ -198,3 +198,64 @@ the hosting account before public exposure.
 After publishing, check the frontend and backend, login/logout redirects, a known
 uploaded file, signed Glide URLs, asset loading, and denial of executable uploads and
 directory listings. The real hosting environment still requires runtime verification.
+
+### Initial installation and updates
+
+In addition to the publication requirements above, install Composer 2, Node.js 24+
+and npm, and provision a MySQL 8.4+ database. From the private checkout, create
+the environment file only if it does not exist:
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+if [ ! -e .env ] && [ ! -L .env ]; then
+    (umask 077; cp .env.hosting.dist .env)
+fi
+```
+
+Edit .env with the actual domain, database credentials, table prefix and other
+hosting settings. Never use the news database or a test database as the target.
+Confirm the database server version and privileges, and restrict web access at
+the hosting/server level before installation. The base seed migration creates
+accounts with known default passwords; keep the site restricted until these are
+changed and the application has been verified.
+
+Run initial installation when the public target does not yet exist:
+
+```bash
+taskctl -c taskctl.hosting.yaml hosting:install
+```
+
+For an existing installation, back up the database, uploads and deployment,
+schedule maintenance and stop concurrent writes. Synchronize the checkout to the
+intended release separately, then run:
+
+```bash
+taskctl -c taskctl.hosting.yaml hosting:update
+```
+
+Both workflows install locked production Composer dependencies, check platform
+requirements, validate the environment, prepare writable/executable paths, build
+assets using npm development build dependencies, and apply the four pending
+migration streams in order (migrate/up, rbac-migrate/up, project-migrate/up,
+project-rbac-migrate/up). Only initial installation calls app/set-keys, which
+replaces generated-key placeholders. The inherited app/setup command is not
+used by these hosting pipelines; its permission changes and child exit handling
+are unsuitable for this workflow. Local setup remains unchanged.
+
+Without Taskctl, use the same scripts in order:
+
+```bash
+bash scripts/hosting/prepare.sh install && bash scripts/hosting/deploy.sh
+```
+
+For updates, replace install with update. A preparation failure must prevent
+publication. Neither workflow runs git pull, fresh/reset migrations or dummy data.
+The preparation and publication steps are not a single transaction; restore
+from backups if recovery requires reverting database changes. If a failed
+initial deployment already created the public target, inspect the partial tree
+before using the update or publication workflow. Do not delete persistent data.
+
+Node.js is required for install/update; publication alone can use previously built
+bundles and an initialized application. A separate off-host build workflow is
+not yet automated. Actual Taskctl execution, production dependency compatibility,
+database setup and PHP/Apache smoke tests still require owner verification.
