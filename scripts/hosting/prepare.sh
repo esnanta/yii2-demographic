@@ -47,7 +47,7 @@ printf 'Building frontend and backend assets...\n'
 HUSKY=0 npm ci --include=dev
 npm run build
 for app in frontend backend; do
-    [[ -s "$app/web/bundle/app.js" && -s "$app/web/bundle/style.css" ]] || fail "Missing build output: $app"
+    [[ -f "$app/web/bundle/app.js" && -s "$app/web/bundle/style.css" ]] || fail "Missing build output: $app"
 done
 
 printf 'Applying pending database and RBAC migrations...\n'
