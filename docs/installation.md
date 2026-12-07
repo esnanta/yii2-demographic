@@ -1,8 +1,9 @@
 # Installation
 
-This page covers both routes: the Docker stack, which is what the project is developed and tested
-on, and a manual installation on a web server you manage. Runtime settings are documented in
-[configuration.md](configuration.md).
+Manual installation is the primary project workflow. See the [project README](../README.md)
+for setup commands and [project installation](installation_project.md) for local Apache and
+shared hosting. This page retains general web-server and optional Docker instructions.
+Runtime settings are documented in [configuration.md](configuration.md).
 
 ## Requirements
 
@@ -20,14 +21,7 @@ If you use [taskctl](https://github.com/taskctl/taskctl) instead of `make`, the 
 ## Docker installation
 
 1. Install Docker with Compose v2.
-2. Create the project:
-
-    ```bash
-    composer create-project yii2-starter-kit/yii2-starter-kit myproject.com
-    cd myproject.com
-    ```
-
-    Cloning the repository works as well.
+2. Enter your existing authorized checkout of Yii2 Demographic.
 
 3. Create the environment file and start everything:
 
@@ -84,7 +78,8 @@ data. This is also how you start from a clean database.
 
 ## Manual installation
 
-Use this route when the application has to run without Docker, for example on a shared host.
+Use this route for local non-Docker installation. For shared hosting use the separate
+[hosting instructions](installation_project.md#initial-installation-and-updates).
 
 1. Install the PHP and Node dependencies:
 
@@ -107,17 +102,20 @@ Use this route when the application has to run without Docker, for example on a 
    directories writable, runs the database and RBAC migrations, and seeds the default accounts:
 
     ```bash
-    php console/yii app/setup
+    php console/yii app/setup &&
+    php console/yii project-migrate/up --interactive=0 &&
+    php console/yii project-rbac-migrate/up --interactive=0
     ```
 
-5. Build the frontend assets:
+5. Build the frontend and backend assets:
 
     ```bash
     npm run build
     ```
 
-6. Point your web server at the four document roots: `frontend/web`, `backend/web`, `api/web` and
-   `storage/web`.
+6. Configure the application web roots (never the repository root). See the
+   [local Apache example](installation_project.md#apache-on-linux-single-domain-development-setup).
+   The API may be configured separately.
 
 ### Web server configuration
 
@@ -130,6 +128,10 @@ embedded DNS and uses compose service names. Adapt these lines before using it e
 - point `root` at your checkout instead of `/app`.
 
 ## Single domain installation
+
+For Yii2 Demographic, prefer the [project Apache alias configuration](installation_project.md)
+and the hosting template. The following is the original starter-kit layout, not the
+hosting pipeline layout.
 
 The default setup uses one subdomain per application. To serve everything from one host, change the
 URL pairs in `.env`. `.env.dist` already contains this block, commented out:
