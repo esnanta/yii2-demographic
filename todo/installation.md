@@ -34,7 +34,7 @@ Status: planning, 2026-12-07. Hosting implementation and runtime verification ar
 ## Batch 2 — Hosting entry points and publication
 
 - [x] Add root .htaccess using the Yii2 News rewrite directives unchanged, with English comments. Owner confirmed the GitHub and hosting reference configurations are identical.
-- [ ] Add backend/frontend/storage web index-hosting.php as required by publication design. Preserve existing index.php and local Apache behavior.
+- [x] Add backend/frontend/storage web index-hosting.php as required by publication design. Preserve existing index.php and local Apache behavior.
 - [ ] Publish only intended web files; keep .env, vendor, application configuration and repository metadata outside public_html. Disable directory listing and executable uploads; verify rewrite and symlink support.
 - [ ] Preserve persistent storage and existing unrelated public files. Validate paths and required files before changing the target; avoid unconditional recursive deletion, broad HOME permission changes and world-writable modes. Fail safely on unexpected files or symlinks.
 - [ ] Check PHP syntax and review entry-point/bootstrap, asset and storage behavior.
@@ -78,3 +78,5 @@ Status: planning, 2026-12-07. Hosting implementation and runtime verification ar
 - 2026-12-07 — Added .env.hosting.dist in commit e3252799549a18d9ff61e776e8cddfc61f88e67e following the owner-provided Yii2 News production environment. Numeric flags and configuration parity recorded; actual host values and runtime validation remain pending.
 
 - 2026-12-07 — Added root .htaccess (6585e7cfa5979040500b0b7aa6e2ecedd51e9667). All rewrite directives match Yii2 News. Isolated Apache 2.4.68 simulation with static HTML entry points and equivalent child rewrite rules returned HTTP 200 with expected bodies for frontend/backend roots, controller routes, frontend/backend assets, storage source and cache route. Initial minimal Apache harness failed directory-index requests until mod_mime was loaded; repeat passed all eight cases. Actual PHP/Yii bootstrap, hosting configuration and upload security remain unverified. Root repository must not be used as a public document root.
+
+- 2026-12-07 — Added three hosting entry points in commit 4f3d8dc3cc8c4077cefbda6c30dfd33b545cad99. Preserve existing local bootstrap order; resolve private checkout and configure published web aliases and request base/script URLs from environment. PHP lint passed on corresponding prepared source files and dirname path resolution checked in PHP. Actual Yii bootstrap, Apache request routing, asset publication and storage remain pending. Do not publish index-hosting.php as a second public entry point; install it as index.php only.
