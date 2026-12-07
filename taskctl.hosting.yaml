@@ -1,0 +1,14 @@
+# Run from $HOME/repositories/yii2-demographic after preparing the application.
+# Publication only: taskctl -c taskctl.hosting.yaml hosting:deploy
+pipelines:
+  hosting:deploy:
+    - task: hosting:publish
+    - task: hosting:done
+      depends_on: hosting:publish
+
+tasks:
+  hosting:publish:
+    command: bash scripts/hosting/deploy.sh
+
+  hosting:done:
+    command: echo "Hosting deployment completed successfully!"
