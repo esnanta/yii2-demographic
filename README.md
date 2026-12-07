@@ -39,14 +39,13 @@ composer install && npm ci
 
 **2. Configure the local environment**
 
-Create a local MySQL database and its user. Create .env only if it is missing:
+Create a local MySQL database and its user. For first-time setup, create the environment file:
 
 ```bash
-if [ ! -e .env ] && [ ! -L .env ]; then
-    (umask 077; cp .env.dist .env)
-fi
-nano .env
+make env
 ```
+
+Or use `taskctl build:env`. Run either command only if `.env` does not exist, then edit `.env`.
 
 Set the local database connection and application URLs. Use YII_ENV=dev,
 YII_DEBUG=1 and LINK_ASSETS=1. See the [local Apache guide](docs/installation_project.md#apache-on-linux-single-domain-development-setup)
