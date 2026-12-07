@@ -92,34 +92,29 @@ then use SSH or the hosting terminal for commands.
 
 ### First hosting installation
 
-**1. Checkout the repository using the hosting Git feature**
+**1. Checkout the repository and install hosting tools**
 
-Use the authorized repository URL and the branch intended for deployment (dev for
-current deployment testing). Set the checkout path to:
+Use the hosting Git feature to check out the authorized repository and deployment
+branch (dev for current deployment testing) into `$HOME/repositories/yii2-demographic`.
+Do not check out the repository into public_html. The hosting pipeline creates
+`$HOME/public_html/demographic` and publishes only web files; the public target must
+not exist before hosting:install. API is not published.
 
-```text
-$HOME/repositories/yii2-demographic
-```
-
-Do not clone or automatically copy the repository into public_html. The hosting
-pipeline publishes only web files to $HOME/public_html/demographic. The public target
-must not exist before hosting:install; the pipeline creates it. API is not published.
-
-**2. Install hosting tools (SSH / terminal)**
-
-Select PHP CLI 8.4+ and Node.js 24+ using your hosting provider's tools first.
+Select PHP CLI 8.4+ and Node.js 24+ using the hosting provider's tools. Open the
+hosting terminal in your home directory and run:
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
+cd repositories/yii2-demographic &&
 bash scripts/hosting/install-tools.sh &&
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
 This installs missing Composer and Taskctl without sudo. See
 [Installing hosting tools](docs/installation_project.md#installing-hosting-tools)
-for requirements and persistent PATH configuration.
+for requirements and persistent PATH configuration. Stay in the repository directory
+for the remaining installation steps.
 
-**3. Verify hosting requirements (SSH / terminal)**
+**2. Verify hosting requirements (SSH / terminal)**
 
 ```bash
 php -v
@@ -133,17 +128,16 @@ rsync --version
 Confirm PHP 8.4+, Composer 2, Node.js 24+, and MySQL server 8.4+ in the hosting panel.
 Resolve missing tools or incompatible versions before continuing.
 
-**4. Create the database (hosting control panel)**
+**3. Create the database (hosting control panel)**
 
 Create a dedicated empty MySQL database and database user with the required schema
 and data permissions. Do not use an existing News or test database. Record the database
 name, host, username and password. Ensure HTTPS is configured and restrict web access
 to the new application during setup (for example through hosting access controls).
 
-**5. Configure production .env (SSH / terminal)**
+**4. Configure production .env (SSH / terminal)**
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
 if [ ! -e .env ] && [ ! -L .env ]; then
     (umask 077; cp .env.dist .env)
 fi
@@ -158,7 +152,7 @@ out API_HOST_INFO. Keep only one active assignment per variable. Keep generated-
 first installation; never overwrite an existing .env or change the installed table prefix.
 See [configuration](docs/configuration.md) for details.
 
-**6. Install and deploy the application (SSH / terminal)**
+**5. Install and deploy the application (SSH / terminal)**
 
 ```bash
 taskctl -c taskctl.hosting.yaml hosting:install
@@ -169,7 +163,7 @@ the four migration streams and publishes web files with storage linkage and perm
 Stop if a step fails; inspect its error before proceeding. Do not delete uploads or
 reset the database to retry.
 
-**7. Verify before opening public access**
+**6. Verify before opening public access**
 
 Replace example.com with your hosting domain:
 
@@ -192,11 +186,11 @@ For an existing hosting installation only:
 1. Back up the database, uploads, .env and deployment. Schedule maintenance and stop writes.
 2. Update the private checkout to the intended revision using the hosting Git feature.
    Do not publish the repository itself through that feature.
-3. Run on the hosting terminal:
+3. Open the hosting terminal in your home directory and run:
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
-export PATH="$HOME/.local/bin:$PATH"
+cd repositories/yii2-demographic &&
+export PATH="$HOME/.local/bin:$PATH" &&
 taskctl -c taskctl.hosting.yaml hosting:update
 ```
 
@@ -208,11 +202,12 @@ see [hosting installation and recovery](docs/installation_project.md#initial-ins
 ### Hosting redeploy (publication only)
 
 Use only when dependencies, migrations and built assets are already ready.
-Back up the deployment and stop concurrent writes first.
+Back up the deployment and stop concurrent writes first. Open the hosting terminal
+in your home directory and run:
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
-export PATH="$HOME/.local/bin:$PATH"
+cd repositories/yii2-demographic &&
+export PATH="$HOME/.local/bin:$PATH" &&
 taskctl -c taskctl.hosting.yaml hosting:deploy
 ```
 
