@@ -93,3 +93,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-07 — Owner approved the focused bundle validation fix. Changed app.js check from -s to -f; style.css still requires nonempty content. Isolated Bash predicate tests passed for empty JS, nonempty JS, missing JS, JS directory, empty CSS and missing CSS. Full hosting workflow remains untested.
 
 - 2026-12-07 — Owner reported both Bash syntax checks and all four PHP lint checks passed locally. Owner approved a separate no-sudo hosting tools bootstrap. Added install-tools.sh and documented user-local PATH, verified-download approach, pinned Taskctl release and existing-tool preservation. Live downloads and hosting execution remain pending.
+
+- 2026-12-07 — Reorganized README at owner request into independent local installation/update and hosting first installation/update/redeploy workflows. Hosting steps distinguish control-panel Git/database setup from terminal commands, simplify environment settings and preserve private checkout/publication separation. No hosting runtime execution in this documentation change.
