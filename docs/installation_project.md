@@ -142,15 +142,14 @@ parent directory. Restrict executable PHP in writable upload directories, disabl
 directory listings, and configure HTTPS and production security separately before
 public deployment.
 
-## Shared hosting: first installation
+## Shared hosting
 
 Use a Linux hosting account with PHP CLI and web 8.4+, Apache 2.4 with rewrite
 and symlink support, Bash and standard Linux utilities. Apache must permit the
 deployed .htaccess directives, including Options, SetHandler and Require.
 
 Keep the private checkout at `$HOME/repositories/yii2-demographic`. The installation
-creates `$HOME/public_html/demographic` for public web files only. The target must
-not already exist. The API is not published.
+creates `$HOME/public_html/demographic` for public web files only. The same installation pipeline also refreshes a compatible existing public target. The API is not published.
 
 Follow the [README hosting installation steps](../README.md#first-hosting-installation).
 
@@ -211,18 +210,17 @@ the hosting/server level before installation. The base seed migration creates
 accounts with known default passwords; keep the site restricted until these are
 changed and the application has been verified.
 
-Run initial installation when the public target does not yet exist:
+Run the same command for initial installation and subsequent deployments:
 
 ```bash
 taskctl -c taskctl.hosting.yaml hosting:install
 ```
 
-The installation pipeline installs locked production Composer dependencies, check platform
-requirements, validate the environment, prepare writable/executable paths, build
-assets using npm development build dependencies, and apply the four pending
-migration streams in order (migrate/up, rbac-migrate/up, project-migrate/up,
-project-rbac-migrate/up). Initial installation calls app/set-keys, which
-replaces generated-key placeholders. The inherited app/setup command is not
+The pipeline installs locked production Composer dependencies, checks platform
+requirements, validates the environment, prepares permissions, builds assets and applies
+pending migrations in all four streams. The app/set-keys action replaces only
+placeholder keys; existing generated keys are preserved. Environment creation remains
+separate from the installation pipeline. The inherited app/setup command is not
 used by this hosting pipeline; its permission changes and child exit handling
 are unsuitable for this workflow. Local setup remains unchanged.
 
@@ -235,10 +233,15 @@ bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh
 A preparation failure must prevent publication. No automatic Git pull, reset or dummy
 migrations are performed. Publication stages the intended web files, installs each
 index-hosting.php as index.php, and links persistent storage/web/source with upload
-protection. Glide cache remains private. No existing public target is replaced.
+protection. Glide cache remains private. Existing targets are checked before preparation and again
+before publication. Only managed bundle, css, js and img contents are replaced;
+Yii-generated assets and uploads are preserved. Unexpected entries, symlinks or a
+conflicting storage link cause failure instead of removal.
 
-If installation fails after creating the public target, stop and inspect the partial
-installation and database state before retrying. Do not delete persistent data.
+Before repeat installation, back up the database, .env, uploads and public tree,
+restrict access, stop concurrent writes and synchronize the private Git checkout.
+Publication is not atomic. If installation fails, inspect the partial installation
+and database state before retrying. Do not delete persistent data.
 Verify PHP/Apache permissions, frontend/backend routes, authentication, assets,
 signed storage URLs and denial of executable uploads and directory listings before
 opening access. Actual hosting runtime verification is still required.

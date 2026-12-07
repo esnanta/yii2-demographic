@@ -97,8 +97,7 @@ then use SSH or the hosting terminal for commands.
 Use the hosting Git feature to check out the authorized repository and deployment
 branch (dev for current deployment testing) into `$HOME/repositories/yii2-demographic`.
 Do not check out the repository into public_html. The hosting pipeline creates
-`$HOME/public_html/demographic` and publishes only web files; the public target must
-not exist before hosting:install. API is not published.
+`$HOME/public_html/demographic` and publishes only web files. API is not published.
 
 Select PHP CLI 8.4+ using the hosting provider's tools. Open the
 hosting terminal in your home directory and run:
@@ -156,10 +155,11 @@ Keep one active assignment per variable, preserve existing keys and table prefix
 taskctl -c taskctl.hosting.yaml hosting:install
 ```
 
-This installs dependencies, generates missing placeholder keys, builds assets, applies
-the four migration streams and publishes web files with storage linkage and permissions.
-Stop if a step fails; inspect its error before proceeding. Do not delete uploads or
-reset the database to retry.
+Run the same `hosting:install` command for first installation, updates and redeployment.
+It installs dependencies, builds assets, applies pending migrations and publishes web files.
+Existing `.env`, generated keys and uploads are preserved. For subsequent runs, back up
+data, restrict access, stop concurrent writes and synchronize the Git checkout first.
+Publication is not atomic; stop and inspect any failure before retrying.
 
 **6. Verify before opening public access**
 

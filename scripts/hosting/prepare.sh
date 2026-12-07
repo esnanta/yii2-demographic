@@ -23,7 +23,7 @@ for file in backend/yii frontend/yii console/yii api/yii; do
     [[ -f "$file" && ! -L "$file" ]] || fail "Expected console entry point: $file"
 done
 [[ -w .env ]] || fail '.env must be writable for initial key generation'
-[[ ! -e "$home/public_html/demographic" && ! -L "$home/public_html/demographic" ]] || fail 'Public target already exists; stop and inspect before installing'
+bash scripts/hosting/deploy.sh --check-target
 
 printf 'Installing locked PHP dependencies...\n'
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
