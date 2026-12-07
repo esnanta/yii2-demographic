@@ -3,8 +3,7 @@ set -euo pipefail
 umask 027
 
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
-mode=${1:-}
-[[ "$mode" == install || "$mode" == update ]] || fail 'Usage: prepare.sh install|update'
+[[ $# -eq 0 ]] || fail 'Usage: prepare.sh'
 home=$(cd "${HOME:?HOME must be set}" && pwd -P)
 repo="$home/repositories/yii2-demographic"
 [[ "$(pwd -P)" == "$repo" && ! -L "$repo" && ! -L "$home/repositories" ]] || fail "Run from $repo"
@@ -23,15 +22,13 @@ done
 for file in backend/yii frontend/yii console/yii api/yii; do
     [[ -f "$file" && ! -L "$file" ]] || fail "Expected console entry point: $file"
 done
-if [[ "$mode" == install ]]; then
-    [[ -w .env ]] || fail '.env must be writable for initial key generation'
-    [[ ! -e "$home/public_html/demographic" && ! -L "$home/public_html/demographic" ]] || fail 'Public deployment already exists; use hosting:update'
-fi
+[[ -w .env ]] || fail '.env must be writable for initial key generation'
+[[ ! -e "$home/public_html/demographic" && ! -L "$home/public_html/demographic" ]] || fail 'Public target already exists; stop and inspect before installing'
 
 printf 'Installing locked PHP dependencies...\n'
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 composer check-platform-reqs --no-dev
-php scripts/hosting/check-env.php "$mode"
+php scripts/hosting/check-env.php install
 
 printf 'Preparing application directories...\n'
 for dir in common/runtime frontend/runtime backend/runtime api/runtime storage/cache; do chmod 0770 "$dir"; done
@@ -39,10 +36,8 @@ for dir in frontend/web/assets backend/web/assets storage/web/source; do chmod 0
 for file in backend/yii frontend/yii console/yii api/yii; do chmod 0755 "$file"; done
 chmod 0600 .env
 php console/yii help >/dev/null
-if [[ "$mode" == install ]]; then
-    php console/yii app/set-keys
-    php scripts/hosting/check-env.php
-fi
+php console/yii app/set-keys
+php scripts/hosting/check-env.php
 
 printf 'Building frontend and backend assets...\n'
 HUSKY=0 npm ci --include=dev

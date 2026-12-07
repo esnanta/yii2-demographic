@@ -177,38 +177,6 @@ removing the hosting access restriction. Confirm that private files, executable
 uploads and directory listings are not accessible. Actual hosting verification is
 still required.
 
-### Hosting update
-
-For an existing hosting installation only:
-
-1. Back up the database, uploads, .env and deployment. Schedule maintenance and stop writes.
-2. Update the private checkout to the intended revision using the hosting Git feature.
-   Do not publish the repository itself through that feature.
-3. Open the hosting terminal in your home directory and run:
-
-```bash
-cd repositories/yii2-demographic &&
-export PATH="$HOME/.local/bin:$PATH" &&
-taskctl -c taskctl.hosting.yaml hosting:update
-```
-
-4. Repeat the hosting verification checks before reopening the site.
-
-The update preserves keys and applies pending migrations. Publication is not atomic;
-see [hosting installation and recovery](docs/installation_project.md#initial-installation-and-updates).
-
-### Hosting redeploy (publication only)
-
-Use only when dependencies, migrations and built assets are already ready.
-Back up the deployment and stop concurrent writes first. Open the hosting terminal
-in your home directory and run:
-
-```bash
-cd repositories/yii2-demographic &&
-export PATH="$HOME/.local/bin:$PATH" &&
-taskctl -c taskctl.hosting.yaml hosting:deploy
-```
-
 ### Hosting without Taskctl
 
 Run the equivalent commands on the hosting terminal from the private checkout.
@@ -217,9 +185,7 @@ Composer is still required.
 | Operation | Command |
 | --- | --- |
 | Initialize .env | `bash scripts/hosting/env-init.sh` |
-| Install | `bash scripts/hosting/prepare.sh install && bash scripts/hosting/deploy.sh` |
-| Update | `bash scripts/hosting/prepare.sh update && bash scripts/hosting/deploy.sh` |
-| Redeploy | `bash scripts/hosting/deploy.sh` |
+| Install | `bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh` |
 
 ## Docker (optional)
 

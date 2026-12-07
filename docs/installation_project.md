@@ -142,62 +142,17 @@ parent directory. Restrict executable PHP in writable upload directories, disabl
 directory listings, and configure HTTPS and production security separately before
 public deployment.
 
-## Shared hosting: publish an initialized application
+## Shared hosting: first installation
 
-The hosting publication pipeline assumes a Linux hosting account with Bash, standard Linux utilities, PHP CLI
-8.4+, Apache 2.4 with rewrite and symlink support, and Taskctl (optional). Apache must
-permit the deployed .htaccess directives, including Options, SetHandler and Require.
-The PHP/web-server users must have the filesystem access required by the hosting account.
+Use a Linux hosting account with PHP CLI and web 8.4+, Apache 2.4 with rewrite
+and symlink support, Bash and standard Linux utilities. Apache must permit the
+deployed .htaccess directives, including Options, SetHandler and Require.
 
-Keep the private checkout at `$HOME/repositories/yii2-demographic` and use
-`$HOME/public_html/demographic` only for public files. Do not make the checkout a
-document root. The API is not published by this pipeline.
+Keep the private checkout at `$HOME/repositories/yii2-demographic`. The installation
+creates `$HOME/public_html/demographic` for public web files only. The target must
+not already exist. The API is not published.
 
-Before publication, install dependencies, configure .env from .env.dist,
-generate the application keys, complete the database and RBAC setup, change default
-account credentials, and build the frontend and backend assets. See
-[project console commands](console_project.md) and [general installation](installation.md).
-The publication pipeline does not perform those initialization steps, migrate the
-database, install dependencies, generate keys or modify .env.
-
-From the private checkout, run:
-
-```bash
-cd "$HOME/repositories/yii2-demographic"
-taskctl -c taskctl.hosting.yaml hosting:deploy
-```
-
-Without Taskctl, the equivalent publication command is:
-
-```bash
-bash scripts/hosting/deploy.sh
-```
-
-Set the three HOST_INFO values to the same HTTPS origin without a trailing slash or
-path. Set FRONTEND_BASE_URL=/demographic, BACKEND_BASE_URL=/demographic/backend and
-STORAGE_BASE_URL=/demographic/storage. Production publication requires YII_ENV=prod,
-YII_DEBUG=0, LINK_ASSETS=0, and nonempty generated keys.
-
-Publication stages the intended web files, installs each index-hosting.php as index.php,
-and preserves Yii-generated public assets and persistent uploads. The bundle, css, js and
-img directories are managed by the deployment and their contents are replaced from the
-staged tree using standard Linux utilities. No rsync is required. Do not store custom files there. The script refuses
-unexpected public entries, symlinks and conflicting upload configuration instead of
-removing them. It links storage/web/source to the private checkout, installs an upload
-.htaccess if missing, and leaves the Glide cache private. Existing upload contents and
-their file permissions are not rewritten.
-
-Back up the current deployment and persistent data, and use a maintenance window
-with no concurrent deployment or uploads. Publication is not an atomic release switch:
-a failure during synchronization can leave a partially updated public tree. Correct the
-failure and restore the backed-up deployment or rerun the known-good checkout. The
-script does not change HOME or repository parent permissions. Verify traversal, PHP
-write access, the actual Apache handler, and restrictions on executable uploads on
-the hosting account before public exposure.
-
-After publishing, check the frontend and backend, login/logout redirects, a known
-uploaded file, signed Glide URLs, asset loading, and denial of executable uploads and
-directory listings. The real hosting environment still requires runtime verification.
+Follow the [README hosting installation steps](../README.md#first-hosting-installation).
 
 ### Installing hosting tools
 
@@ -234,7 +189,7 @@ The script does not install PHP, MySQL or Apache, or modify application files. T
 hosting provider must supply the PHP extensions, database and web server. Composer
 checks the full dependency platform requirements during application preparation.
 
-### Initial installation and updates
+### Initial installation
 
 In addition to the publication requirements above, install Composer 2, Node.js 24+
 and npm, and provision a MySQL 8.4+ database. From the private checkout, create
@@ -262,37 +217,28 @@ Run initial installation when the public target does not yet exist:
 taskctl -c taskctl.hosting.yaml hosting:install
 ```
 
-For an existing installation, back up the database, uploads and deployment,
-schedule maintenance and stop concurrent writes. Synchronize the checkout to the
-intended release separately, then run:
-
-```bash
-taskctl -c taskctl.hosting.yaml hosting:update
-```
-
-Both workflows install locked production Composer dependencies, check platform
+The installation pipeline installs locked production Composer dependencies, check platform
 requirements, validate the environment, prepare writable/executable paths, build
 assets using npm development build dependencies, and apply the four pending
 migration streams in order (migrate/up, rbac-migrate/up, project-migrate/up,
-project-rbac-migrate/up). Only initial installation calls app/set-keys, which
+project-rbac-migrate/up). Initial installation calls app/set-keys, which
 replaces generated-key placeholders. The inherited app/setup command is not
-used by these hosting pipelines; its permission changes and child exit handling
+used by this hosting pipeline; its permission changes and child exit handling
 are unsuitable for this workflow. Local setup remains unchanged.
 
 Without Taskctl, use the same scripts in order:
 
 ```bash
-bash scripts/hosting/prepare.sh install && bash scripts/hosting/deploy.sh
+bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh
 ```
 
-For updates, replace install with update. A preparation failure must prevent
-publication. Neither workflow runs git pull, fresh/reset migrations or dummy data.
-The preparation and publication steps are not a single transaction; restore
-from backups if recovery requires reverting database changes. If a failed
-initial deployment already created the public target, inspect the partial tree
-before using the update or publication workflow. Do not delete persistent data.
+A preparation failure must prevent publication. No automatic Git pull, reset or dummy
+migrations are performed. Publication stages the intended web files, installs each
+index-hosting.php as index.php, and links persistent storage/web/source with upload
+protection. Glide cache remains private. No existing public target is replaced.
 
-Node.js is required for install/update; publication alone can use previously built
-bundles and an initialized application. A separate off-host build workflow is
-not yet automated. Actual Taskctl execution, production dependency compatibility,
-database setup and PHP/Apache smoke tests still require owner verification.
+If installation fails after creating the public target, stop and inspect the partial
+installation and database state before retrying. Do not delete persistent data.
+Verify PHP/Apache permissions, frontend/backend routes, authentication, assets,
+signed storage URLs and denial of executable uploads and directory listings before
+opening access. Actual hosting runtime verification is still required.

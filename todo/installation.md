@@ -101,3 +101,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-07 — Hosting owner reported PHP 8.4.28, Composer 2.9.8, Taskctl 1.4.2, Node 20.19.2, npm 10.8.2 and missing rsync. Approved user-local Node bootstrap and removal of rsync dependency. Replaced managed static tree synchronization with staged regular-file copying and scoped replacement, preserving uploads and Yii-generated assets. Added basic PHP extension checks. Real hosting downloads, full deployment and runtime regression remain pending.
 
 - 2026-12-07 — Owner requested hosting-only environment initialization using the existing Taskctl convention. Added hosting build:env task and dedicated no-overwrite shell script, with manual equivalent. Local taskctl.yaml, .env.dist and local README instructions remain unchanged. Runtime Taskctl verification pending.
+
+- 2026-12-07 — Owner narrowed hosting scope to first installation. Removed standalone update/redeploy pipelines and prepare modes; publication now refuses any existing target and never clears managed public directories. README and hosting guide updated. Local workflow unchanged. Runtime verification remains pending.
