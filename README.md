@@ -140,14 +140,15 @@ to the new application during setup (for example through hosting access controls
 taskctl -c taskctl.hosting.yaml build:env && nano .env
 ```
 
-The task copies .env.dist only if .env is missing; existing configuration is preserved.
-In .env, activate the commented hosting settings and comment out the corresponding
-local/Docker settings. Set YII_ENV=prod, YII_DEBUG=0 and LINK_ASSETS=0. Edit DB_DSN,
-DB_USERNAME, DB_PASSWORD, email settings and the three HOST_INFO values using the
-actual HTTPS origin (no trailing slash). Use the hosting BASE_URL paths and comment
-out API_HOST_INFO. Keep only one active assignment per variable. Keep generated-key placeholders for
-first installation; never overwrite an existing .env or change the installed table prefix.
-See [configuration](docs/configuration.md) for details.
+The task creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
+
+- `YII_ENV=prod`, `YII_DEBUG=0`, `LINK_ASSETS=0`.
+- `DB_DSN`, `DB_USERNAME`, `DB_PASSWORD` and `DB_TABLE_PREFIX`.
+- `HOST_INFO` values: actual HTTPS origin without a trailing slash.
+- `BASE_URL` values: use the hosting paths; disable `API_HOST_INFO`.
+- Email settings.
+
+Keep one active assignment per variable, preserve existing keys and table prefix, and leave generated-key placeholders for first installation. See [configuration](docs/configuration.md).
 
 **5. Install and deploy the application (SSH / terminal)**
 
