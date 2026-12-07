@@ -141,3 +141,60 @@ configuration. Ensure no other/default VirtualHost exposes the repository or its
 parent directory. Restrict executable PHP in writable upload directories, disable
 directory listings, and configure HTTPS and production security separately before
 public deployment.
+
+## Shared hosting: publish an initialized application
+
+The hosting publication pipeline assumes a Linux hosting account with Bash, rsync, PHP CLI
+8.4+, Apache 2.4 with rewrite and symlink support, and Taskctl (optional). Apache must
+permit the deployed .htaccess directives, including Options, SetHandler and Require.
+The PHP/web-server users must have the filesystem access required by the hosting account.
+
+Keep the private checkout at `$HOME/repositories/yii2-demographic` and use
+`$HOME/public_html/demographic` only for public files. Do not make the checkout a
+document root. The API is not published by this pipeline.
+
+Before publication, install dependencies, configure .env from .env.hosting.dist,
+generate the application keys, complete the database and RBAC setup, change default
+account credentials, and build the frontend and backend assets. See
+[project console commands](console_project.md) and [general installation](installation.md).
+The publication pipeline does not perform those initialization steps, migrate the
+database, install dependencies, generate keys or modify .env.
+
+From the private checkout, run:
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+taskctl -c taskctl.hosting.yaml hosting:deploy
+```
+
+Without Taskctl, the equivalent publication command is:
+
+```bash
+bash scripts/hosting/deploy.sh
+```
+
+Set the three HOST_INFO values to the same HTTPS origin without a trailing slash or
+path. Set FRONTEND_BASE_URL=/demographic, BACKEND_BASE_URL=/demographic/backend and
+STORAGE_BASE_URL=/demographic/storage. Production publication requires YII_ENV=prod,
+YII_DEBUG=0, LINK_ASSETS=0, and nonempty generated keys.
+
+Publication stages the intended web files, installs each index-hosting.php as index.php,
+and preserves Yii-generated public assets and persistent uploads. The bundle, css, js and
+img directories are managed by the deployment and synchronized with deletion of obsolete
+files within those directories only. Do not store custom files there. The script refuses
+unexpected public entries, symlinks and conflicting upload configuration instead of
+removing them. It links storage/web/source to the private checkout, installs an upload
+.htaccess if missing, and leaves the Glide cache private. Existing upload contents and
+their file permissions are not rewritten.
+
+Back up the current deployment and persistent data, and use a maintenance window
+with no concurrent deployment or uploads. Publication is not an atomic release switch:
+a failure during synchronization can leave a partially updated public tree. Correct the
+failure and restore the backed-up deployment or rerun the known-good checkout. The
+script does not change HOME or repository parent permissions. Verify traversal, PHP
+write access, the actual Apache handler, and restrictions on executable uploads on
+the hosting account before public exposure.
+
+After publishing, check the frontend and backend, login/logout redirects, a known
+uploaded file, signed Glide URLs, asset loading, and denial of executable uploads and
+directory listings. The real hosting environment still requires runtime verification.
