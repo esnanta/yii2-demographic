@@ -44,7 +44,7 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - [x] Add taskctl.hosting.yaml with hosting:deploy for publication only.
 - [x] Add hosting:install for first-time dependencies/setup/build/publication and hosting:update for dependencies, pending migrations, asset rebuild and publication.
 - [x] Keep taskctl.yaml and Docker workflows intact.
-- [x] Document copying .env.hosting.dist to .env only when no .env exists, then editing actual hosting settings. hosting:install must validate configuration before deployment, generate only missing placeholder keys and never print secrets or overwrite an existing .env.
+- [x] Document copying .env.dist to .env and activating hosting settings only when no .env exists, then editing actual hosting settings. hosting:install must validate configuration before deployment, generate only missing placeholder keys and never print secrets or overwrite an existing .env.
 - [ ] Require a manually configured .env and existing database; never overwrite .env or commit credentials. Check production settings, PHP 8.4+, Composer 2, MySQL 8.4+, Node.js 24+ for asset builds, extensions and hosting permissions. Verify compatibility of production Composer flags and npm build dependencies.
 - [x] Install: implement the checked setup sequence from Batch 1; build assets before applying migrations to reduce database changes on build failure. Update: apply all four pending migration streams (migrate/up, rbac-migrate/up, project-migrate/up, project-rbac-migrate/up), without rerunning initial setup or resetting keys. Use noninteractive flags where supported.
 - [x] Exclude fresh, dummy migrations, reset and automatic git pull from hosting pipelines; document backup and maintenance prerequisites.
@@ -95,3 +95,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-07 — Owner reported both Bash syntax checks and all four PHP lint checks passed locally. Owner approved a separate no-sudo hosting tools bootstrap. Added install-tools.sh and documented user-local PATH, verified-download approach, pinned Taskctl release and existing-tool preservation. Live downloads and hosting execution remain pending.
 
 - 2026-12-07 — Reorganized README at owner request into independent local installation/update and hosting first installation/update/redeploy workflows. Hosting steps distinguish control-panel Git/database setup from terminal commands, simplify environment settings and preserve private checkout/publication separation. No hosting runtime execution in this documentation change.
+
+- 2026-12-07 — Owner requested one environment template. Merged commented production alternatives into .env.dist, removed the separate hosting template and updated instructions and prepare.sh error text. Existing active local/Docker assignments preserved; runtime testing remains pending.

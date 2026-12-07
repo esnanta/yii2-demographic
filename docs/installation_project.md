@@ -153,7 +153,7 @@ Keep the private checkout at `$HOME/repositories/yii2-demographic` and use
 `$HOME/public_html/demographic` only for public files. Do not make the checkout a
 document root. The API is not published by this pipeline.
 
-Before publication, install dependencies, configure .env from .env.hosting.dist,
+Before publication, install dependencies, configure .env from .env.dist,
 generate the application keys, complete the database and RBAC setup, change default
 account credentials, and build the frontend and backend assets. See
 [project console commands](console_project.md) and [general installation](installation.md).
@@ -234,10 +234,12 @@ the environment file only if it does not exist:
 ```bash
 cd "$HOME/repositories/yii2-demographic"
 if [ ! -e .env ] && [ ! -L .env ]; then
-    (umask 077; cp .env.hosting.dist .env)
+    (umask 077; cp .env.dist .env)
 fi
 ```
 
+Activate the commented hosting alternatives in .env and comment out the corresponding
+local/Docker values, including API_HOST_INFO. Keep one active assignment per variable.
 Edit .env with the actual domain, database credentials, table prefix and other
 hosting settings. Never use the news database or a test database as the target.
 Confirm the database server version and privileges, and restrict web access at

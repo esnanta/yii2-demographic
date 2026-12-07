@@ -9,7 +9,7 @@ home=$(cd "${HOME:?HOME must be set}" && pwd -P)
 repo="$home/repositories/yii2-demographic"
 [[ "$(pwd -P)" == "$repo" && ! -L "$repo" && ! -L "$home/repositories" ]] || fail "Run from $repo"
 [[ -d "$home/public_html" && ! -L "$home/public_html" ]] || fail 'Expected public_html directory'
-[[ -f .env && ! -L .env && -r .env ]] || fail 'Configure .env from .env.hosting.dist first'
+[[ -f .env && ! -L .env && -r .env ]] || fail 'Configure .env from .env.dist using hosting settings first'
 for tool in php composer node npm rsync; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
