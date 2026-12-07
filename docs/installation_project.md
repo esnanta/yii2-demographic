@@ -199,6 +199,32 @@ After publishing, check the frontend and backend, login/logout redirects, a know
 uploaded file, signed Glide URLs, asset loading, and denial of executable uploads and
 directory listings. The real hosting environment still requires runtime verification.
 
+### Installing hosting tools
+
+If Composer or Taskctl is missing, run the bootstrap as the hosting account, without sudo:
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+bash scripts/hosting/install-tools.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The script requires PHP CLI 8.4+, Bash, curl, tar and standard Linux utilities. It installs
+Composer 2 and Taskctl 1.4.2 into `$HOME/.local/bin`, verifies the Composer installer SHA-384
+and Taskctl release SHA-256 checksums, and preserves existing executable tools. Taskctl
+is pinned to the upstream release with published checksums; automatic installation supports
+Linux amd64, 386, armv6 and armv7. Other architectures require manual installation or the
+Bash workflow. An incompatible existing Composer must be resolved manually.
+
+The script does not modify shell startup files. Add the export line to the appropriate
+login profile (for example ~/.bash_profile or ~/.profile) if needed. Taskctl remains optional;
+if using Bash only, Composer can be installed independently following the
+[official Composer instructions](https://getcomposer.org/download/). See also
+[Taskctl releases](https://github.com/taskctl/taskctl/releases).
+
+Check PHP, Composer, Node.js, npm, rsync and Taskctl (if used) before proceeding.
+The script does not install PHP, Node.js, MySQL or rsync, or modify application files.
+
 ### Initial installation and updates
 
 In addition to the publication requirements above, install Composer 2, Node.js 24+

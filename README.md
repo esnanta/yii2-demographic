@@ -89,6 +89,14 @@ See [configuration reference](docs/configuration.md) for other settings.
 Keep the private checkout at `$HOME/repositories/yii2-demographic`. Only public web
 files are published to `$HOME/public_html/demographic`; the API is not published.
 
+Install missing Composer and Taskctl first using the [hosting tools bootstrap](docs/installation_project.md#installing-hosting-tools):
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+bash scripts/hosting/install-tools.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
 Provision the database, restrict web access, and prepare the environment:
 
 ```bash
