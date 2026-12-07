@@ -1,6 +1,6 @@
 # TODO — Manual Installation, Hosting Deployment and Documentation
 
-Status: planning, 2026-12-07. Hosting implementation and runtime verification are pending.
+Status: hosting implementation and README revision completed, 2026-12-07. Runtime verification remains pending.
 
 ## Goals
 
@@ -53,14 +53,14 @@ Status: planning, 2026-12-07. Hosting implementation and runtime verification ar
 
 ## Batch 4 — Concise project README and installation documentation
 
-- [ ] Rewrite root README in English under Yii2 Demographic identity. Retain license and upstream attribution; remove irrelevant template marketing and avoid implying an unimplemented feature is available.
-- [ ] Cover requirements, manual installation (Taskctl and equivalent Composer/npm/console commands), database provisioning and .env, local web server, hosting deployment and safe updates. Docker is optional and linked, not the default.
-- [ ] Document local versus production settings: YII_ENV, YII_DEBUG, DB_DSN/credentials/prefix, HOST_INFO/BASE_URL, asset linking and generated keys as applicable. Use placeholders, not real credentials. Require changing default accounts before public exposure.
-- [ ] Use docs/installation_project.md for detailed local Apache and hosting instructions; retain docs/installation.md for general starter-kit/Docker reference and correct contradictory setup guidance where necessary.
-- [ ] Link existing docs/configuration.md, docs/console.md, docs/console_project.md, console/components/generator/README.md, tests/README.md and relevant project guides. Do not create a duplicate console README merely for navigation.
-- [ ] Exclude AGENTS.md and all todo/ links from the root README. AGENTS.md is internal agent guidance; todo/ contains temporary work plans that may be removed after completion.
-- [ ] Keep dummy/reset, test database, Gii and detailed Docker procedures in their dedicated documents; link only from root README where relevant.
-- [ ] Verify all relative links and commands against the implemented files.
+- [x] Rewrite root README in English under Yii2 Demographic identity. Retain license and upstream attribution; remove irrelevant template marketing and avoid implying an unimplemented feature is available.
+- [x] Cover requirements, manual installation (Taskctl and equivalent Composer/npm/console commands), database provisioning and .env, local web server, hosting deployment and safe updates. Docker is optional and linked, not the default.
+- [x] Document local versus production settings: YII_ENV, YII_DEBUG, DB_DSN/credentials/prefix, HOST_INFO/BASE_URL, asset linking and generated keys as applicable. Use placeholders, not real credentials. Require changing default accounts before public exposure.
+- [x] Use docs/installation_project.md for detailed local Apache and hosting instructions; retain docs/installation.md for general starter-kit/Docker reference and correct contradictory setup guidance where necessary.
+- [x] Link existing docs/configuration.md, docs/console.md, docs/console_project.md, console/components/generator/README.md, tests/README.md and relevant project guides. Do not create a duplicate console README merely for navigation.
+- [x] Exclude AGENTS.md and all todo/ links from the root README. AGENTS.md is internal agent guidance; todo/ contains temporary work plans that may be removed after completion.
+- [x] Keep dummy/reset, test database, Gii and detailed Docker procedures in their dedicated documents; link only from root README where relevant.
+- [x] Check all README relative link targets against repository tree and compare documented commands with existing Taskctl, console and Bash scripts; execution remains pending in Batch 5.
 
 ## Batch 5 — Verification and closeout
 
@@ -85,3 +85,5 @@ Status: planning, 2026-12-07. Hosting implementation and runtime verification ar
 - 2026-12-07 — Implemented hosting:deploy (fbafddbddd08d6f710f0ecf1b004a7ea7fc507c7) using Bash and rsync with preflight, staging, explicit public file selection, scoped synchronization, protected upload symlink, private cache and permissions. YAML parse and dependency check, bash syntax, isolated first/repeated publication, data/asset preservation, permissions, and three unsafe-input rejection cases passed. Apache 2.4.68 static fixture returned HTTP 200 for frontend/backend routes, storage cache route and uploaded image; HTTP 403 for PHP/double-extension uploads and two directory listings. Fixture uses stub environment and entry points, not Yii or a PHP web handler. Git blob hashes matched the tested files. Actual Taskctl binary, production PHP handler, database/bootstrap, and real hosting permissions remain unverified. Added deployment instructions to docs/installation_project.md. Publication is not atomic; require backup and maintenance window. hosting:install and hosting:update remain pending.
 
 - 2026-12-07 — Implemented hosting:install and hosting:update (51ad5203b65eb5a2c619c7b7ee6d9a6038fc891c), sharing publication and environment validation. Explicit setup avoids app/setup, builds before migrations, uses four checked migration commands and preserves keys on update. Install refuses an existing public target. Documented restricted access until default credentials are changed, backups and manual equivalents. Reviewed source and branch changes; no runtime tests executed in this batch. Actual Taskctl, PHP/Composer/Node compatibility, database version and migration behavior, failure propagation and hosting verification remain open.
+
+- 2026-12-07 — Batch 4 documentation revised in 8eda2eaa4b23c68434817a9e6a69af3608f8c8b5. README prioritizes manual installation, optional Taskctl and Docker, local/hosting configuration, safe updates and permanent documentation links. General installation and configuration references aligned. All 20 README relative link occurrences resolve to existing files in the proposed tree; no AGENTS.md or todo/ links. Commands reviewed statically against repository implementation. No runtime tests performed; Batch 5 and outstanding earlier verification remain open.
