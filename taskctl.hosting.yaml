@@ -20,6 +20,9 @@ pipelines:
       depends_on: hosting:publish
 
 tasks:
+  build:env:
+    command: bash scripts/hosting/env-init.sh
+
   hosting:prepare:install:
     command: bash scripts/hosting/prepare.sh install
 

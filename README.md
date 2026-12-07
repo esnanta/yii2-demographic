@@ -137,12 +137,10 @@ to the new application during setup (for example through hosting access controls
 **4. Configure production .env (SSH / terminal)**
 
 ```bash
-if [ ! -e .env ] && [ ! -L .env ]; then
-    (umask 077; cp .env.dist .env)
-fi
-nano .env
+taskctl -c taskctl.hosting.yaml build:env && nano .env
 ```
 
+The task copies .env.dist only if .env is missing; existing configuration is preserved.
 In .env, activate the commented hosting settings and comment out the corresponding
 local/Docker settings. Set YII_ENV=prod, YII_DEBUG=0 and LINK_ASSETS=0. Edit DB_DSN,
 DB_USERNAME, DB_PASSWORD, email settings and the three HOST_INFO values using the
@@ -217,6 +215,7 @@ Composer is still required.
 
 | Operation | Command |
 | --- | --- |
+| Initialize .env | `bash scripts/hosting/env-init.sh` |
 | Install | `bash scripts/hosting/prepare.sh install && bash scripts/hosting/deploy.sh` |
 | Update | `bash scripts/hosting/prepare.sh update && bash scripts/hosting/deploy.sh` |
 | Redeploy | `bash scripts/hosting/deploy.sh` |

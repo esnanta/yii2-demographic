@@ -241,11 +241,11 @@ and npm, and provision a MySQL 8.4+ database. From the private checkout, create
 the environment file only if it does not exist:
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
-if [ ! -e .env ] && [ ! -L .env ]; then
-    (umask 077; cp .env.dist .env)
-fi
+taskctl -c taskctl.hosting.yaml build:env
 ```
+
+Without Taskctl, run `bash scripts/hosting/env-init.sh`. Both commands preserve an
+existing .env and refuse symlinks or special files. Edit .env manually before installing.
 
 Activate the commented hosting alternatives in .env and comment out the corresponding
 local/Docker values, including API_HOST_INFO. Keep one active assignment per variable.
