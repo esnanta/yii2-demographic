@@ -42,6 +42,7 @@ Status: planning, 2026-12-07. Hosting implementation and runtime verification ar
 - [ ] Document local versus production settings: YII_ENV, YII_DEBUG, DB_DSN/credentials/prefix, HOST_INFO/BASE_URL, asset linking and generated keys as applicable. Use placeholders, not real credentials. Require changing default accounts before public exposure.
 - [ ] Use docs/installation_project.md for detailed local Apache and hosting instructions; retain docs/installation.md for general starter-kit/Docker reference and correct contradictory setup guidance where necessary.
 - [ ] Link existing docs/configuration.md, docs/console.md, docs/console_project.md, console/components/generator/README.md, tests/README.md and relevant project guides. Do not create a duplicate console README merely for navigation.
+- [ ] Exclude AGENTS.md and all todo/ links from the root README. AGENTS.md is internal agent guidance; todo/ contains temporary work plans that may be removed after completion.
 - [ ] Keep dummy/reset, test database, Gii and detailed Docker procedures in their dedicated documents; link only from root README where relevant.
 - [ ] Verify all relative links and commands against the implemented files.
 
