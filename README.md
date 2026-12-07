@@ -12,7 +12,7 @@ records, demographic events, and public aggregate statistics.
 | Composer | 2.x |
 | Node.js / npm | Node.js 24+ for asset builds |
 | Web server | Apache with PHP and rewrite support |
-| Hosting only | Bash, rsync, Apache 2.4 with .htaccess and symlink support |
+| Hosting only | Bash, standard Linux utilities, Apache 2.4 with .htaccess and symlink support |
 | [Taskctl](https://github.com/taskctl/taskctl) | Optional command runner |
 | Docker / Compose v2 | Optional alternative |
 
@@ -100,7 +100,7 @@ Do not check out the repository into public_html. The hosting pipeline creates
 `$HOME/public_html/demographic` and publishes only web files; the public target must
 not exist before hosting:install. API is not published.
 
-Select PHP CLI 8.4+ and Node.js 24+ using the hosting provider's tools. Open the
+Select PHP CLI 8.4+ using the hosting provider's tools. Open the
 hosting terminal in your home directory and run:
 
 ```bash
@@ -109,7 +109,7 @@ bash scripts/hosting/install-tools.sh &&
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-This installs missing Composer and Taskctl without sudo. See
+This installs missing Composer and Taskctl, and Node.js 24 with bundled npm if needed, without sudo. See
 [Installing hosting tools](docs/installation_project.md#installing-hosting-tools)
 for requirements and persistent PATH configuration. Stay in the repository directory
 for the remaining installation steps.
@@ -122,11 +122,10 @@ composer --version
 taskctl --version
 node --version
 npm --version
-rsync --version
 ```
 
 Confirm PHP 8.4+, Composer 2, Node.js 24+, and MySQL server 8.4+ in the hosting panel.
-Resolve missing tools or incompatible versions before continuing.
+The bootstrap checks CLI requirements; confirm MySQL and Apache separately. Resolve any errors before continuing.
 
 **3. Create the database (hosting control panel)**
 

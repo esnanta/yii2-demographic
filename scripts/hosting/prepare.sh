@@ -10,11 +10,12 @@ repo="$home/repositories/yii2-demographic"
 [[ "$(pwd -P)" == "$repo" && ! -L "$repo" && ! -L "$home/repositories" ]] || fail "Run from $repo"
 [[ -d "$home/public_html" && ! -L "$home/public_html" ]] || fail 'Expected public_html directory'
 [[ -f .env && ! -L .env && -r .env ]] || fail 'Configure .env from .env.dist using hosting settings first'
-for tool in php composer node npm rsync; do
+for tool in php composer node npm; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
 php -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);' || fail 'PHP 8.4+ is required'
 node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' || fail 'Node.js 24+ is required'
+npm --version >/dev/null || fail 'npm is required'
 [[ "$(composer --version --no-ansi)" == "Composer version 2."* ]] || fail 'Composer 2 is required'
 for dir in common/runtime frontend/runtime backend/runtime api/runtime frontend/web/assets backend/web/assets storage/cache storage/web/source; do
     [[ -d "$dir" && ! -L "$dir" && -w "$dir" ]] || fail "Expected writable directory: $dir"

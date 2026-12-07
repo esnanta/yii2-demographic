@@ -30,6 +30,38 @@ check_regular_tree() {
     [[ -z "$unexpected" ]] || fail "Unexpected symlink or special file: $unexpected"
 }
 
+# Copy only regular, non-hidden static entries; normalize permissions during staging.
+stage_static_tree() {
+    local src=$1 dst=$2 item name
+    require_dir "$src"
+    mkdir -p "$dst"
+    chmod 0755 "$dst"
+    for item in "$src"/*; do
+        name=${item##*/}
+        [[ "$name" != .* ]] || continue
+        if [[ -d "$item" && ! -L "$item" ]]; then
+            stage_static_tree "$item" "$dst/$name"
+        else
+            require_file "$item"
+            install -m 0644 -- "$item" "$dst/$name"
+        fi
+    done
+}
+
+# Replace only the contents of a validated managed static directory.
+# The staged source has already been checked before public files are changed.
+publish_static_tree() {
+    local src=$1 dst=$2 item
+    optional_dir "$dst"
+    mkdir -p "$dst"
+    check_regular_tree "$dst"
+    chmod 0755 "$dst"
+    for item in "$dst"/*; do
+        rm -rf -- "$item"
+    done
+    stage_static_tree "$src" "$dst"
+}
+
 shopt -s nullglob dotglob
 home=$(cd "${HOME:?HOME must be set}" && pwd -P)
 repo="$home/repositories/yii2-demographic"
@@ -43,7 +75,9 @@ require_dir "$home/repositories"
 require_dir "$repo"
 require_dir "$public"
 [[ "$(pwd -P)" == "$repo" ]] || fail "Run from $repo"
-command -v rsync >/dev/null || fail 'rsync is required'
+for tool in find install mkdir chmod rm mktemp cmp readlink ln; do
+    command -v "$tool" >/dev/null || fail "$tool is required"
+done
 command -v php >/dev/null || fail 'PHP CLI is required'
 for file in .env .htaccess vendor/autoload.php common/env.php "$guard"; do
     if [[ "$file" = /* ]]; then require_file "$file"; else require_file "$repo/$file"; fi
@@ -116,8 +150,7 @@ for app in frontend backend storage; do
 done
 for app in frontend backend; do
     for dir in bundle css js img; do
-        mkdir -p "$stage/$app/web/$dir"
-        rsync -rtp --chmod=D755,F644 --exclude='.*' "$repo/$app/web/$dir/" "$stage/$app/web/$dir/"
+        stage_static_tree "$repo/$app/web/$dir" "$stage/$app/web/$dir"
     done
     for file in favicon.ico robots.txt; do
         install -m 0644 "$repo/$app/web/$file" "$stage/$app/web/$file"
@@ -141,8 +174,7 @@ for app in frontend backend; do
     chmod 0775 "$target/$app/web/assets"
     # Synchronize only checkout-managed static directories. Keep Yii-generated assets.
     for dir in bundle css js img; do
-        mkdir -p "$target/$app/web/$dir"
-        rsync -rtp --chmod=D755,F644 --delete --delay-updates "$stage/$app/web/$dir/" "$target/$app/web/$dir/"
+        publish_static_tree "$stage/$app/web/$dir" "$target/$app/web/$dir"
     done
     for file in favicon.ico robots.txt; do
         install -m 0644 "$stage/$app/web/$file" "$target/$app/web/$file"

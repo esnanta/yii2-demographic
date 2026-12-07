@@ -144,7 +144,7 @@ public deployment.
 
 ## Shared hosting: publish an initialized application
 
-The hosting publication pipeline assumes a Linux hosting account with Bash, rsync, PHP CLI
+The hosting publication pipeline assumes a Linux hosting account with Bash, standard Linux utilities, PHP CLI
 8.4+, Apache 2.4 with rewrite and symlink support, and Taskctl (optional). Apache must
 permit the deployed .htaccess directives, including Options, SetHandler and Require.
 The PHP/web-server users must have the filesystem access required by the hosting account.
@@ -180,8 +180,8 @@ YII_DEBUG=0, LINK_ASSETS=0, and nonempty generated keys.
 
 Publication stages the intended web files, installs each index-hosting.php as index.php,
 and preserves Yii-generated public assets and persistent uploads. The bundle, css, js and
-img directories are managed by the deployment and synchronized with deletion of obsolete
-files within those directories only. Do not store custom files there. The script refuses
+img directories are managed by the deployment and their contents are replaced from the
+staged tree using standard Linux utilities. No rsync is required. Do not store custom files there. The script refuses
 unexpected public entries, symlinks and conflicting upload configuration instead of
 removing them. It links storage/web/source to the private checkout, installs an upload
 .htaccess if missing, and leaves the Glide cache private. Existing upload contents and
@@ -201,7 +201,7 @@ directory listings. The real hosting environment still requires runtime verifica
 
 ### Installing hosting tools
 
-If Composer or Taskctl is missing, run the bootstrap as the hosting account, without sudo:
+Run the CLI bootstrap as the hosting account, without sudo:
 
 ```bash
 cd "$HOME/repositories/yii2-demographic"
@@ -209,12 +209,19 @@ bash scripts/hosting/install-tools.sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-The script requires PHP CLI 8.4+, Bash, curl, tar and standard Linux utilities. It installs
+The script requires PHP CLI 8.4+, the basic PHP extensions, Bash, curl, tar and standard Linux utilities. It installs
 Composer 2 and Taskctl 1.4.2 into `$HOME/.local/bin`, verifies the Composer installer SHA-384
 and Taskctl release SHA-256 checksums, and preserves existing executable tools. Taskctl
 is pinned to the upstream release with published checksums; automatic installation supports
 Linux amd64, 386, armv6 and armv7. Other architectures require manual installation or the
 Bash workflow. An incompatible existing Composer must be resolved manually.
+
+If Node.js 24+ or working npm is unavailable, the bootstrap installs Node.js 24.23.0
+and bundled npm from the official checksummed Linux x64/arm64 distribution into a
+versioned directory under `$HOME/.local`, linking node, npm and npx into `.local/bin`.
+Existing system tools are untouched. The official binary requires a compatible Linux
+runtime (glibc 2.28+); use the hosting provider's Node selector if it cannot run.
+Existing conflicting user-local tools are not overwritten.
 
 The script does not modify shell startup files. Add the export line to the appropriate
 login profile (for example ~/.bash_profile or ~/.profile) if needed. Taskctl remains optional;
@@ -222,8 +229,10 @@ if using Bash only, Composer can be installed independently following the
 [official Composer instructions](https://getcomposer.org/download/). See also
 [Taskctl releases](https://github.com/taskctl/taskctl/releases).
 
-Check PHP, Composer, Node.js, npm, rsync and Taskctl (if used) before proceeding.
-The script does not install PHP, Node.js, MySQL or rsync, or modify application files.
+Check PHP, Composer, Node.js, npm and Taskctl (if used) before proceeding.
+The script does not install PHP, MySQL or Apache, or modify application files. The
+hosting provider must supply the PHP extensions, database and web server. Composer
+checks the full dependency platform requirements during application preparation.
 
 ### Initial installation and updates
 
