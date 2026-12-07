@@ -1,0 +1,33 @@
+# Run from $HOME/repositories/yii2-demographic.
+pipelines:
+  hosting:install:
+    - task: hosting:prepare:install
+    - task: hosting:publish
+      depends_on: hosting:prepare:install
+    - task: hosting:done
+      depends_on: hosting:publish
+
+  hosting:update:
+    - task: hosting:prepare:update
+    - task: hosting:publish
+      depends_on: hosting:prepare:update
+    - task: hosting:done
+      depends_on: hosting:publish
+
+  hosting:deploy:
+    - task: hosting:publish
+    - task: hosting:done
+      depends_on: hosting:publish
+
+tasks:
+  hosting:prepare:install:
+    command: bash scripts/hosting/prepare.sh install
+
+  hosting:prepare:update:
+    command: bash scripts/hosting/prepare.sh update
+
+  hosting:publish:
+    command: bash scripts/hosting/deploy.sh
+
+  hosting:done:
+    command: echo "Hosting deployment completed successfully!"

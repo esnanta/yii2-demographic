@@ -1,0 +1,31 @@
+Options -Indexes
+RewriteEngine On
+
+# =========================
+# BACKEND
+# =========================
+RewriteRule ^backend(?:/(.*))?$ backend/web/$1 [L,QSA]
+
+# =========================
+# STORAGE
+# =========================
+RewriteRule ^storage(?:/(.*))?$ storage/web/$1 [L,QSA]
+
+# =========================
+# FRONTEND ROOT
+# =========================
+RewriteRule ^$ frontend/web/ [L,QSA]
+
+# =========================
+# FRONTEND DEFAULT
+# =========================
+
+# Do not rewrite existing files/directories
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Do not rewrite backend/storage
+RewriteRule ^(backend|storage)(/|$) - [L]
+
+# Route other requests to frontend
+RewriteRule ^(.*)$ frontend/web/$1 [L,QSA]

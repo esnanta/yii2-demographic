@@ -4,7 +4,9 @@ Runtime configuration comes from the `.env` file in the project root. `common/en
 `phpdotenv` in immutable mode before Yii boots, so every value is available to the configuration
 files in `common/config`, `frontend/config`, `backend/config`, `api/config` and `storage/config`.
 
-Create the file with `make env`, which copies `.env.dist`, then edit it. `.env` is gitignored and
+Create the file from `.env.dist` only if no .env exists, then edit it. The template
+contains active local/Docker defaults and commented hosting alternatives. For hosting,
+activate the relevant alternatives and comment out the corresponding defaults. See the [project README](../README.md). `.env` is gitignored and
 must never be committed. `env()` returns `null` for a missing key unless a default is passed, and
 only three call sites pass one: `YII_ENV` falls back to `prod`, `DB_CHARSET` to `utf8mb4` and
 `LINK_ASSETS` to `false`.
@@ -13,7 +15,7 @@ only three call sites pass one: `YII_ENV` falls back to `prod`, `DB_CHARSET` to 
 
 | Variable | Values | Effect |
 | --- | --- | --- |
-| `YII_DEBUG` | `true`, `false` | Enables the debug toolbar and Gii, raises the log trace level to 3 and appends timestamps to published assets |
+| `YII_DEBUG` | `1`, `0` | Enables the debug toolbar and debug logging when enabled; use numeric 0 in production because the environment helper returns raw values. Gii and asset timestamps are controlled by YII_ENV |
 | `YII_ENV` | `dev`, `prod` | `dev` switches caches to `DummyCache` and sends mail over SMTP. `prod` enables the schema cache, the email log target and `FileCache` |
 | `APP_MAINTENANCE` | `1`, `0` | `1` puts the frontend and the API into maintenance mode |
 
@@ -21,7 +23,7 @@ only three call sites pass one: `YII_ENV` falls back to `prod`, `DB_CHARSET` to 
 
 | Variable | Values | Effect |
 | --- | --- | --- |
-| `LINK_ASSETS` | `true`, `false` | `true` symlinks published assets instead of copying them, which is faster during development. A missing value means `false`; `.env.dist` ships `true` |
+| `LINK_ASSETS` | `1`, `0` (also true/false) | Enabled links published assets instead of copying them. Use 0 on hosting; a missing value defaults to false |
 
 ## Database
 
@@ -56,8 +58,9 @@ pair into the `@apiUrl`, `@frontendUrl`, `@backendUrl` and `@storageUrl` aliases
 | `STORAGE_HOST_INFO` | `http://storage.yii2-starter-kit.localhost` | Scheme and host only |
 | `STORAGE_BASE_URL` | empty | `/storage/web` for a single domain installation |
 
-[installation.md](installation.md#single-domain-installation) walks through the single domain
-combination.
+See [project installation](installation_project.md) for the recommended single-domain
+layout and hosting URL settings (/demographic, /demographic/backend, /demographic/storage).
+The /backend/web and /storage/web examples above describe the original starter-kit layout.
 
 ## Mail
 

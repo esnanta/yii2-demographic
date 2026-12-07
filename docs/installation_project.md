@@ -141,3 +141,149 @@ configuration. Ensure no other/default VirtualHost exposes the repository or its
 parent directory. Restrict executable PHP in writable upload directories, disable
 directory listings, and configure HTTPS and production security separately before
 public deployment.
+
+## Shared hosting: publish an initialized application
+
+The hosting publication pipeline assumes a Linux hosting account with Bash, rsync, PHP CLI
+8.4+, Apache 2.4 with rewrite and symlink support, and Taskctl (optional). Apache must
+permit the deployed .htaccess directives, including Options, SetHandler and Require.
+The PHP/web-server users must have the filesystem access required by the hosting account.
+
+Keep the private checkout at `$HOME/repositories/yii2-demographic` and use
+`$HOME/public_html/demographic` only for public files. Do not make the checkout a
+document root. The API is not published by this pipeline.
+
+Before publication, install dependencies, configure .env from .env.dist,
+generate the application keys, complete the database and RBAC setup, change default
+account credentials, and build the frontend and backend assets. See
+[project console commands](console_project.md) and [general installation](installation.md).
+The publication pipeline does not perform those initialization steps, migrate the
+database, install dependencies, generate keys or modify .env.
+
+From the private checkout, run:
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+taskctl -c taskctl.hosting.yaml hosting:deploy
+```
+
+Without Taskctl, the equivalent publication command is:
+
+```bash
+bash scripts/hosting/deploy.sh
+```
+
+Set the three HOST_INFO values to the same HTTPS origin without a trailing slash or
+path. Set FRONTEND_BASE_URL=/demographic, BACKEND_BASE_URL=/demographic/backend and
+STORAGE_BASE_URL=/demographic/storage. Production publication requires YII_ENV=prod,
+YII_DEBUG=0, LINK_ASSETS=0, and nonempty generated keys.
+
+Publication stages the intended web files, installs each index-hosting.php as index.php,
+and preserves Yii-generated public assets and persistent uploads. The bundle, css, js and
+img directories are managed by the deployment and synchronized with deletion of obsolete
+files within those directories only. Do not store custom files there. The script refuses
+unexpected public entries, symlinks and conflicting upload configuration instead of
+removing them. It links storage/web/source to the private checkout, installs an upload
+.htaccess if missing, and leaves the Glide cache private. Existing upload contents and
+their file permissions are not rewritten.
+
+Back up the current deployment and persistent data, and use a maintenance window
+with no concurrent deployment or uploads. Publication is not an atomic release switch:
+a failure during synchronization can leave a partially updated public tree. Correct the
+failure and restore the backed-up deployment or rerun the known-good checkout. The
+script does not change HOME or repository parent permissions. Verify traversal, PHP
+write access, the actual Apache handler, and restrictions on executable uploads on
+the hosting account before public exposure.
+
+After publishing, check the frontend and backend, login/logout redirects, a known
+uploaded file, signed Glide URLs, asset loading, and denial of executable uploads and
+directory listings. The real hosting environment still requires runtime verification.
+
+### Installing hosting tools
+
+If Composer or Taskctl is missing, run the bootstrap as the hosting account, without sudo:
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+bash scripts/hosting/install-tools.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The script requires PHP CLI 8.4+, Bash, curl, tar and standard Linux utilities. It installs
+Composer 2 and Taskctl 1.4.2 into `$HOME/.local/bin`, verifies the Composer installer SHA-384
+and Taskctl release SHA-256 checksums, and preserves existing executable tools. Taskctl
+is pinned to the upstream release with published checksums; automatic installation supports
+Linux amd64, 386, armv6 and armv7. Other architectures require manual installation or the
+Bash workflow. An incompatible existing Composer must be resolved manually.
+
+The script does not modify shell startup files. Add the export line to the appropriate
+login profile (for example ~/.bash_profile or ~/.profile) if needed. Taskctl remains optional;
+if using Bash only, Composer can be installed independently following the
+[official Composer instructions](https://getcomposer.org/download/). See also
+[Taskctl releases](https://github.com/taskctl/taskctl/releases).
+
+Check PHP, Composer, Node.js, npm, rsync and Taskctl (if used) before proceeding.
+The script does not install PHP, Node.js, MySQL or rsync, or modify application files.
+
+### Initial installation and updates
+
+In addition to the publication requirements above, install Composer 2, Node.js 24+
+and npm, and provision a MySQL 8.4+ database. From the private checkout, create
+the environment file only if it does not exist:
+
+```bash
+cd "$HOME/repositories/yii2-demographic"
+if [ ! -e .env ] && [ ! -L .env ]; then
+    (umask 077; cp .env.dist .env)
+fi
+```
+
+Activate the commented hosting alternatives in .env and comment out the corresponding
+local/Docker values, including API_HOST_INFO. Keep one active assignment per variable.
+Edit .env with the actual domain, database credentials, table prefix and other
+hosting settings. Never use the news database or a test database as the target.
+Confirm the database server version and privileges, and restrict web access at
+the hosting/server level before installation. The base seed migration creates
+accounts with known default passwords; keep the site restricted until these are
+changed and the application has been verified.
+
+Run initial installation when the public target does not yet exist:
+
+```bash
+taskctl -c taskctl.hosting.yaml hosting:install
+```
+
+For an existing installation, back up the database, uploads and deployment,
+schedule maintenance and stop concurrent writes. Synchronize the checkout to the
+intended release separately, then run:
+
+```bash
+taskctl -c taskctl.hosting.yaml hosting:update
+```
+
+Both workflows install locked production Composer dependencies, check platform
+requirements, validate the environment, prepare writable/executable paths, build
+assets using npm development build dependencies, and apply the four pending
+migration streams in order (migrate/up, rbac-migrate/up, project-migrate/up,
+project-rbac-migrate/up). Only initial installation calls app/set-keys, which
+replaces generated-key placeholders. The inherited app/setup command is not
+used by these hosting pipelines; its permission changes and child exit handling
+are unsuitable for this workflow. Local setup remains unchanged.
+
+Without Taskctl, use the same scripts in order:
+
+```bash
+bash scripts/hosting/prepare.sh install && bash scripts/hosting/deploy.sh
+```
+
+For updates, replace install with update. A preparation failure must prevent
+publication. Neither workflow runs git pull, fresh/reset migrations or dummy data.
+The preparation and publication steps are not a single transaction; restore
+from backups if recovery requires reverting database changes. If a failed
+initial deployment already created the public target, inspect the partial tree
+before using the update or publication workflow. Do not delete persistent data.
+
+Node.js is required for install/update; publication alone can use previously built
+bundles and an initialized application. A separate off-host build workflow is
+not yet automated. Actual Taskctl execution, production dependency compatibility,
+database setup and PHP/Apache smoke tests still require owner verification.
