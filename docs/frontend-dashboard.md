@@ -2,7 +2,7 @@
 
 The public frontend displays eight KPI cards and thirteen charts across three peer pages for a single village:
 
-- Dashboard (`site/index`): eight KPIs and two event trend charts.
+- Dashboard (`site/index`): eight KPIs, a short demographic narrative and two event trend charts.
 - Population (`site/population`): population pyramid, age composition, marital status and family size.
 - Socioeconomic (`site/socioeconomic`): education, occupation, income, religion, nationality, blood type and disability.
 
@@ -17,6 +17,8 @@ It is public and read-only; no geographic comparisons, filters or individual det
 - Marriage, divorce and death trends use event dates, not creation dates or current status. Five calendar years include the current partial year; missing years have zero events. Future dates are excluded.
 - Education follows reference insertion order (no rank column); income follows minimum amount. Occupation displays ten populated categories plus remaining and unknown categories where applicable.
 - Religion, nationality and blood type include unknown values. Disability types may overlap; the distinct total counts living residents with active links to active reference types.
+
+The narrative uses existing aggregate counts and translated templates. It describes registered families, average current living family membership, the proportion aged 15–64 among residents with known ages, and the number aged 0–14 or 65+ per 100 residents aged 15–64. Unknown ages are reported separately; undefined ratios are explained rather than displayed as zero. This is an age-based ratio, not a measure of actual financial dependence.
 
 ## Implementation
 

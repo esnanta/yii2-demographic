@@ -2,6 +2,7 @@
 /**
  * @var yii\web\View $this
  * @var array $summary
+ * @var array $indicators
  * @var array $eventTrends
  */
 
@@ -15,6 +16,7 @@ $this->render('_dashboard/_plot');
     <p class="text-muted"><?php echo Html::encode(Yii::t('frontend', 'Village demographic statistics as of {date}.', [
         'date' => Yii::$app->formatter->asDate($summary['asOf']),
     ])) ?></p>
+    <?php echo $this->render('_dashboard/_narrative', ['summary' => $summary, 'indicators' => $indicators]) ?>
     <?php echo $this->render('_dashboard/_summary', ['summary' => $summary]) ?>
     <?php echo $this->render('_dashboard/_events', ['eventTrends' => $eventTrends]) ?>
 </div>

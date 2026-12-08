@@ -34,9 +34,9 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [ ] Add deterministic tests for age boundaries, unknown age/sex, empty population, zero denominators, soft deletes and numeric reconciliation; lint, review and commit.
 
 ## FD.10 — Automatic narrative
-- [ ] Generate concise translated template-based narrative from the same overview aggregates; no AI or external service.
-- [ ] Cover population, families, average family size, productive-age share and dependency ratio where available.
-- [ ] Omit or explicitly explain unavailable indicators; avoid implying actual financial dependence or unsupported conclusions.
+- [x] Generate concise translated template-based narrative from the same overview aggregates; no AI or external service.
+- [x] Cover population, families, average family size, productive-age share and dependency ratio where available.
+- [x] Omit or explicitly explain unavailable indicators; avoid implying actual financial dependence or unsupported conclusions.
 - [ ] Use Yii::t placeholders, formatter and HTML encoding; test Indonesian/English, empty and partial data, and privacy.
 - [ ] Review and commit.
 
@@ -50,7 +50,7 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 
 ## FD.12 — Approved overview layout
 - [ ] Dashboard heading and as-of date.
-- [ ] Narrative summary.
+- [x] Narrative summary.
 - [ ] KPI row: living population, families, males, females.
 - [ ] Indicator row: sex ratio, productive-age share, dependency ratio, average family size.
 - [ ] Two compact charts: sex and age composition.
@@ -84,3 +84,7 @@ Overview payload now contains unrounded demographic indicators, known and unknow
 ### Owner local verification — FD.8 and FD.9
 
 The owner reported all seven changed PHP files passed lint and the full frontend functional suite passed using Codeception 5.3.7: `OK (10 tests, 1766 assertions)`, 2.218 seconds, 32 MB memory. This verifies the current frontend functional changes through commit `e441625432b1908fb0c4d6a7d55487de552cf7c6`. Complete translation audit, explicit locale preference coverage, backend/common regression, and indicator presentation remain open. FD.10 narrative presentation is under discussion; no scope change or implementation is recorded yet.
+
+### FD.10 implementation progress
+
+The dashboard now renders a short narrative above the KPI cards using the existing overview aggregates, localized formatting and English/Indonesian templates. The average family size is omitted if unavailable; unknown ages are disclosed, and unavailable age indicators or dependency ratios are explained. No database queries, new packages, AI services or resident-level data were added. Added presentation assertions in DashboardSummaryCept for both locales and empty/partial data. Diff review and remote commit are source-level only; PHP lint, functional execution and browser confirmation remain open.
