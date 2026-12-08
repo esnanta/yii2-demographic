@@ -140,7 +140,8 @@ to the new application during setup (for example through hosting access controls
 After creating the database, run (or copy `.env.dist` to `.env` in the hosting file manager if make is unavailable; do not overwrite an existing file):
 
 ```bash
-make env && nano .env
+cd repositories/yii2-demographic
+make env 
 ```
 
 The Makefile creates `.env` only if missing. Replace the active development settings
