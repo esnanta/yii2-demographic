@@ -99,6 +99,9 @@
     }
   ],
   "scripts": {
+    "post-autoload-dump": [
+      "project\\compatibility\\SitemapedPatch::apply"
+    ],
     "build:env": [
       "cp .env.dist .env"
     ],
