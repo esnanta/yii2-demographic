@@ -104,14 +104,7 @@ Select PHP 8.4 for both CLI and web using the hosting provider's PHP selector.
 Use Node.js 24 LTS (24.23.0 is pinned by the bootstrap), Composer 2.x and Taskctl
 1.4.2. Confirm MySQL 8.4+ and Apache support in the hosting panel.
 
-If NVM is already available, select Node.js 24 first:
-
-```bash
-nvm install 24
-nvm use 24
-```
-
-Otherwise, the bootstrap installs Node.js 24 and bundled npm if needed.
+The bootstrap installs Node.js 24 and bundled npm if needed.
 From the hosting account's home directory, run:
 
 ```bash
@@ -133,7 +126,7 @@ npm --version
 
 Do not continue unless PHP is 8.4+, Node.js is 24+, and Composer and npm work.
 Node.js 20 is not supported. Use the same terminal for the remaining steps;
-in a new session, reactivate Node.js and the user-local PATH.
+in a new session, run `export PATH="$HOME/.local/bin:$PATH"` again.
 See [Installing hosting tools](docs/installation_project.md#installing-hosting-tools).
 
 **3. Create the database manually (hosting control panel)**
@@ -142,7 +135,7 @@ Create a dedicated empty MySQL database and user, then grant the user access to 
 Record its name, host, username and password. Do not use a News or test database. Ensure HTTPS is configured and restrict web access
 to the new application during setup (for example through hosting access controls).
 
-**4. Configure production .env (SSH / terminal)**
+**4. Create .env and enable production mode (SSH / terminal)**
 
 After creating the database, run (or copy `.env.dist` to `.env` in the hosting file manager if make is unavailable; do not overwrite an existing file):
 
@@ -150,9 +143,17 @@ After creating the database, run (or copy `.env.dist` to `.env` in the hosting f
 make env && nano .env
 ```
 
-The Makefile creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
+The Makefile creates `.env` only if missing. Replace the active development settings
+with these production values before installing dependencies:
 
-- `YII_ENV=prod`, `YII_DEBUG=0`, `LINK_ASSETS=0`.
+```dotenv
+YII_ENV=prod
+YII_DEBUG=0
+LINK_ASSETS=0
+```
+
+Enable the remaining hosting settings and disable the corresponding local/Docker settings:
+
 - `DB_DSN`: actual database host and name.
 - `DB_USERNAME`, `DB_PASSWORD`: credentials created in step 3.
 - `DB_TABLE_PREFIX`: keep the chosen prefix.
@@ -164,18 +165,15 @@ Keep one active assignment per variable, preserve existing keys and table prefix
 
 **5. Install application dependencies (SSH / terminal)**
 
-If using NVM, activate the installed Node.js 24 version:
+After saving the production `.env`, run:
 
 ```bash
-nvm use 24
-```
-
-Otherwise, keep the user-local PATH from step 2. Confirm `node --version` shows 24 or newer.
-
-```bash
+export COMPOSER_NO_DEV=1
 taskctl install
 ```
 
+`YII_ENV=prod` controls Yii, not Composer. `COMPOSER_NO_DEV=1` excludes PHP development
+packages from the inherited install task. Keep npm build dependencies for Webpack.
 The deploy task also installs locked production PHP dependencies for subsequent deployments.
 
 **6. Deploy the application (SSH / terminal)**
