@@ -1,4 +1,5 @@
 # Run from $HOME/repositories/yii2-demographic.
+# Create the database manually, run build:env separately, and edit .env before hosting:install.
 pipelines:
   hosting:install:
     - task: hosting:prepare

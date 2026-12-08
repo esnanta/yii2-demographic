@@ -8,7 +8,7 @@ home=$(cd "${HOME:?HOME must be set}" && pwd -P)
 repo="$home/repositories/yii2-demographic"
 [[ "$(pwd -P)" == "$repo" && ! -L "$repo" && ! -L "$home/repositories" ]] || fail "Run from $repo"
 [[ -d "$home/public_html" && ! -L "$home/public_html" ]] || fail 'Expected public_html directory'
-[[ -f .env && ! -L .env && -r .env ]] || fail 'Configure .env from .env.dist using hosting settings first'
+[[ -f .env && ! -L .env && -r .env ]] || fail 'Create the database manually, then configure .env using build:env'
 for tool in php composer node npm; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
@@ -28,6 +28,7 @@ bash scripts/hosting/deploy.sh --check-target
 printf 'Installing locked PHP dependencies...\n'
 composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 composer check-platform-reqs --no-dev
+printf 'Validating hosting environment and database connection...\n'
 php scripts/hosting/check-env.php install
 
 printf 'Preparing application directories...\n'

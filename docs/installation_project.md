@@ -191,8 +191,9 @@ checks the full dependency platform requirements during application preparation.
 ### Initial installation
 
 In addition to the publication requirements above, install Composer 2, Node.js 24+
-and npm, and provision a MySQL 8.4+ database. From the private checkout, create
-the environment file only if it does not exist:
+and npm. Manually create a dedicated MySQL 8.4+ database and user in the hosting
+control panel, grant access, and record the database name, host and credentials.
+Then, from the private checkout, create the environment file only if it does not exist:
 
 ```bash
 taskctl -c taskctl.hosting.yaml build:env
@@ -210,14 +211,16 @@ the hosting/server level before installation. The base seed migration creates
 accounts with known default passwords; keep the site restricted until these are
 changed and the application has been verified.
 
-Run the same command for initial installation and subsequent deployments:
+After saving the actual database credentials in .env, run the same command for
+initial installation and subsequent deployments:
 
 ```bash
 taskctl -c taskctl.hosting.yaml hosting:install
 ```
 
 The pipeline installs locked production Composer dependencies, checks platform
-requirements, validates the environment, prepares permissions, builds assets and applies
+requirements, validates the environment and checks database connectivity before any
+Yii console command, prepares permissions, builds assets and applies
 pending migrations in all four streams. The app/set-keys action replaces only
 placeholder keys; existing generated keys are preserved. Environment creation remains
 separate from the installation pipeline. The inherited app/setup command is not

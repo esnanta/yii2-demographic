@@ -25,7 +25,28 @@ foreach (["FRONTEND_COOKIE_VALIDATION_KEY", "BACKEND_COOKIE_VALIDATION_KEY", "GL
 }
 
 if ($host === 'https://example.com' || !str_starts_with((string) env('DB_DSN'), 'mysql:') ||
-    str_contains((string) env('DB_DSN'), 'YOUR_DATABASE_NAME') || trim((string) env('DB_USERNAME')) === '') {
+    str_contains((string) env('DB_DSN'), 'YOUR_DATABASE_NAME') || trim((string) env('DB_USERNAME')) === '' || (string) env('DB_PASSWORD') === '') {
     fwrite(STDERR, "Configure the actual hosting domain and database.\n");
     exit(1);
+}
+
+// Check the manually provisioned database before any Yii console command.
+if ($allowPlaceholder) {
+    $dsn = (string) env('DB_DSN');
+    if (!preg_match('/(?:^mysql:|;)dbname=[^;]+(?:;|$)/', $dsn)) {
+        fwrite(STDERR, "DB_DSN must specify the manually created database name.\n");
+        exit(1);
+    }
+    try {
+        $pdo = new PDO($dsn, (string) env('DB_USERNAME'), (string) env('DB_PASSWORD'), [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        if (!$pdo->query('SELECT DATABASE()')->fetchColumn()) {
+            throw new RuntimeException('No database selected');
+        }
+    } catch (Throwable $e) {
+        fwrite(STDERR, "Database connection failed. Create the database and user in the hosting panel, grant access, and check DB_DSN, DB_USERNAME and DB_PASSWORD in .env.\n");
+        exit(1);
+    }
+    echo "Database connection verified.\n";
 }

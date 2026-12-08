@@ -105,3 +105,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-07 — Owner narrowed hosting scope to first installation. Removed standalone update/redeploy pipelines and prepare modes; publication now refuses any existing target and never clears managed public directories. README and hosting guide updated. Local workflow unchanged. Runtime verification remains pending.
 
 - 2026-12-07 — Owner clarified that hosting:install must cover repeat installation, update and redeployment without separate pipelines. Restored scoped managed-static replacement and existing-target validation, with an additional target preflight before dependency installation and migrations. Kept build:env separate, preserved existing generated keys via starter-kit placeholder-only generation, and documented backups/maintenance. Runtime verification pending.
+
+- 2026-12-08 — Clarified manual database provisioning before environment configuration and hosting:install. Added a PDO connection check with selected-database validation before Yii console commands; errors do not print database credentials. Kept build:env independent. Live hosting verification pending.

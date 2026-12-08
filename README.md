@@ -125,14 +125,15 @@ npm --version
 Confirm PHP 8.4+, Composer 2, Node.js 24+, and MySQL server 8.4+ in the hosting panel.
 The bootstrap checks CLI requirements; confirm MySQL and Apache separately. Resolve any errors before continuing.
 
-**3. Create the database (hosting control panel)**
+**3. Create the database manually (hosting control panel)**
 
-Create a dedicated empty MySQL database and database user with the required schema
-and data permissions. Do not use an existing News or test database. Record the database
-name, host, username and password. Ensure HTTPS is configured and restrict web access
+Create a dedicated empty MySQL database and user, then grant the user access to that database.
+Record its name, host, username and password. Do not use a News or test database. Ensure HTTPS is configured and restrict web access
 to the new application during setup (for example through hosting access controls).
 
 **4. Configure production .env (SSH / terminal)**
+
+After creating the database, run:
 
 ```bash
 taskctl -c taskctl.hosting.yaml build:env && nano .env
@@ -141,7 +142,9 @@ taskctl -c taskctl.hosting.yaml build:env && nano .env
 The task creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
 
 - `YII_ENV=prod`, `YII_DEBUG=0`, `LINK_ASSETS=0`.
-- `DB_DSN`, `DB_USERNAME`, `DB_PASSWORD` and `DB_TABLE_PREFIX`.
+- `DB_DSN`: actual database host and name.
+- `DB_USERNAME`, `DB_PASSWORD`: credentials created in step 3.
+- `DB_TABLE_PREFIX`: keep the chosen prefix.
 - `HOST_INFO` values: actual HTTPS origin without a trailing slash.
 - `BASE_URL` values: use the hosting paths; disable `API_HOST_INFO`.
 - Email settings.
@@ -149,6 +152,9 @@ The task creates `.env` only if missing. Enable the hosting settings and disable
 Keep one active assignment per variable, preserve existing keys and table prefix, and leave generated-key placeholders for first installation. See [configuration](docs/configuration.md).
 
 **5. Install and deploy the application (SSH / terminal)**
+
+Run only after saving the completed `.env`. The pipeline verifies database connectivity
+before running any Yii console command.
 
 ```bash
 taskctl -c taskctl.hosting.yaml hosting:install
