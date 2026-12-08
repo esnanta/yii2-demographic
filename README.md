@@ -151,7 +151,17 @@ The Makefile creates `.env` only if missing. Enable the hosting settings and dis
 
 Keep one active assignment per variable, preserve existing keys and table prefix, and leave generated-key placeholders for first installation. See [configuration](docs/configuration.md).
 
-**5. Install and deploy the application (SSH / terminal)**
+**5. Install application dependencies (SSH / terminal)**
+
+```bash
+export COMPOSER_NO_DEV=1 HUSKY=0
+taskctl install
+```
+
+This uses the starter-kit installation pipeline. The deploy task below also installs
+locked dependencies, so this separate step is optional if running deploy directly.
+
+**6. Deploy the application (SSH / terminal)**
 
 Run only after saving the completed `.env`. The pipeline verifies database connectivity
 before running any Yii console command.
@@ -166,7 +176,7 @@ Existing `.env`, generated keys and uploads are preserved. For subsequent runs, 
 data, restrict access, stop concurrent writes and synchronize the Git checkout first.
 Publication is not atomic; stop and inspect any failure before retrying.
 
-**6. Verify before opening public access**
+**7. Verify before opening public access**
 
 Replace example.com with your hosting domain:
 
