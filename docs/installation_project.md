@@ -149,7 +149,7 @@ and symlink support, Bash and standard Linux utilities. Apache must permit the
 deployed .htaccess directives, including Options, SetHandler and Require.
 
 Keep the private checkout at `$HOME/repositories/yii2-demographic`. The deployment
-creates `$HOME/public_html/demographic` for public web files only. The deploy task also refreshes a compatible existing public target. The API is not published.
+creates `$HOME/public_html/demographic` for public web files only. The deploy pipeline also refreshes a compatible existing public target. The API is not published.
 
 Follow the [README hosting installation steps](../README.md#first-hosting-installation).
 
@@ -205,11 +205,12 @@ taskctl -c taskctl.hosting.yaml deploy
 
 Without Taskctl, run `bash scripts/hosting/deploy.sh`.
 
-Deployment does not install dependencies, generate keys, build assets or run migrations.
-It checks prerequisites, stages web files, installs hosting entry points as index.php,
-normalizes publication permissions and links persistent uploads with upload protection.
-Only managed static directories are replaced. Yii-generated assets, uploads, database
-and .env contents are preserved. Unexpected entries or conflicting symlinks stop publication.
+The pipeline follows Yii2 News: prepare, publish root and app web files, replace indexes,
+set permissions, link storage, and finish. Cleanup is scoped to managed static directories.
+Host-generated regular error_log files at web roots are preserved and blocked from HTTP
+access by the published root .htaccess. Yii-generated assets, uploads, database and .env
+contents are preserved. Unexpected entries or conflicting symlinks stop publication.
+No dependency installation, asset build or migration runs.
 
 Back up data and restrict access before updates. Publication is not atomic; inspect
 failures before retrying. Verify routes, authentication, storage and upload protection.

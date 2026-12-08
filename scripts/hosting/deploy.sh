@@ -69,21 +69,24 @@ check_public_target() {
         unexpected=$(find "$target" ! -type d ! -type f ! -path "$target/storage/web/source" -print -quit)
         [[ -z "$unexpected" ]] || fail "Unexpected public symlink or special file: $unexpected"
     fi
-    check_children "$target" .htaccess frontend backend storage
+    check_children "$target" .htaccess frontend backend storage error_log
+    optional_file "$target/error_log"
     optional_file "$target/.htaccess"
     for app in frontend backend storage; do
         optional_dir "$target/$app"
-        check_children "$target/$app" web
+        check_children "$target/$app" web error_log
+        optional_file "$target/$app/error_log"
         optional_dir "$target/$app/web"
         optional_file "$target/$app/web/.htaccess"
         optional_file "$target/$app/web/index.php"
+        optional_file "$target/$app/web/error_log"
     done
     for app in frontend backend; do
-        check_children "$target/$app/web" .htaccess index.php assets bundle css js img favicon.ico robots.txt
+        check_children "$target/$app/web" .htaccess index.php assets bundle css js img favicon.ico robots.txt error_log
         for dir in assets bundle css js img; do optional_dir "$target/$app/web/$dir"; done
         for file in favicon.ico robots.txt; do optional_file "$target/$app/web/$file"; done
     done
-    check_children "$target/storage/web" .htaccess index.php source
+    check_children "$target/storage/web" .htaccess index.php source error_log
     link="$target/storage/web/source"
     if [[ -e "$link" || -L "$link" ]]; then
         [[ -L "$link" && "$(readlink "$link")" == "$source" ]] || fail "Existing storage source is not the expected symlink: $link"
@@ -98,101 +101,137 @@ target="$public/demographic"
 source="$repo/storage/web/source"
 guard="$repo/scripts/hosting/source.htaccess"
 
-[[ $# -eq 0 ]] || fail 'Usage: deploy.sh'
-printf 'Checking deployment prerequisites...\n'
+# Validate all sources before publication.
+prepare() {
+    printf 'Checking deployment prerequisites...\n'
+    command -v php >/dev/null || fail 'PHP CLI is required'
+    for file in .env .htaccess vendor/autoload.php common/env.php "$guard"; do
+        if [[ "$file" = /* ]]; then require_file "$file"; else require_file "$repo/$file"; fi
+    done
+
+    php scripts/hosting/check-env.php
+
+    for app in frontend backend storage; do
+        require_dir "$repo/$app/web"
+        require_file "$repo/$app/web/.htaccess"
+        require_file "$repo/$app/web/index-hosting.php"
+        php -l "$repo/$app/web/index-hosting.php"
+    done
+    for app in frontend backend; do
+        for dir in bundle css js img; do
+            require_dir "$repo/$app/web/$dir"
+            check_regular_tree "$repo/$app/web/$dir"
+        done
+        for file in favicon.ico robots.txt bundle/app.js bundle/style.css; do
+            require_file "$repo/$app/web/$file"
+        done
+    done
+    for dir in common/runtime frontend/runtime backend/runtime api/runtime storage/cache storage/web/source; do
+        require_dir "$repo/$dir"
+        [[ -w "$repo/$dir" ]] || fail "Directory is not writable: $repo/$dir"
+    done
+
+    check_regular_tree "$source"
+    optional_file "$source/.htaccess"
+    if [[ -f "$source/.htaccess" ]]; then
+        cmp -s "$guard" "$source/.htaccess" || fail "Existing upload .htaccess differs: $source/.htaccess"
+    fi
+    unexpected=$(find "$source" -type f \( -name .htaccess -o -name .user.ini \) ! -path "$source/.htaccess" -print -quit)
+    [[ -z "$unexpected" ]] || fail "Unexpected upload configuration: $unexpected"
+
+    check_public_target
+}
+
+publish_root() {
+    mkdir -p "$target"
+    chmod 0755 "$target"
+    stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    cat "$repo/.htaccess" > "$stage/.htaccess"
+    printf '\n<FilesMatch "(?i)^error_log$">\n    Require all denied\n</FilesMatch>\n' >> "$stage/.htaccess"
+    install -m 0644 "$stage/.htaccess" "$target/.htaccess"
+}
+
+publish_app() {
+    local app=$1 dir file
+    require_file "$repo/$app/web/.htaccess"
+    mkdir -p "$target/$app/web"
+    chmod 0755 "$target/$app" "$target/$app/web"
+    install -m 0644 "$repo/$app/web/.htaccess" "$target/$app/web/.htaccess"
+    if [[ "$app" != storage ]]; then
+        mkdir -p "$target/$app/web/assets"
+        chmod 0775 "$target/$app/web/assets"
+        stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
+        trap 'rm -rf -- "$stage"' EXIT
+        for dir in bundle css js img; do
+            check_regular_tree "$repo/$app/web/$dir"
+            stage_static_tree "$repo/$app/web/$dir" "$stage/$dir"
+        done
+        for dir in bundle css js img; do
+            publish_static_tree "$stage/$dir" "$target/$app/web/$dir"
+        done
+        for file in favicon.ico robots.txt; do
+            require_file "$repo/$app/web/$file"
+            install -m 0644 "$repo/$app/web/$file" "$target/$app/web/$file"
+        done
+    fi
+}
+
+publish_indexes() {
+    local app
+    for app in frontend backend storage; do
+        require_file "$repo/$app/web/index-hosting.php"
+        install -m 0644 "$repo/$app/web/index-hosting.php" "$target/$app/web/index.php"
+    done
+}
+
+publish_permissions() {
+    local dir
+    for dir in common/runtime frontend/runtime backend/runtime api/runtime storage/cache; do
+        require_dir "$repo/$dir"
+        chmod 0770 "$repo/$dir"
+    done
+    require_dir "$source"
+    require_file "$repo/.env"
+    require_file "$guard"
+    chmod 0775 "$source"
+    chmod 0600 "$repo/.env"
+    optional_file "$source/.htaccess"
+    if [[ ! -f "$source/.htaccess" ]]; then
+        install -m 0644 "$guard" "$source/.htaccess"
+    else
+        cmp -s "$guard" "$source/.htaccess" || fail 'Existing upload protection differs'
+    fi
+}
+
+publish_symlink() {
+    require_dir "$source"
+    require_file "$source/.htaccess"
+    cmp -s "$guard" "$source/.htaccess" || fail 'Existing upload protection differs'
+    if [[ ! -L "$link" ]]; then ln -s "$source" "$link"; fi
+}
+
+[[ $# -le 1 ]] || fail 'Usage: deploy.sh [prepare|root|backend|frontend|storage|index|permissions|symlink]'
 require_dir "$home/repositories"
 require_dir "$repo"
 require_dir "$public"
 [[ "$(pwd -P)" == "$repo" ]] || fail "Run from $repo"
-for tool in find install mkdir chmod rm mktemp cmp readlink ln; do
+for tool in find install mkdir chmod rm mktemp cmp readlink ln cat; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
-command -v php >/dev/null || fail 'PHP CLI is required'
-for file in .env .htaccess vendor/autoload.php common/env.php "$guard"; do
-    if [[ "$file" = /* ]]; then require_file "$file"; else require_file "$repo/$file"; fi
-done
-
-php scripts/hosting/check-env.php
-
-for app in frontend backend storage; do
-    require_dir "$repo/$app/web"
-    require_file "$repo/$app/web/.htaccess"
-    require_file "$repo/$app/web/index-hosting.php"
-    php -l "$repo/$app/web/index-hosting.php"
-done
-for app in frontend backend; do
-    for dir in bundle css js img; do
-        require_dir "$repo/$app/web/$dir"
-        check_regular_tree "$repo/$app/web/$dir"
-    done
-    for file in favicon.ico robots.txt bundle/app.js bundle/style.css; do
-        require_file "$repo/$app/web/$file"
-    done
-done
-for dir in common/runtime frontend/runtime backend/runtime storage/cache storage/web/source; do
-    require_dir "$repo/$dir"
-    [[ -w "$repo/$dir" ]] || fail "Directory is not writable: $repo/$dir"
-done
-
-check_regular_tree "$source"
-optional_file "$source/.htaccess"
-if [[ -f "$source/.htaccess" ]]; then
-    cmp -s "$guard" "$source/.htaccess" || fail "Existing upload .htaccess differs: $source/.htaccess"
-fi
-unexpected=$(find "$source" -type f \( -name .htaccess -o -name .user.ini \) ! -path "$source/.htaccess" -print -quit)
-[[ -z "$unexpected" ]] || fail "Unexpected upload configuration: $unexpected"
-
 check_public_target
-
-# Stage only managed public files; uploads, test entry points and published assets are excluded.
-stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
-trap 'rm -rf -- "$stage"' EXIT
-printf 'Staging public files...\n'
-install -m 0644 "$repo/.htaccess" "$stage/.htaccess"
-for app in frontend backend storage; do
-    mkdir -p "$stage/$app/web"
-    install -m 0644 "$repo/$app/web/.htaccess" "$stage/$app/web/.htaccess"
-    install -m 0644 "$repo/$app/web/index-hosting.php" "$stage/$app/web/index.php"
-done
-for app in frontend backend; do
-    for dir in bundle css js img; do
-        stage_static_tree "$repo/$app/web/$dir" "$stage/$app/web/$dir"
-    done
-    for file in favicon.ico robots.txt; do
-        install -m 0644 "$repo/$app/web/$file" "$stage/$app/web/$file"
-    done
-done
-
-printf 'Preparing persistent upload protection...\n'
-# Normalize starter-kit writable paths before exposing web files.
-for dir in common/runtime frontend/runtime backend/runtime api/runtime storage/cache; do
-    require_dir "$repo/$dir"
-    chmod 0770 "$repo/$dir"
-done
-chmod 0775 "$source"
-chmod 0600 "$repo/.env"
-if [[ ! -f "$source/.htaccess" ]]; then install -m 0644 "$guard" "$source/.htaccess"; fi
-
-printf 'Publishing frontend, backend and storage...\n'
-for app in frontend backend storage; do
-    mkdir -p "$target/$app/web"
-    chmod 0755 "$target" "$target/$app" "$target/$app/web"
-done
-for app in frontend backend; do
-    mkdir -p "$target/$app/web/assets"
-    chmod 0775 "$target/$app/web/assets"
-    # Synchronize only checkout-managed static directories. Keep Yii-generated assets.
-    for dir in bundle css js img; do
-        publish_static_tree "$stage/$app/web/$dir" "$target/$app/web/$dir"
-    done
-    for file in favicon.ico robots.txt; do
-        install -m 0644 "$stage/$app/web/$file" "$target/$app/web/$file"
-    done
-done
-if [[ ! -L "$link" ]]; then ln -s "$source" "$link"; fi
-for app in frontend backend storage; do
-    install -m 0644 "$stage/$app/web/.htaccess" "$target/$app/web/.htaccess"
-    install -m 0644 "$stage/$app/web/index.php" "$target/$app/web/index.php"
-done
-install -m 0644 "$stage/.htaccess" "$target/.htaccess"
-printf 'Published to %s\n' "$target"
+case "${1:-all}" in
+    prepare) prepare ;;
+    root) publish_root ;;
+    backend|frontend|storage) publish_app "$1" ;;
+    index) publish_indexes ;;
+    permissions) publish_permissions ;;
+    symlink) publish_symlink ;;
+    all)
+        for phase in prepare root backend frontend storage index permissions symlink; do
+            bash "$repo/scripts/hosting/deploy.sh" "$phase"
+        done
+        printf 'Published to %s\n' "$target"
+        ;;
+    *) fail 'Unknown deployment phase' ;;
+esac

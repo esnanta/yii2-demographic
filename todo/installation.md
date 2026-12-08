@@ -111,3 +111,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-08 — Owner reported the hosting terminal still lists legacy pipelines and requested one deploy command. Replaced hosting Taskctl configuration with a single deploy task chaining preparation and publication with checked exits. Reused inherited make env, removed redundant hosting env-init script, and updated documentation. Hosting checkout must be synchronized; actual Taskctl execution remains pending.
 
 - 2026-12-08 — Owner separated project initialization from publication. README now uses starter-kit setup and project migrations explicitly; deploy invokes only the publication script. Removed duplicate preparation script, retained publication guards and documented inherited setup exit-status limitation. Hosting runtime verification pending.
+
+- 2026-12-08 — Owner approved the Yii2 News-style publication pipeline. Split publication into explicit Taskctl phases with shared Bash safety checks, scoped cleanup, preserved regular error_log files and HTTP denial. PHP 8.4 dependency changes deferred to local testing. Hosting verification pending.
