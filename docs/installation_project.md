@@ -149,7 +149,7 @@ and symlink support, Bash and standard Linux utilities. Apache must permit the
 deployed .htaccess directives, including Options, SetHandler and Require.
 
 Keep the private checkout at `$HOME/repositories/yii2-demographic`. The deployment
-creates `$HOME/public_html/demographic` for public web files only. The same installation pipeline also refreshes a compatible existing public target. The API is not published.
+creates `$HOME/public_html/demographic` for public web files only. The deploy task also refreshes a compatible existing public target. The API is not published.
 
 Follow the [README hosting installation steps](../README.md#first-hosting-installation).
 
@@ -190,62 +190,26 @@ checks the full dependency platform requirements during application preparation.
 
 ### Initial installation
 
-In addition to the publication requirements above, install Composer 2, Node.js 24+
-and npm. Manually create a dedicated MySQL 8.4+ database and user in the hosting
-control panel, grant access, and record the database name, host and credentials.
-Then, from the private checkout, create the environment file only if it does not exist:
+Follow the [README steps](../README.md#first-hosting-installation): create the database
+manually, configure production .env, install dependencies, initialize the application,
+then publish. Use the same starter-kit setup and separate project migrations as local
+development. Validate the database connection with `php scripts/hosting/check-env.php install`
+before setup. The inherited app/setup does not propagate every child exit status;
+confirm all migrations succeeded before publishing.
 
-```bash
-make env
-```
-
-The inherited Makefile preserves an existing regular .env. Edit .env manually before
-deployment. If make is unavailable, create .env from .env.dist using the hosting file
-manager without overwriting an existing configuration.
-
-Activate the commented hosting alternatives in .env and comment out the corresponding
-local/Docker values, including API_HOST_INFO. Keep one active assignment per variable.
-Edit .env with the actual domain, database credentials, table prefix and other
-hosting settings. Never use the news database or a test database as the target.
-Confirm the database server version and privileges, and restrict web access at
-the hosting/server level before installation. The base seed migration creates
-accounts with known default passwords; keep the site restricted until these are
-changed and the application has been verified.
-
-After saving the actual database credentials in .env, run the same command for
-initial installation and subsequent deployments:
+### Publication
 
 ```bash
 taskctl -c taskctl.hosting.yaml deploy
 ```
 
-The deploy task installs locked production Composer dependencies, checks platform
-requirements, validates the environment and checks database connectivity before any
-Yii console command, prepares permissions, builds assets and applies
-pending migrations in all four streams. The app/set-keys action replaces only
-placeholder keys; existing generated keys are preserved. Environment creation remains
-separate from the installation pipeline. The inherited app/setup command is not
-used by this hosting pipeline; its permission changes and child exit handling
-are unsuitable for this workflow. Local setup remains unchanged.
+Without Taskctl, run `bash scripts/hosting/deploy.sh`.
 
-Without Taskctl, use the same scripts in order:
+Deployment does not install dependencies, generate keys, build assets or run migrations.
+It checks prerequisites, stages web files, installs hosting entry points as index.php,
+normalizes publication permissions and links persistent uploads with upload protection.
+Only managed static directories are replaced. Yii-generated assets, uploads, database
+and .env contents are preserved. Unexpected entries or conflicting symlinks stop publication.
 
-```bash
-bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh
-```
-
-A preparation failure must prevent publication. No automatic Git pull, reset or dummy
-migrations are performed. Publication stages the intended web files, installs each
-index-hosting.php as index.php, and links persistent storage/web/source with upload
-protection. Glide cache remains private. Existing targets are checked before preparation and again
-before publication. Only managed bundle, css, js and img contents are replaced;
-Yii-generated assets and uploads are preserved. Unexpected entries, symlinks or a
-conflicting storage link cause failure instead of removal.
-
-Before repeat installation, back up the database, .env, uploads and public tree,
-restrict access, stop concurrent writes and synchronize the private Git checkout.
-Publication is not atomic. If installation fails, inspect the partial installation
-and database state before retrying. Do not delete persistent data.
-Verify PHP/Apache permissions, frontend/backend routes, authentication, assets,
-signed storage URLs and denial of executable uploads and directory listings before
-opening access. Actual hosting runtime verification is still required.
+Back up data and restrict access before updates. Publication is not atomic; inspect
+failures before retrying. Verify routes, authentication, storage and upload protection.
