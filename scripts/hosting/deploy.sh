@@ -98,7 +98,7 @@ target="$public/demographic"
 source="$repo/storage/web/source"
 guard="$repo/scripts/hosting/source.htaccess"
 
-[[ $# -eq 0 || ( $# -eq 1 && "$1" == --check-target ) ]] || fail 'Usage: deploy.sh [--check-target]'
+[[ $# -eq 0 ]] || fail 'Usage: deploy.sh'
 printf 'Checking deployment prerequisites...\n'
 require_dir "$home/repositories"
 require_dir "$repo"
@@ -107,10 +107,6 @@ require_dir "$public"
 for tool in find install mkdir chmod rm mktemp cmp readlink ln; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
-if [[ $# -eq 1 ]]; then
-    check_public_target
-    exit 0
-fi
 command -v php >/dev/null || fail 'PHP CLI is required'
 for file in .env .htaccess vendor/autoload.php common/env.php "$guard"; do
     if [[ "$file" = /* ]]; then require_file "$file"; else require_file "$repo/$file"; fi
@@ -167,11 +163,14 @@ for app in frontend backend; do
     done
 done
 
-printf 'Preparing permissions and persistent upload protection...\n'
-for dir in common/runtime frontend/runtime backend/runtime storage/cache; do
+printf 'Preparing persistent upload protection...\n'
+# Normalize starter-kit writable paths before exposing web files.
+for dir in common/runtime frontend/runtime backend/runtime api/runtime storage/cache; do
+    require_dir "$repo/$dir"
     chmod 0770 "$repo/$dir"
 done
 chmod 0775 "$source"
+chmod 0600 "$repo/.env"
 if [[ ! -f "$source/.htaccess" ]]; then install -m 0644 "$guard" "$source/.htaccess"; fi
 
 printf 'Publishing frontend, backend and storage...\n'

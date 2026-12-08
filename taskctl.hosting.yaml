@@ -1,5 +1,4 @@
-# Run from $HOME/repositories/yii2-demographic.
-# Create the database manually, run make env and configure .env before deployment.
+# Run from $HOME/repositories/yii2-demographic after application initialization.
 tasks:
   deploy:
-    command: bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh && echo "Hosting deployment completed successfully!"
+    command: bash scripts/hosting/deploy.sh

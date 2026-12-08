@@ -109,3 +109,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-08 — Clarified manual database provisioning before environment configuration and hosting:install. Added a PDO connection check with selected-database validation before Yii console commands; errors do not print database credentials. Kept build:env independent. Live hosting verification pending.
 
 - 2026-12-08 — Owner reported the hosting terminal still lists legacy pipelines and requested one deploy command. Replaced hosting Taskctl configuration with a single deploy task chaining preparation and publication with checked exits. Reused inherited make env, removed redundant hosting env-init script, and updated documentation. Hosting checkout must be synchronized; actual Taskctl execution remains pending.
+
+- 2026-12-08 — Owner separated project initialization from publication. README now uses starter-kit setup and project migrations explicitly; deploy invokes only the publication script. Removed duplicate preparation script, retained publication guards and documented inherited setup exit-status limitation. Hosting runtime verification pending.
