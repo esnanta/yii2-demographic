@@ -48,17 +48,17 @@ class SignupCest
         $I->wantTo('ensure that signup works');
 
         $signupPage = SignupPage::openBy($I);
-        $I->see('Sign up', 'h1');
+        $I->see(\Yii::t('frontend', 'Sign up'), 'h1');
 
         $I->amGoingTo('submit signup form with no data');
 
         $signupPage->submit([]);
 
         $I->expectTo('see validation errors');
-        $I->see('Username cannot be blank.', '.alert.alert-danger');
-        $I->see('E-mail cannot be blank.', '.alert.alert-danger');
-        $I->see('Password cannot be blank.', '.alert.alert-danger');
-        $I->see('Confirm Password cannot be blank.', '.alert.alert-danger');
+        $I->see(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'Username')]), '.alert.alert-danger');
+        $I->see(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'E-mail')]), '.alert.alert-danger');
+        $I->see(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'Password')]), '.alert.alert-danger');
+        $I->see(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'Confirm Password')]), '.alert.alert-danger');
 
         $I->amGoingTo('submit signup form with not correct email');
         $signupPage->submit([
@@ -69,10 +69,10 @@ class SignupCest
         ]);
 
         $I->expectTo('see that email address is wrong');
-        $I->dontSee('Username cannot be blank.', '.alert.alert-danger');
-        $I->dontSee('Password cannot be blank.', '.alert.alert-danger');
-        $I->dontSee('Password Confirm cannot be blank.', '.alert.alert-danger');
-        $I->see('E-mail is not a valid email address.', '.alert.alert-danger');
+        $I->dontSee(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'Username')]), '.alert.alert-danger');
+        $I->dontSee(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'Password')]), '.alert.alert-danger');
+        $I->dontSee(\Yii::t('yii', '{attribute} cannot be blank.', ['attribute' => \Yii::t('frontend', 'Confirm Password')]), '.alert.alert-danger');
+        $I->see(\Yii::t('yii', '{attribute} is not a valid email address.', ['attribute' => \Yii::t('frontend', 'E-mail')]), '.alert.alert-danger');
 
 
         $I->amGoingTo('submit signup form with correct email');
@@ -91,6 +91,6 @@ class SignupCest
 
 //        $I->expectTo('see that user logged in');  // TODO: could not make these to work.
 //        $I->seeLink('tester');
-//        $I->seeLink('Logout');
+//        $I->seeLink(\Yii::t('frontend', 'Logout'));
     }
 }

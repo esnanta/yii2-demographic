@@ -12,12 +12,12 @@ Status: owner approved the dashboard layout and requested a shared Indonesian de
 Preserve the three peer public pages and Login/Logout as the last sidebar item. Keep existing eight KPIs and thirteen charts across the public pages. The overview gains concise indicators and previews without replacing the detailed pages. Use existing Yii2 MVC, Flot, Bootstrap 4, AdminLTE and Font Awesome. No schema changes, new dependencies unless justified, geographic charts, resident-level disclosures, external AI or historical estimates unsupported by data.
 
 ## FD.8 — Shared default language and translation coverage
-- [ ] Set language to id-ID in common/config/base.php; preserve sourceLanguage en-US.
-- [ ] Disable automatic browser language preference in common/config/web.php; do not add frontend locale configuration or duplicate LocaleBehavior.
+- [x] Set language to id-ID in common/config/base.php; preserve sourceLanguage en-US.
+- [x] Disable automatic browser language preference in common/config/web.php; do not add frontend locale configuration or duplicate LocaleBehavior.
 - [ ] Preserve explicit locale cookie, profile preference and force-update behavior; verify fresh guests, English browser preference and explicit locale changes.
 - [ ] Audit all active public frontend routes, layouts, authentication pages, form labels, validation, flash messages, error/empty states, ARIA labels, chart labels/tooltips, legends and JavaScript-visible strings.
 - [ ] Compare used Yii::t keys against common/messages/id/frontend.php and common/messages/id/common.php; inspect missing, empty, obsolete and inconsistent entries. Include other message categories if used by frontend.
-- [ ] Correct active translation gaps and inconsistent terminology; preserve placeholders, markup and English source keys; do not blindly delete unused inherited messages.
+- [ ] Correct all active translation gaps and inconsistent terminology; preserve placeholders, markup and English source keys; do not blindly delete unused inherited messages.
 - [ ] Audit reference labels stored in database separately from UI messages; preserve canonical reference data and avoid schema changes.
 - [ ] Check shared backend Indonesian catalog and user-visible messages affected by the global default; cover inherited configuration in other applications and locale-sensitive console/API behavior where applicable.
 - [ ] Verify Indonesian number, percent and date formatting through existing Yii formatter and Intl.NumberFormat; do not change timezone as part of locale work.
@@ -72,3 +72,7 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 
 ## Workflow
 Related tasks may be batched into coherent commits for speed. Work exclusively on dev, use English source/comments/tests/commit messages, preserve unrelated changes, and never force-push. Follow root and test instructions. No runtime verification is claimed in this planning commit. Future indicators requiring reliable historical population, births, migration or area data remain out of scope.
+
+### FD.8 implementation progress
+
+Shared locale configuration commits: `8db66c872ddd178f82eb2fb5a69690400d2e74ed` and `36605e04274f5b4665de7ecf41f5eaa2d75abec4`. Added the identified missing frontend translations and standardized selected authentication and demographic terms. Frontend functional Login and Signup assertions now use localized messages. Full translation audit, backend/other locale-sensitive regression, and runtime verification remain open.
