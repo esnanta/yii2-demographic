@@ -1,22 +1,5 @@
 # Run from $HOME/repositories/yii2-demographic.
-# Create the database manually, run build:env separately, and edit .env before hosting:install.
-pipelines:
-  hosting:install:
-    - task: hosting:prepare
-    - task: hosting:publish
-      depends_on: hosting:prepare
-    - task: hosting:done
-      depends_on: hosting:publish
-
+# Create the database manually, run make env and configure .env before deployment.
 tasks:
-  build:env:
-    command: bash scripts/hosting/env-init.sh
-
-  hosting:prepare:
-    command: bash scripts/hosting/prepare.sh
-
-  hosting:publish:
-    command: bash scripts/hosting/deploy.sh
-
-  hosting:done:
-    command: echo "Hosting deployment completed successfully!"
+  deploy:
+    command: bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh && echo "Hosting deployment completed successfully!"

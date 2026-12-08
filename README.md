@@ -12,7 +12,7 @@ records, demographic events, and public aggregate statistics.
 | Composer | 2.x |
 | Node.js / npm | Node.js 24+ for asset builds |
 | Web server | Apache with PHP and rewrite support |
-| Hosting only | Bash, standard Linux utilities, Apache 2.4 with .htaccess and symlink support |
+| Hosting only | Bash, make (for environment setup), standard Linux utilities, Apache 2.4 with .htaccess and symlink support |
 | [Taskctl](https://github.com/taskctl/taskctl) | Optional command runner |
 | Docker / Compose v2 | Optional alternative |
 
@@ -133,13 +133,13 @@ to the new application during setup (for example through hosting access controls
 
 **4. Configure production .env (SSH / terminal)**
 
-After creating the database, run:
+After creating the database, run (or copy `.env.dist` to `.env` in the hosting file manager if make is unavailable; do not overwrite an existing file):
 
 ```bash
-taskctl -c taskctl.hosting.yaml build:env && nano .env
+make env && nano .env
 ```
 
-The task creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
+The Makefile creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
 
 - `YII_ENV=prod`, `YII_DEBUG=0`, `LINK_ASSETS=0`.
 - `DB_DSN`: actual database host and name.
@@ -157,10 +157,10 @@ Run only after saving the completed `.env`. The pipeline verifies database conne
 before running any Yii console command.
 
 ```bash
-taskctl -c taskctl.hosting.yaml hosting:install
+taskctl -c taskctl.hosting.yaml deploy
 ```
 
-Run the same `hosting:install` command for first installation, updates and redeployment.
+Run the same `deploy` command for first installation, updates and redeployment.
 It installs dependencies, builds assets, applies pending migrations and publishes web files.
 Existing `.env`, generated keys and uploads are preserved. For subsequent runs, back up
 data, restrict access, stop concurrent writes and synchronize the Git checkout first.
@@ -189,7 +189,7 @@ Composer is still required.
 
 | Operation | Command |
 | --- | --- |
-| Initialize .env | `bash scripts/hosting/env-init.sh` |
+| Initialize .env | `make env` |
 | Install | `bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh` |
 
 ## Docker (optional)

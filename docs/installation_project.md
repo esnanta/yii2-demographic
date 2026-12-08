@@ -148,7 +148,7 @@ Use a Linux hosting account with PHP CLI and web 8.4+, Apache 2.4 with rewrite
 and symlink support, Bash and standard Linux utilities. Apache must permit the
 deployed .htaccess directives, including Options, SetHandler and Require.
 
-Keep the private checkout at `$HOME/repositories/yii2-demographic`. The installation
+Keep the private checkout at `$HOME/repositories/yii2-demographic`. The deployment
 creates `$HOME/public_html/demographic` for public web files only. The same installation pipeline also refreshes a compatible existing public target. The API is not published.
 
 Follow the [README hosting installation steps](../README.md#first-hosting-installation).
@@ -196,11 +196,12 @@ control panel, grant access, and record the database name, host and credentials.
 Then, from the private checkout, create the environment file only if it does not exist:
 
 ```bash
-taskctl -c taskctl.hosting.yaml build:env
+make env
 ```
 
-Without Taskctl, run `bash scripts/hosting/env-init.sh`. Both commands preserve an
-existing .env and refuse symlinks or special files. Edit .env manually before installing.
+The inherited Makefile preserves an existing regular .env. Edit .env manually before
+deployment. If make is unavailable, create .env from .env.dist using the hosting file
+manager without overwriting an existing configuration.
 
 Activate the commented hosting alternatives in .env and comment out the corresponding
 local/Docker values, including API_HOST_INFO. Keep one active assignment per variable.
@@ -215,10 +216,10 @@ After saving the actual database credentials in .env, run the same command for
 initial installation and subsequent deployments:
 
 ```bash
-taskctl -c taskctl.hosting.yaml hosting:install
+taskctl -c taskctl.hosting.yaml deploy
 ```
 
-The pipeline installs locked production Composer dependencies, checks platform
+The deploy task installs locked production Composer dependencies, checks platform
 requirements, validates the environment and checks database connectivity before any
 Yii console command, prepares permissions, builds assets and applies
 pending migrations in all four streams. The app/set-keys action replaces only

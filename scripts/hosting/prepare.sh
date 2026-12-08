@@ -8,7 +8,7 @@ home=$(cd "${HOME:?HOME must be set}" && pwd -P)
 repo="$home/repositories/yii2-demographic"
 [[ "$(pwd -P)" == "$repo" && ! -L "$repo" && ! -L "$home/repositories" ]] || fail "Run from $repo"
 [[ -d "$home/public_html" && ! -L "$home/public_html" ]] || fail 'Expected public_html directory'
-[[ -f .env && ! -L .env && -r .env ]] || fail 'Create the database manually, then configure .env using build:env'
+[[ -f .env && ! -L .env && -r .env ]] || fail 'Create the database manually, run make env, and configure .env before deployment'
 for tool in php composer node npm; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
