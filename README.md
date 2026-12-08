@@ -164,14 +164,19 @@ Keep one active assignment per variable, preserve existing keys and table prefix
 
 **5. Install application dependencies (SSH / terminal)**
 
+If using NVM, activate the installed Node.js 24 version:
+
 ```bash
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' &&
-COMPOSER_NO_DEV=1 HUSKY=0 npm_config_engine_strict=true taskctl install
+nvm use 24
 ```
 
-This uses the starter-kit installation pipeline with production PHP dependencies
-and npm build dependencies. The Node.js check prevents installation under Node.js 20.
-The deploy task also checks and installs locked dependencies for subsequent deployments.
+Otherwise, keep the user-local PATH from step 2. Confirm `node --version` shows 24 or newer.
+
+```bash
+taskctl install
+```
+
+The deploy task also installs locked production PHP dependencies for subsequent deployments.
 
 **6. Deploy the application (SSH / terminal)**
 
