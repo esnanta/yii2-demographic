@@ -91,28 +91,30 @@ then use SSH or the hosting terminal for commands.
 
 ### First hosting installation
 
-**1. Checkout the repository and install hosting tools**
+**1. Checkout the repository (hosting control panel)**
 
-Use the hosting Git feature to check out the authorized repository and deployment
-branch (dev for current deployment testing) into `$HOME/repositories/yii2-demographic`.
-Do not check out the repository into public_html. The hosting pipeline creates
-`$HOME/public_html/demographic` and publishes only web files. API is not published.
+Use the hosting Git feature to check out the authorized repository, branch `dev`
+for deployment testing, into `$HOME/repositories/yii2-demographic`.
+Synchronize to the latest intended commit before continuing. Only web files are
+published to `$HOME/public_html/demographic`; the API is not published.
 
-Select PHP CLI 8.4+ using the hosting provider's tools. Open the
-hosting terminal in your home directory and run:
+**2. Install and activate hosting tools (SSH / terminal)**
+
+Select PHP 8.4 for both CLI and web using the hosting provider's PHP selector.
+Use Node.js 24 LTS (24.23.0 is pinned by the bootstrap), Composer 2.x and Taskctl
+1.4.2. Confirm MySQL 8.4+ and Apache support in the hosting panel.
+
+The bootstrap installs Node.js 24 and bundled npm if needed.
+From the hosting account's home directory, run:
 
 ```bash
 cd repositories/yii2-demographic &&
 bash scripts/hosting/install-tools.sh &&
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH" &&
+hash -r
 ```
 
-This installs missing Composer and Taskctl, and Node.js 24 with bundled npm if needed, without sudo. See
-[Installing hosting tools](docs/installation_project.md#installing-hosting-tools)
-for requirements and persistent PATH configuration. Stay in the repository directory
-for the remaining installation steps.
-
-**2. Verify hosting requirements (SSH / terminal)**
+Verify the active versions in the same terminal:
 
 ```bash
 php -v
@@ -122,8 +124,10 @@ node --version
 npm --version
 ```
 
-Confirm PHP 8.4+, Composer 2, Node.js 24+, and MySQL server 8.4+ in the hosting panel.
-The bootstrap checks CLI requirements; confirm MySQL and Apache separately. Resolve any errors before continuing.
+Do not continue unless PHP is 8.4+, Node.js is 24+, and Composer and npm work.
+Node.js 20 is not supported. Use the same terminal for the remaining steps;
+in a new session, run `export PATH="$HOME/.local/bin:$PATH"` again.
+See [Installing hosting tools](docs/installation_project.md#installing-hosting-tools).
 
 **3. Create the database manually (hosting control panel)**
 
@@ -131,7 +135,7 @@ Create a dedicated empty MySQL database and user, then grant the user access to 
 Record its name, host, username and password. Do not use a News or test database. Ensure HTTPS is configured and restrict web access
 to the new application during setup (for example through hosting access controls).
 
-**4. Configure production .env (SSH / terminal)**
+**4. Create .env and enable production mode (SSH / terminal)**
 
 After creating the database, run (or copy `.env.dist` to `.env` in the hosting file manager if make is unavailable; do not overwrite an existing file):
 
@@ -139,9 +143,17 @@ After creating the database, run (or copy `.env.dist` to `.env` in the hosting f
 make env && nano .env
 ```
 
-The Makefile creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
+The Makefile creates `.env` only if missing. Replace the active development settings
+with these production values before installing dependencies:
 
-- `YII_ENV=prod`, `YII_DEBUG=0`, `LINK_ASSETS=0`.
+```dotenv
+YII_ENV=prod
+YII_DEBUG=0
+LINK_ASSETS=0
+```
+
+Enable the remaining hosting settings and disable the corresponding local/Docker settings:
+
 - `DB_DSN`: actual database host and name.
 - `DB_USERNAME`, `DB_PASSWORD`: credentials created in step 3.
 - `DB_TABLE_PREFIX`: keep the chosen prefix.
@@ -151,9 +163,23 @@ The Makefile creates `.env` only if missing. Enable the hosting settings and dis
 
 Keep one active assignment per variable, preserve existing keys and table prefix, and leave generated-key placeholders for first installation. See [configuration](docs/configuration.md).
 
-**5. Install and deploy the application (SSH / terminal)**
+**5. Install application dependencies (SSH / terminal)**
 
-Run only after saving the completed `.env`. The pipeline verifies database connectivity
+After saving the production `.env`, run:
+
+```bash
+export COMPOSER_NO_DEV=1
+taskctl install
+```
+
+`YII_ENV=prod` controls Yii, not Composer. `COMPOSER_NO_DEV=1` excludes PHP development
+packages from the inherited install task. Keep npm build dependencies for Webpack.
+The deploy task also installs locked production PHP dependencies for subsequent deployments.
+
+**6. Deploy the application (SSH / terminal)**
+
+Run only after saving the completed `.env` and completing dependency installation.
+The deploy task verifies database connectivity
 before running any Yii console command.
 
 ```bash
@@ -166,7 +192,7 @@ Existing `.env`, generated keys and uploads are preserved. For subsequent runs, 
 data, restrict access, stop concurrent writes and synchronize the Git checkout first.
 Publication is not atomic; stop and inspect any failure before retrying.
 
-**6. Verify before opening public access**
+**7. Verify before opening public access**
 
 Replace example.com with your hosting domain:
 
