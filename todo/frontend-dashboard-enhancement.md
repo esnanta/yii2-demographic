@@ -24,13 +24,13 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [ ] Add focused locale/translation regression tests; lint, review and commit.
 
 ## FD.9 — Derived demographic indicators
-- [ ] Reuse living-resident and age aggregation scopes in frontend/models/Dashboard.php; compute overview data without loading unrelated detailed distributions or individual records.
-- [ ] Sex ratio = male / female * 100 (males per 100 females); unknown sex is reported separately.
+- [x] Reuse living-resident and age aggregation scopes in frontend/models/Dashboard.php; compute overview data without loading unrelated detailed distributions or individual records.
+- [x] Sex ratio = male / female * 100 (males per 100 females); unknown sex is reported separately.
 - [ ] Productive-age share = ages 15–64 / known-age population * 100; explicitly label denominator and show unknown-age count.
-- [ ] Dependency ratio = (ages 0–14 + ages 65+) / ages 15–64 * 100; this is demographic, not actual economic dependence.
-- [ ] Child and older-age shares use known-age population as denominator; aging index = ages 65+ / ages 0–14 * 100 if useful for overview supporting data.
-- [ ] Preserve average family size and existing event KPI definitions; avoid duplicating cards.
-- [ ] Zero denominator => unavailable, not zero; valid zero numerator => zero. Round only for display. Keep same as-of date and reconcile counts.
+- [x] Dependency ratio = (ages 0–14 + ages 65+) / ages 15–64 * 100; this is demographic, not actual economic dependence.
+- [x] Child and older-age shares use known-age population as denominator; aging index = ages 65+ / ages 0–14 * 100 if useful for overview supporting data.
+- [x] Preserve average family size and existing event KPI definitions; avoid duplicating cards.
+- [x] Zero denominator => unavailable, not zero; valid zero numerator => zero. Round only for display. Keep same as-of date and reconcile counts.
 - [ ] Add deterministic tests for age boundaries, unknown age/sex, empty population, zero denominators, soft deletes and numeric reconciliation; lint, review and commit.
 
 ## FD.10 — Automatic narrative
@@ -76,3 +76,7 @@ Related tasks may be batched into coherent commits for speed. Work exclusively o
 ### FD.8 implementation progress
 
 Shared locale configuration commits: `8db66c872ddd178f82eb2fb5a69690400d2e74ed` and `36605e04274f5b4665de7ecf41f5eaa2d75abec4`. Added the identified missing frontend translations and standardized selected authentication and demographic terms. Frontend functional Login and Signup assertions now use localized messages. Full translation audit, backend/other locale-sensitive regression, and runtime verification remain open.
+
+### FD.9 implementation progress
+
+Overview payload now contains unrounded demographic indicators, known and unknown age counts, and grouped age totals. The shared age/sex aggregate query is reused by population structure; the existing summary and dashboardData contracts remain unchanged. Extended DashboardSummaryCept with empty-data and birthday-boundary checks, unknown age, zero denominator and ratio reconciliation. Display labels and remaining edge-case/runtime verification stay open until subsequent batches.

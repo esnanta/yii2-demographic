@@ -55,8 +55,11 @@ class Dashboard extends Model
         $asOf ??= new DateTimeImmutable('today');
         $events = $this->eventTrends($asOf);
 
+        $summary = $this->buildSummary($asOf, $events, $this->familyComposition($asOf));
+
         return [
-            'summary' => $this->buildSummary($asOf, $events, $this->familyComposition($asOf)),
+            'summary' => $summary,
+            'indicators' => $this->demographicIndicators($asOf, $summary),
             'eventTrends' => $events,
         ];
     }
@@ -119,6 +122,57 @@ class Dashboard extends Model
         ];
     }
 
+    /**
+     * Overview indicators derived from living-resident aggregates.
+     * Age shares exclude unknown ages; ratios are expressed per 100.
+     */
+    private function demographicIndicators(DateTimeImmutable $asOf, array $summary): array
+    {
+        $groups = ['0–14' => 0, '15–64' => 0, '65+' => 0];
+        $unknownAge = 0;
+        foreach ($this->ageSexCounts($asOf->format('Y-m-d')) as $row) {
+            $count = (int) $row['total'];
+            if ($row['age'] === null || (int) $row['age'] < 0) {
+                $unknownAge += $count;
+                continue;
+            }
+            $age = (int) $row['age'];
+            $groups[$age < 15 ? '0–14' : ($age < 65 ? '15–64' : '65+')] += $count;
+        }
+
+        $children = $groups['0–14'];
+        $productive = $groups['15–64'];
+        $older = $groups['65+'];
+        $knownAge = array_sum($groups);
+        $ratio = static fn (int $numerator, int $denominator): ?float =>
+            $denominator > 0 ? 100.0 * $numerator / $denominator : null;
+
+        return [
+            'ageGroups' => $groups,
+            'knownAge' => $knownAge,
+            'unknownAge' => $unknownAge,
+            'sexRatio' => $ratio($summary['male'], $summary['female']),
+            'productiveAgeShare' => $ratio($productive, $knownAge),
+            'dependencyRatio' => $ratio($children + $older, $productive),
+            'childShare' => $ratio($children, $knownAge),
+            'olderShare' => $ratio($older, $knownAge),
+            'agingIndex' => $ratio($older, $children),
+        ];
+    }
+
+    private function ageSexCounts(string $date): array
+    {
+        // Group by computed age and sex, not individual birth dates or records.
+        $ageExpression = new Expression(
+            "CASE WHEN [[birth_date]] >= '1000-01-01' AND [[birth_date]] <= :asOf
+                THEN TIMESTAMPDIFF(YEAR, [[birth_date]], :ageDate) ELSE NULL END",
+            [':asOf' => $date, ':ageDate' => $date]
+        );
+        return Resident::find()->alive()
+            ->select(['age' => $ageExpression, 'sex_code', 'total' => new Expression('COUNT(*)')])
+            ->groupBy(['age', 'sex_code'])->asArray()->all();
+    }
+
     public function populationStructure(?DateTimeImmutable $asOf = null): array
     {
         $asOf ??= new DateTimeImmutable('today');
@@ -134,15 +188,7 @@ class Dashboard extends Model
         $unknownAge = 0;
         $unknownPyramidSex = 0;
 
-        // Group by computed age and sex, not individual birth dates or records.
-        $ageExpression = new Expression(
-            "CASE WHEN [[birth_date]] >= '1000-01-01' AND [[birth_date]] <= :asOf
-                THEN TIMESTAMPDIFF(YEAR, [[birth_date]], :ageDate) ELSE NULL END",
-            [':asOf' => $date, ':ageDate' => $date]
-        );
-        $rows = Resident::find()->alive()
-            ->select(['age' => $ageExpression, 'sex_code', 'total' => new Expression('COUNT(*)')])
-            ->groupBy(['age', 'sex_code'])->asArray()->all();
+        $rows = $this->ageSexCounts($date);
         foreach ($rows as $row) {
             $count = (int) $row['total'];
             if ($row['age'] === null || (int) $row['age'] < 0) {

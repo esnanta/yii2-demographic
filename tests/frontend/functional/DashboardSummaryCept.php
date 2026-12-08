@@ -32,6 +32,12 @@ try {
         Assert::assertSame(0, $empty[$key]);
     }
     Assert::assertNull($empty['averageFamilySize']);
+    $emptyIndicators = $model->overviewData($date)['indicators'];
+    foreach (['sexRatio', 'productiveAgeShare', 'dependencyRatio', 'childShare', 'olderShare', 'agingIndex'] as $key) {
+        Assert::assertNull($emptyIndicators[$key]);
+    }
+    Assert::assertSame(0, $emptyIndicators['knownAge']);
+    Assert::assertSame(0, $emptyIndicators['unknownAge']);
 
     // Raw fixture rows deliberately cover boundary and legacy states without domain writes.
     $insert = static function (string $table, array $attributes) use ($db): int {
@@ -47,8 +53,8 @@ try {
         'resident_name' => 'Dashboard private test resident',
         'life_status' => LifeStatusHelper::ALIVE,
     ]);
-    $male = $resident(['sex_code' => SexCodeHelper::MALE]);
-    $female = $resident(['sex_code' => SexCodeHelper::FEMALE]);
+    $male = $resident(['sex_code' => SexCodeHelper::MALE, 'birth_date' => '2011-06-15']);
+    $female = $resident(['sex_code' => SexCodeHelper::FEMALE, 'birth_date' => '1961-06-15']);
     $unknown = $resident([]);
     $dead = $resident(['life_status' => LifeStatusHelper::DECEASED]);
     $deleted = $resident(['is_deleted' => 1, 'sex_code' => SexCodeHelper::MALE]);
@@ -84,6 +90,23 @@ try {
         'unknownSex' => 1, 'marriages' => 1, 'divorces' => 2, 'deaths' => 1,
         'averageFamilySize' => 1.0, 'asOf' => '2026-06-15', 'year' => 2026,
     ], $summary);
+    $overview = $model->overviewData($date);
+    Assert::assertSame($summary, $overview['summary']);
+    $indicators = $overview['indicators'];
+    Assert::assertSame(['0–14' => 0, '15–64' => 1, '65+' => 1], $indicators['ageGroups']);
+    Assert::assertSame(2, $indicators['knownAge']);
+    Assert::assertSame(1, $indicators['unknownAge']);
+    Assert::assertSame(100.0, $indicators['sexRatio']);
+    Assert::assertSame(50.0, $indicators['productiveAgeShare']);
+    Assert::assertSame(100.0, $indicators['dependencyRatio']);
+    Assert::assertSame(0.0, $indicators['childShare']);
+    Assert::assertSame(50.0, $indicators['olderShare']);
+    Assert::assertNull($indicators['agingIndex']);
+
+    $beforeBirthday = $model->overviewData($date->modify('-1 day'))['indicators'];
+    Assert::assertSame(['0–14' => 1, '15–64' => 1, '65+' => 0], $beforeBirthday['ageGroups']);
+    Assert::assertSame(0.0, $beforeBirthday['agingIndex']);
+
     $I->amOnPage(Yii::$app->homeUrl);
     $I->seeResponseCodeIs(200);
     $I->see('3', '#dashboard-population .info-box-number');
