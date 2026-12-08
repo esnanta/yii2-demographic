@@ -91,28 +91,37 @@ then use SSH or the hosting terminal for commands.
 
 ### First hosting installation
 
-**1. Checkout the repository and install hosting tools**
+**1. Checkout the repository (hosting control panel)**
 
-Use the hosting Git feature to check out the authorized repository and deployment
-branch (dev for current deployment testing) into `$HOME/repositories/yii2-demographic`.
-Do not check out the repository into public_html. The hosting pipeline creates
-`$HOME/public_html/demographic` and publishes only web files. API is not published.
+Use the hosting Git feature to check out the authorized repository, branch `dev`
+for deployment testing, into `$HOME/repositories/yii2-demographic`.
+Synchronize to the latest intended commit before continuing. Only web files are
+published to `$HOME/public_html/demographic`; the API is not published.
 
-Select PHP CLI 8.4+ using the hosting provider's tools. Open the
-hosting terminal in your home directory and run:
+**2. Install and activate hosting tools (SSH / terminal)**
+
+Select PHP 8.4 for both CLI and web using the hosting provider's PHP selector.
+Use Node.js 24 LTS (24.23.0 is pinned by the bootstrap), Composer 2.x and Taskctl
+1.4.2. Confirm MySQL 8.4+ and Apache support in the hosting panel.
+
+If NVM is already available, select Node.js 24 first:
+
+```bash
+nvm install 24
+nvm use 24
+```
+
+Otherwise, the bootstrap installs Node.js 24 and bundled npm if needed.
+From the hosting account's home directory, run:
 
 ```bash
 cd repositories/yii2-demographic &&
 bash scripts/hosting/install-tools.sh &&
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH" &&
+hash -r
 ```
 
-This installs missing Composer and Taskctl, and Node.js 24 with bundled npm if needed, without sudo. See
-[Installing hosting tools](docs/installation_project.md#installing-hosting-tools)
-for requirements and persistent PATH configuration. Stay in the repository directory
-for the remaining installation steps.
-
-**2. Verify hosting requirements (SSH / terminal)**
+Verify the active versions in the same terminal:
 
 ```bash
 php -v
@@ -122,8 +131,10 @@ node --version
 npm --version
 ```
 
-Confirm PHP 8.4+, Composer 2, Node.js 24+, and MySQL server 8.4+ in the hosting panel.
-The bootstrap checks CLI requirements; confirm MySQL and Apache separately. Resolve any errors before continuing.
+Do not continue unless PHP is 8.4+, Node.js is 24+, and Composer and npm work.
+Node.js 20 is not supported. Use the same terminal for the remaining steps;
+in a new session, reactivate Node.js and the user-local PATH.
+See [Installing hosting tools](docs/installation_project.md#installing-hosting-tools).
 
 **3. Create the database manually (hosting control panel)**
 
@@ -154,16 +165,18 @@ Keep one active assignment per variable, preserve existing keys and table prefix
 **5. Install application dependencies (SSH / terminal)**
 
 ```bash
-export COMPOSER_NO_DEV=1 HUSKY=0
-taskctl install
+node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 24 ? 0 : 1)' &&
+COMPOSER_NO_DEV=1 HUSKY=0 npm_config_engine_strict=true taskctl install
 ```
 
-This uses the starter-kit installation pipeline. The deploy task below also installs
-locked dependencies, so this separate step is optional if running deploy directly.
+This uses the starter-kit installation pipeline with production PHP dependencies
+and npm build dependencies. The Node.js check prevents installation under Node.js 20.
+The deploy task also checks and installs locked dependencies for subsequent deployments.
 
 **6. Deploy the application (SSH / terminal)**
 
-Run only after saving the completed `.env`. The pipeline verifies database connectivity
+Run only after saving the completed `.env` and completing dependency installation.
+The deploy task verifies database connectivity
 before running any Yii console command.
 
 ```bash
