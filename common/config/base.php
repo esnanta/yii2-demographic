@@ -49,7 +49,10 @@ $config = [
         ],
 
         'mailer' => [
-            'class' => yii\swiftmailer\Mailer::class,
+            'class' => yii\symfonymailer\Mailer::class,
+            'transport' => [
+                'dsn' => env('MAILER_DSN') ?: 'sendmail://default',
+            ],
             'messageConfig' => [
                 'charset' => 'UTF-8',
                 'from' => env('ADMIN_EMAIL'),
@@ -190,9 +193,9 @@ if (YII_ENV_DEV) {
         'class' => yii\caching\DummyCache::class,
     ];
     $config['components']['mailer']['transport'] = [
-        'class' => 'Swift_SmtpTransport',
+        'scheme' => 'smtp',
         'host' => env('SMTP_HOST'),
-        'port' => env('SMTP_PORT'),
+        'port' => (int) env('SMTP_PORT'),
     ];
 }
 

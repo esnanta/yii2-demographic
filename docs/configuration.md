@@ -8,7 +8,7 @@ Create the file from `.env.dist` only if no .env exists, then edit it. The templ
 contains active local/Docker defaults and commented hosting alternatives. For hosting,
 activate the relevant alternatives and comment out the corresponding defaults. See the [project README](../README.md). `.env` is gitignored and
 must never be committed. `env()` returns `null` for a missing key unless a default is passed, and
-only three call sites pass one: `YII_ENV` falls back to `prod`, `DB_CHARSET` to `utf8mb4` and
+existing defaults include: `YII_ENV` falls back to `prod`, `DB_CHARSET` to `utf8mb4` and
 `LINK_ASSETS` to `false`.
 
 ## Framework
@@ -68,11 +68,16 @@ The /backend/web and /storage/web examples above describe the original starter-k
 | --- | --- | --- |
 | `SMTP_HOST` | host name | Mail server used when `YII_ENV=dev` |
 | `SMTP_PORT` | port number | Mail server port, `1025` for Mailpit |
+| `MAILER_DSN` | Symfony Mailer DSN | Production transport; defaults to `sendmail://default` if unset |
 | `ADMIN_EMAIL` | address | Sender of application mail and recipient of error notifications in `prod` |
 | `ROBOT_EMAIL` | address | Sender of error notifications in `prod` |
 
-In `prod` and without an explicit transport, the mailer falls back to PHP's `mail()` function.
-Configure a real transport before deploying.
+The mailer uses Symfony Mailer. Development keeps the existing SMTP_HOST and SMTP_PORT
+settings for Mailpit; tests use file transport. Production defaults to sendmail to preserve
+previous transport behavior. On hosts with disabled proc_open or no sendmail, configure
+an authenticated SMTP MAILER_DSN (for example `smtps://USERNAME:PASSWORD@smtp.example.com:465`).
+URL-encode credentials containing reserved URI characters. Keep the actual DSN private.
+Verify delivery before opening production access.
 
 ## OAuth
 

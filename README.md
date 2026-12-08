@@ -174,7 +174,7 @@ Confirm all migrations succeeded before deployment.
 taskctl -c taskctl.hosting.yaml deploy
 ```
 
-Publishes web files only to `$HOME/public_html/demographic`.
+Publishes web files only to `$HOME/public_html/demographic`; preserves uploads and logs.
 Without Taskctl, run `bash scripts/hosting/deploy.sh`.
 
 **8. Verify the application**

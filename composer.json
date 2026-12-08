@@ -26,12 +26,17 @@
     "issues": "https://github.com/yii2-starter-kit/yii2-starter-kit/issues?state=open",
     "source": "https://github.com/yii2-starter-kit/yii2-starter-kit"
   },
+  "autoload": {
+    "classmap": [
+      "scripts/compatibility/SitemapedPatch.php"
+    ]
+  },
   "require": {
     "php": "^8.4",
     "ext-intl": "*",
     "ext-gd": "*",
     "yiisoft/yii2": "^2.0.55",
-    "yiisoft/yii2-swiftmailer": "^2.0.0",
+    "yiisoft/yii2-symfonymailer": "^4.0",
     "yiisoft/yii2-authclient": "^2.2.15",
     "yiisoft/yii2-bootstrap4": "^2.0",
     "yiisoft/yii2-jui": "^2.0.0",
@@ -58,7 +63,8 @@
     "yiisoft/yii2-queue": "^2.3.8",
     "yii-starter-kit/yii2-glide": "^2.0",
     "studio-42/elfinder": "^2.1.70",
-    "phpoffice/phpspreadsheet": "^5.12"
+    "phpoffice/phpspreadsheet": "^5.12",
+    "ext-pdo": "*"
   },
   "require-dev": {
     "yiisoft/yii2-debug": "^2.0.0",
@@ -93,6 +99,9 @@
     }
   ],
   "scripts": {
+    "post-autoload-dump": [
+      "project\\compatibility\\SitemapedPatch::apply"
+    ],
     "build:env": [
       "cp .env.dist .env"
     ],
