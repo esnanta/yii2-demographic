@@ -169,9 +169,18 @@ Keep one active assignment per variable, preserve existing keys and table prefix
 After saving the production `.env`, run:
 
 ```bash
+export PATH="$HOME/.local/bin:$PATH"
 export COMPOSER_NO_DEV=1
+hash -r
+
+node --version
+npm --version
+
 taskctl install
 ```
+
+Confirm Node.js is 24 or newer before running `taskctl install`. The PATH activation
+is required again when opening a new hosting terminal.
 
 `YII_ENV=prod` controls Yii, not Composer. `COMPOSER_NO_DEV=1` excludes PHP development
 packages from the inherited install task. Keep npm build dependencies for Webpack.
@@ -184,6 +193,8 @@ The deploy task verifies database connectivity
 before running any Yii console command.
 
 ```bash
+export PATH="$HOME/.local/bin:$PATH"
+hash -r
 taskctl -c taskctl.hosting.yaml deploy
 ```
 
