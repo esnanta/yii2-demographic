@@ -50,6 +50,14 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [ ] Resolve frontend unit suite bootstrap failure and run narrative unit test.
 - [ ] Browser review.
 
+## FD.10.2 — Frontend unit bootstrap repair (owner approved)
+- [x] Compare frontend, common and backend unit configurations.
+- [x] Replace the missing frontend unit configuration reference with the existing common unit application, matching the backend pattern.
+- [x] Preserve the shared TEST_DB_* connection override and session-free identity configuration; leave functional configuration and suite transaction settings unchanged.
+- [x] Document the targeted verification commands.
+- [ ] Owner local PHP lint and narrative unit test execution.
+- [ ] Owner local frontend functional regression and dedicated database confirmation.
+
 ## FD.11 — Overview charts and socioeconomic previews
 - [ ] Add sex composition chart, including unknown sex; prefer donut only if existing Flot assets support it, otherwise use compact stacked bars.
 - [ ] Add compact age composition chart (0–14, 15–64, 65+), explicitly account for unknown age.
@@ -106,3 +114,7 @@ Owner approved rule-based NLG. A single frontend service produces localized text
 ### Owner local verification — FD.10.1
 
 The owner reported seven changed PHP files passed lint. Codeception 5.3.7 frontend functional suite passed: `OK (10 tests, 1786 assertions)`, 2.408 seconds, 32 MB memory. The targeted frontend unit test `DemographicNarrativeServiceTest` stopped at bootstrap with `Tests: 1, Assertions: 0, Errors: 1`: `tests/config/frontend/unit.php:13` requires missing `tests/config/unit.php`. No unit assertions ran. This is a pre-existing suite configuration issue; do not count unit verification as passed. A narrowly scoped configuration repair requires review/owner approval before implementation. Browser verification remains open.
+
+### FD.10.2 implementation progress
+
+The frontend unit config previously merged web and console configuration and required a nonexistent `tests/config/unit.php`. It now delegates to `tests/config/common/unit.php`, as the backend unit config already does. The common configuration retains `tests/config/base.php` TEST_DB_* overrides and the session-free user component. No new suite, migration, database reset, functional configuration change or application configuration change was introduced. Runtime verification remains pending; see tests/README.md for commands.

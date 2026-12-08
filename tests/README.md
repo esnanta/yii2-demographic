@@ -83,6 +83,15 @@ php -d output_buffering=65536 vendor/bin/codecept run
 
 Alternatively, the maintained `make test-local` target builds actors, runs `app/setup` and the project migration streams, and runs Codeception. It assumes the test database already exists.
 
+## Frontend narrative unit verification
+
+Frontend and backend unit suites reuse `tests/config/common/unit.php`, which loads the dedicated test connection from `tests/config/base.php` and configures a session-free user component. The frontend functional suite retains its separate web application configuration. Confirm the effective test database is separate from development and production before running either suite.
+
+```bash
+php vendor/bin/codecept run -c tests/frontend unit DemographicNarrativeServiceTest
+php -d output_buffering=65536 vendor/bin/codecept run -c tests/frontend functional
+```
+
 ## Family concurrency verification
 
 Run the database-backed concurrency test in the existing common unit suite:
