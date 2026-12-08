@@ -18,7 +18,7 @@ It is public and read-only; no geographic comparisons, filters or individual det
 - Education follows reference insertion order (no rank column); income follows minimum amount. Occupation displays ten populated categories plus remaining and unknown categories where applicable.
 - Religion, nationality and blood type include unknown values. Disability types may overlap; the distinct total counts living residents with active links to active reference types.
 
-The narrative uses existing aggregate counts and translated templates. It describes registered families, average current living family membership, the proportion aged 15–64 among residents with known ages, and the number aged 0–14 or 65+ per 100 residents aged 15–64. Unknown ages are reported separately; undefined ratios are explained rather than displayed as zero. This is an age-based ratio, not a measure of actual financial dependence.
+The narrative uses existing aggregate counts and translated templates through `frontend/services/DemographicNarrativeService.php`. The controller prepares text and completeness notes before rendering. The service compares recorded sex counts and identifies the largest known-age group, explicitly handling ties and missing data. It does not use AI, random selection or external services. It describes registered families, average current living family membership, the proportion aged 15–64 among residents with known ages, and the number aged 0–14 or 65+ per 100 residents aged 15–64. Unknown ages are reported separately; undefined ratios are explained rather than displayed as zero. This is an age-based ratio, not a measure of actual financial dependence.
 
 ## Implementation
 

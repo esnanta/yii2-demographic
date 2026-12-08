@@ -40,6 +40,14 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [ ] Use Yii::t placeholders, formatter and HTML encoding; test Indonesian/English, empty and partial data, and privacy.
 - [ ] Review and commit.
 
+## FD.10.1 — Rule-based narrative service (owner approved)
+- [x] Move narrative decision rules to frontend/services/DemographicNarrativeService.php.
+- [x] Prepare narrative in SiteController; keep view presentation-only.
+- [x] Compare recorded sex counts, identify largest age group or ties, and disclose incomplete data.
+- [x] Preserve localized population, family, productive-age and dependency information; use no arbitrary thresholds or AI.
+- [x] Add Indonesian translation templates and focused unit/functional coverage.
+- [ ] Owner local lint, unit and functional verification; browser review.
+
 ## FD.11 — Overview charts and socioeconomic previews
 - [ ] Add sex composition chart, including unknown sex; prefer donut only if existing Flot assets support it, otherwise use compact stacked bars.
 - [ ] Add compact age composition chart (0–14, 15–64, 65+), explicitly account for unknown age.
@@ -88,3 +96,7 @@ The owner reported all seven changed PHP files passed lint and the full frontend
 ### FD.10 implementation progress
 
 The dashboard now renders a short narrative above the KPI cards using the existing overview aggregates, localized formatting and English/Indonesian templates. The average family size is omitted if unavailable; unknown ages are disclosed, and unavailable age indicators or dependency ratios are explained. No database queries, new packages, AI services or resident-level data were added. Added presentation assertions in DashboardSummaryCept for both locales and empty/partial data. Diff review and remote commit are source-level only; PHP lint, functional execution and browser confirmation remain open.
+
+### FD.10.1 implementation progress
+
+Owner approved rule-based NLG. A single frontend service produces localized text and separate completeness notes; the controller passes the result to the presentation-only partial. Comparisons are limited to known data; ties are explicit, and no causal or socioeconomic conclusions are generated. No schema, dependencies or new queries. Unit and functional test code added; runtime verification remains pending.

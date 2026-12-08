@@ -3,6 +3,7 @@
 use common\helpers\LifeStatusHelper;
 use common\helpers\SexCodeHelper;
 use frontend\models\Dashboard;
+use frontend\services\DemographicNarrativeService;
 use PHPUnit\Framework\Assert;
 use tests\frontend\FunctionalTester;
 
@@ -47,8 +48,7 @@ try {
             Yii::$app->language = $language;
             $formatter->locale = $language;
             return Yii::$app->view->renderFile(Yii::getAlias('@frontend/views/site/_dashboard/_narrative.php'), [
-                'summary' => $summary,
-                'indicators' => $indicators,
+                'narrative' => (new DemographicNarrativeService())->generate($summary, $indicators),
             ]);
         } finally {
             Yii::$app->language = $originalLanguage;
@@ -142,12 +142,12 @@ try {
     Assert::assertStringContainsString('Unknown age: 1', $englishNarrative);
 
     $partialSummary = array_replace($summary, ['families' => 0, 'averageFamilySize' => null]);
-    $partialIndicators = array_replace($indicators, ['productiveAgeShare' => null, 'dependencyRatio' => null, 'unknownAge' => 3]);
+    $partialIndicators = array_replace($indicators, ['ageGroups' => ['0–14' => 0, '15–64' => 0, '65+' => 0], 'knownAge' => 0, 'productiveAgeShare' => null, 'dependencyRatio' => null, 'unknownAge' => 3]);
     $partialNarrative = $renderNarrative($partialSummary, $partialIndicators, 'id-ID');
     Assert::assertStringContainsString('Indikator usia belum dapat dihitung', $partialNarrative);
     Assert::assertStringNotContainsString('rata-rata', $partialNarrative);
     Assert::assertStringNotContainsString('Untuk setiap 100', $partialNarrative);
-    $noProductiveAge = $renderNarrative($summary, array_replace($indicators, ['productiveAgeShare' => 0.0, 'dependencyRatio' => null]), 'en-US');
+    $noProductiveAge = $renderNarrative($summary, array_replace($indicators, ['ageGroups' => ['0–14' => 1, '15–64' => 0, '65+' => 1], 'productiveAgeShare' => 0.0, 'dependencyRatio' => null]), 'en-US');
     Assert::assertStringContainsString('The dependency ratio is unavailable', $noProductiveAge);
     Assert::assertStringContainsString('0.0', $noProductiveAge);
 
