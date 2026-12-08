@@ -37,8 +37,8 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [x] Generate concise translated template-based narrative from the same overview aggregates; no AI or external service.
 - [x] Cover population, families, average family size, productive-age share and dependency ratio where available.
 - [x] Omit or explicitly explain unavailable indicators; avoid implying actual financial dependence or unsupported conclusions.
-- [ ] Use Yii::t placeholders, formatter and HTML encoding; test Indonesian/English, empty and partial data, and privacy.
-- [ ] Review and commit.
+- [x] Use Yii::t placeholders, formatter and HTML encoding; test Indonesian/English, empty and partial data, and privacy.
+- [x] Review and commit.
 
 ## FD.10.1 — Rule-based narrative service (owner approved)
 - [x] Move narrative decision rules to frontend/services/DemographicNarrativeService.php.
@@ -47,7 +47,7 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [x] Preserve localized population, family, productive-age and dependency information; use no arbitrary thresholds or AI.
 - [x] Add Indonesian translation templates and focused unit/functional coverage.
 - [x] Owner local PHP lint (7 files) and frontend functional verification (10 tests, 1786 assertions).
-- [ ] Resolve frontend unit suite bootstrap failure and run narrative unit test.
+- [x] Resolve frontend unit suite bootstrap failure and run narrative unit test.
 - [ ] Browser review.
 
 ## FD.10.2 — Frontend unit bootstrap repair (owner approved)
@@ -55,8 +55,9 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [x] Replace the missing frontend unit configuration reference with the existing common unit application, matching the backend pattern.
 - [x] Preserve the shared TEST_DB_* connection override and session-free identity configuration; leave functional configuration and suite transaction settings unchanged.
 - [x] Document the targeted verification commands.
-- [ ] Owner local PHP lint and narrative unit test execution.
-- [ ] Owner local frontend functional regression and dedicated database confirmation.
+- [x] Owner local PHP lint and narrative unit test execution.
+- [x] Owner local frontend functional regression.
+- [ ] Explicit dedicated test database confirmation (existing guarded dashboard tests passed).
 
 ## FD.11 — Overview charts and socioeconomic previews
 - [ ] Add sex composition chart, including unknown sex; prefer donut only if existing Flot assets support it, otherwise use compact stacked bars.
@@ -118,3 +119,7 @@ The owner reported seven changed PHP files passed lint. Codeception 5.3.7 fronte
 ### FD.10.2 implementation progress
 
 The frontend unit config previously merged web and console configuration and required a nonexistent `tests/config/unit.php`. It now delegates to `tests/config/common/unit.php`, as the backend unit config already does. The common configuration retains `tests/config/base.php` TEST_DB_* overrides and the session-free user component. No new suite, migration, database reset, functional configuration change or application configuration change was introduced. Runtime verification remains pending; see tests/README.md for commands.
+
+### Owner local verification — FD.10.2
+
+After synchronizing the corrected frontend unit configuration at `1de2028be1c280bfebaab2da2b76650377d24b83`, the owner reported PHP lint passed for `tests/config/frontend/unit.php`. Codeception 5.3.7 targeted narrative unit test passed: `OK (1 test, 13 assertions)`, 0.044 seconds, 14 MB. Full frontend functional suite passed: `OK (10 tests, 1786 assertions)`, 2.049 seconds, 32 MB. Combined: 11 tests and 1799 assertions, no errors or failures. The previously reported missing-config bootstrap error is resolved. Existing guarded dashboard tests passed; separate explicit database confirmation and browser review remain open. FD.11 implementation has not started.
