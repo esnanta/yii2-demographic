@@ -186,6 +186,14 @@ is required again when opening a new hosting terminal.
 packages from the inherited install task. Keep npm build dependencies for Webpack.
 The deploy task also installs locked production PHP dependencies for subsequent deployments.
 
+6. Initialize the application
+
+php console/yii app/setup &&
+php console/yii project-migrate/up --interactive=0 &&
+php console/yii project-rbac-migrate/up --interactive=0 &&
+npm run build
+
+
 **6. Deploy the application (SSH / terminal)**
 
 Run only after saving the completed `.env` and completing dependency installation.
