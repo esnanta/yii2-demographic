@@ -80,3 +80,7 @@ Shared locale configuration commits: `8db66c872ddd178f82eb2fb5a69690400d2e74ed` 
 ### FD.9 implementation progress
 
 Overview payload now contains unrounded demographic indicators, known and unknown age counts, and grouped age totals. The shared age/sex aggregate query is reused by population structure; the existing summary and dashboardData contracts remain unchanged. Extended DashboardSummaryCept with empty-data and birthday-boundary checks, unknown age, zero denominator and ratio reconciliation. Display labels and remaining edge-case/runtime verification stay open until subsequent batches.
+
+### Owner local verification — FD.8 and FD.9
+
+The owner reported all seven changed PHP files passed lint and the full frontend functional suite passed using Codeception 5.3.7: `OK (10 tests, 1766 assertions)`, 2.218 seconds, 32 MB memory. This verifies the current frontend functional changes through commit `e441625432b1908fb0c4d6a7d55487de552cf7c6`. Complete translation audit, explicit locale preference coverage, backend/common regression, and indicator presentation remain open. FD.10 narrative presentation is under discussion; no scope change or implementation is recorded yet.
