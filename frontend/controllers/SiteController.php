@@ -58,7 +58,17 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        return $this->render('index', (new Dashboard())->dashboardData());
+        return $this->render('index', (new Dashboard())->overviewData());
+    }
+
+    public function actionPopulation()
+    {
+        return $this->render('population', (new Dashboard())->populationData());
+    }
+
+    public function actionSocioeconomic()
+    {
+        return $this->render('socioeconomic', (new Dashboard())->socioeconomicData());
     }
 
     /**

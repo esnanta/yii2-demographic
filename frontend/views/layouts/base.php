@@ -53,6 +53,22 @@ $this->beginContent('@frontend/views/layouts/_clear.php');
                         ) ?>
                     </li>
                     <li class="nav-item">
+                        <?php echo Html::a(
+                            '<i class="nav-icon fas fa-users" aria-hidden="true"></i>' .
+                            Html::tag('p', Html::encode(Yii::t('frontend', 'Population'))),
+                            ['/site/population'],
+                            ['class' => ['nav-link', $route === 'site/population' ? 'active' : null]]
+                        ) ?>
+                    </li>
+                    <li class="nav-item">
+                        <?php echo Html::a(
+                            '<i class="nav-icon fas fa-chart-bar" aria-hidden="true"></i>' .
+                            Html::tag('p', Html::encode(Yii::t('frontend', 'Socioeconomic'))),
+                            ['/site/socioeconomic'],
+                            ['class' => ['nav-link', $route === 'site/socioeconomic' ? 'active' : null]]
+                        ) ?>
+                    </li>
+                    <li class="nav-item">
                         <?php if ($isGuest): ?>
                             <?php echo Html::a(
                                 '<i class="nav-icon fas fa-sign-in-alt" aria-hidden="true"></i>' .

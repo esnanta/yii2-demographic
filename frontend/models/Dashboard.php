@@ -50,6 +50,39 @@ class Dashboard extends Model
         ];
     }
 
+    public function overviewData(?DateTimeImmutable $asOf = null): array
+    {
+        $asOf ??= new DateTimeImmutable('today');
+        $events = $this->eventTrends($asOf);
+
+        return [
+            'summary' => $this->buildSummary($asOf, $events, $this->familyComposition($asOf)),
+            'eventTrends' => $events,
+        ];
+    }
+
+    public function populationData(?DateTimeImmutable $asOf = null): array
+    {
+        $asOf ??= new DateTimeImmutable('today');
+
+        return [
+            'asOf' => $asOf->format('Y-m-d'),
+            'populationStructure' => $this->populationStructure($asOf),
+            'familyComposition' => $this->familyComposition($asOf),
+        ];
+    }
+
+    public function socioeconomicData(?DateTimeImmutable $asOf = null): array
+    {
+        $asOf ??= new DateTimeImmutable('today');
+
+        return [
+            'asOf' => $asOf->format('Y-m-d'),
+            'socioeconomic' => $this->socioeconomicDistribution(),
+            'characteristics' => $this->residentCharacteristics(),
+        ];
+    }
+
     private function buildSummary(DateTimeImmutable $asOf, array $events, array $families): array
     {
         $date = $asOf->format('Y-m-d');

@@ -80,6 +80,8 @@ return [
     'Search' => '',
     'Sorry, we are unable to resend activation link for email provided.' => 'Maaf, kami tidak berhasil mengirim ulang link aktivasi ke surel tersebut',
     'Dashboard' => 'Dasbor',
+    'Population' => 'Kependudukan',
+    'Socioeconomic' => 'Sosial Ekonomi',
     'Village demographic statistics as of {date}.' => 'Statistik demografi desa per {date}.',
     'Living population' => 'Penduduk hidup',
     'Families' => 'Keluarga',
