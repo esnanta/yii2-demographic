@@ -46,7 +46,9 @@ Preserve the three peer public pages and Login/Logout as the last sidebar item. 
 - [x] Compare recorded sex counts, identify largest age group or ties, and disclose incomplete data.
 - [x] Preserve localized population, family, productive-age and dependency information; use no arbitrary thresholds or AI.
 - [x] Add Indonesian translation templates and focused unit/functional coverage.
-- [ ] Owner local lint, unit and functional verification; browser review.
+- [x] Owner local PHP lint (7 files) and frontend functional verification (10 tests, 1786 assertions).
+- [ ] Resolve frontend unit suite bootstrap failure and run narrative unit test.
+- [ ] Browser review.
 
 ## FD.11 — Overview charts and socioeconomic previews
 - [ ] Add sex composition chart, including unknown sex; prefer donut only if existing Flot assets support it, otherwise use compact stacked bars.
@@ -100,3 +102,7 @@ The dashboard now renders a short narrative above the KPI cards using the existi
 ### FD.10.1 implementation progress
 
 Owner approved rule-based NLG. A single frontend service produces localized text and separate completeness notes; the controller passes the result to the presentation-only partial. Comparisons are limited to known data; ties are explicit, and no causal or socioeconomic conclusions are generated. No schema, dependencies or new queries. Unit and functional test code added; runtime verification remains pending.
+
+### Owner local verification — FD.10.1
+
+The owner reported seven changed PHP files passed lint. Codeception 5.3.7 frontend functional suite passed: `OK (10 tests, 1786 assertions)`, 2.408 seconds, 32 MB memory. The targeted frontend unit test `DemographicNarrativeServiceTest` stopped at bootstrap with `Tests: 1, Assertions: 0, Errors: 1`: `tests/config/frontend/unit.php:13` requires missing `tests/config/unit.php`. No unit assertions ran. This is a pre-existing suite configuration issue; do not count unit verification as passed. A narrowly scoped configuration repair requires review/owner approval before implementation. Browser verification remains open.
