@@ -14,9 +14,10 @@ require $app . '/common/config/bootstrap.php';
 $config = require $app . '/storage/config/base.php';
 
 // Use the published web root and public URL, not the private checkout.
+$baseUrl = rtrim((string) env('STORAGE_BASE_URL'), '/');
 $config['aliases']['@webroot'] = __DIR__;
-$config['aliases']['@web'] = env('STORAGE_BASE_URL');
-$config['components']['request']['baseUrl'] = env('STORAGE_BASE_URL');
-$config['components']['request']['scriptUrl'] = env('STORAGE_BASE_URL') . '/index.php';
+$config['aliases']['@web'] = $baseUrl;
+$config['components']['request']['baseUrl'] = $baseUrl;
+$config['components']['request']['scriptUrl'] = $baseUrl . '/index.php';
 
 (new Application($config))->run();
