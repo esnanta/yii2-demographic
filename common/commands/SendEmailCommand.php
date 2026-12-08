@@ -4,7 +4,6 @@ namespace common\commands;
 
 use trntv\bus\interfaces\SelfHandlingCommand;
 use yii\base\BaseObject;
-use yii\swiftmailer\Message;
 
 /**
  * @author Eugene Terentev <eugene@terentev.net>
@@ -57,7 +56,7 @@ class SendEmailCommand extends BaseObject implements SelfHandlingCommand
         if (!$command->body) {
             $message = \Yii::$app->mailer->compose($command->view, $command->params);
         } else {
-            $message = new Message();
+            $message = \Yii::$app->mailer->compose();
             if ($command->isHtml()) {
                 $message->setHtmlBody($command->body);
             } else {
