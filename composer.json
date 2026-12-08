@@ -58,7 +58,8 @@
     "yiisoft/yii2-queue": "^2.3.8",
     "yii-starter-kit/yii2-glide": "^2.0",
     "studio-42/elfinder": "^2.1.70",
-    "phpoffice/phpspreadsheet": "^5.12"
+    "phpoffice/phpspreadsheet": "^5.12",
+    "ext-pdo": "*"
   },
   "require-dev": {
     "yiisoft/yii2-debug": "^2.0.0",

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c05b72e443475d628c3d5498bace6122",
+    "content-hash": "a536337dbdd13cfca0ae30f8c88bf5a1",
     "packages": [
         {
             "name": "alexantr/yii2-elfinder",
@@ -10687,7 +10687,8 @@
     "platform": {
         "php": "^8.4",
         "ext-intl": "*",
-        "ext-gd": "*"
+        "ext-gd": "*",
+        "ext-pdo": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"
