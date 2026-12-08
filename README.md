@@ -12,7 +12,7 @@ records, demographic events, and public aggregate statistics.
 | Composer | 2.x |
 | Node.js / npm | Node.js 24+ for asset builds |
 | Web server | Apache with PHP and rewrite support |
-| Hosting only | Bash, rsync, Apache 2.4 with .htaccess and symlink support |
+| Hosting only | Bash, make (for environment setup), standard Linux utilities, Apache 2.4 with .htaccess and symlink support |
 | [Taskctl](https://github.com/taskctl/taskctl) | Optional command runner |
 | Docker / Compose v2 | Optional alternative |
 
@@ -39,14 +39,13 @@ composer install && npm ci
 
 **2. Configure the local environment**
 
-Create a local MySQL database and its user. Create .env only if it is missing:
+Create a local MySQL database and its user. For first-time setup, create the environment file:
 
 ```bash
-if [ ! -e .env ] && [ ! -L .env ]; then
-    (umask 077; cp .env.dist .env)
-fi
-nano .env
+make env
 ```
+
+Or use `taskctl build:env`. Run either command only if `.env` does not exist, then edit `.env`.
 
 Set the local database connection and application URLs. Use YII_ENV=dev,
 YII_DEBUG=1 and LINK_ASSETS=1. See the [local Apache guide](docs/installation_project.md#apache-on-linux-single-domain-development-setup)
@@ -92,34 +91,28 @@ then use SSH or the hosting terminal for commands.
 
 ### First hosting installation
 
-**1. Checkout the repository using the hosting Git feature**
+**1. Checkout the repository and install hosting tools**
 
-Use the authorized repository URL and the branch intended for deployment (dev for
-current deployment testing). Set the checkout path to:
+Use the hosting Git feature to check out the authorized repository and deployment
+branch (dev for current deployment testing) into `$HOME/repositories/yii2-demographic`.
+Do not check out the repository into public_html. The hosting pipeline creates
+`$HOME/public_html/demographic` and publishes only web files. API is not published.
 
-```text
-$HOME/repositories/yii2-demographic
-```
-
-Do not clone or automatically copy the repository into public_html. The hosting
-pipeline publishes only web files to $HOME/public_html/demographic. The public target
-must not exist before hosting:install; the pipeline creates it. API is not published.
-
-**2. Install hosting tools (SSH / terminal)**
-
-Select PHP CLI 8.4+ and Node.js 24+ using your hosting provider's tools first.
+Select PHP CLI 8.4+ using the hosting provider's tools. Open the
+hosting terminal in your home directory and run:
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
+cd repositories/yii2-demographic &&
 bash scripts/hosting/install-tools.sh &&
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-This installs missing Composer and Taskctl without sudo. See
+This installs missing Composer and Taskctl, and Node.js 24 with bundled npm if needed, without sudo. See
 [Installing hosting tools](docs/installation_project.md#installing-hosting-tools)
-for requirements and persistent PATH configuration.
+for requirements and persistent PATH configuration. Stay in the repository directory
+for the remaining installation steps.
 
-**3. Verify hosting requirements (SSH / terminal)**
+**2. Verify hosting requirements (SSH / terminal)**
 
 ```bash
 php -v
@@ -127,49 +120,53 @@ composer --version
 taskctl --version
 node --version
 npm --version
-rsync --version
 ```
 
 Confirm PHP 8.4+, Composer 2, Node.js 24+, and MySQL server 8.4+ in the hosting panel.
-Resolve missing tools or incompatible versions before continuing.
+The bootstrap checks CLI requirements; confirm MySQL and Apache separately. Resolve any errors before continuing.
 
-**4. Create the database (hosting control panel)**
+**3. Create the database manually (hosting control panel)**
 
-Create a dedicated empty MySQL database and database user with the required schema
-and data permissions. Do not use an existing News or test database. Record the database
-name, host, username and password. Ensure HTTPS is configured and restrict web access
+Create a dedicated empty MySQL database and user, then grant the user access to that database.
+Record its name, host, username and password. Do not use a News or test database. Ensure HTTPS is configured and restrict web access
 to the new application during setup (for example through hosting access controls).
 
-**5. Configure production .env (SSH / terminal)**
+**4. Configure production .env (SSH / terminal)**
+
+After creating the database, run (or copy `.env.dist` to `.env` in the hosting file manager if make is unavailable; do not overwrite an existing file):
 
 ```bash
-cd "$HOME/repositories/yii2-demographic"
-if [ ! -e .env ] && [ ! -L .env ]; then
-    (umask 077; cp .env.dist .env)
-fi
-nano .env
+make env && nano .env
 ```
 
-In .env, activate the commented hosting settings and comment out the corresponding
-local/Docker settings. Set YII_ENV=prod, YII_DEBUG=0 and LINK_ASSETS=0. Edit DB_DSN,
-DB_USERNAME, DB_PASSWORD, email settings and the three HOST_INFO values using the
-actual HTTPS origin (no trailing slash). Use the hosting BASE_URL paths and comment
-out API_HOST_INFO. Keep only one active assignment per variable. Keep generated-key placeholders for
-first installation; never overwrite an existing .env or change the installed table prefix.
-See [configuration](docs/configuration.md) for details.
+The Makefile creates `.env` only if missing. Enable the hosting settings and disable the corresponding local/Docker settings:
 
-**6. Install and deploy the application (SSH / terminal)**
+- `YII_ENV=prod`, `YII_DEBUG=0`, `LINK_ASSETS=0`.
+- `DB_DSN`: actual database host and name.
+- `DB_USERNAME`, `DB_PASSWORD`: credentials created in step 3.
+- `DB_TABLE_PREFIX`: keep the chosen prefix.
+- `HOST_INFO` values: actual HTTPS origin without a trailing slash.
+- `BASE_URL` values: use the hosting paths; disable `API_HOST_INFO`.
+- Email settings.
+
+Keep one active assignment per variable, preserve existing keys and table prefix, and leave generated-key placeholders for first installation. See [configuration](docs/configuration.md).
+
+**5. Install and deploy the application (SSH / terminal)**
+
+Run only after saving the completed `.env`. The pipeline verifies database connectivity
+before running any Yii console command.
 
 ```bash
-taskctl -c taskctl.hosting.yaml hosting:install
+taskctl -c taskctl.hosting.yaml deploy
 ```
 
-This installs dependencies, generates missing placeholder keys, builds assets, applies
-the four migration streams and publishes web files with storage linkage and permissions.
-Stop if a step fails; inspect its error before proceeding. Do not delete uploads or
-reset the database to retry.
+Run the same `deploy` command for first installation, updates and redeployment.
+It installs dependencies, builds assets, applies pending migrations and publishes web files.
+Existing `.env`, generated keys and uploads are preserved. For subsequent runs, back up
+data, restrict access, stop concurrent writes and synchronize the Git checkout first.
+Publication is not atomic; stop and inspect any failure before retrying.
 
-**7. Verify before opening public access**
+**6. Verify before opening public access**
 
 Replace example.com with your hosting domain:
 
@@ -185,37 +182,6 @@ removing the hosting access restriction. Confirm that private files, executable
 uploads and directory listings are not accessible. Actual hosting verification is
 still required.
 
-### Hosting update
-
-For an existing hosting installation only:
-
-1. Back up the database, uploads, .env and deployment. Schedule maintenance and stop writes.
-2. Update the private checkout to the intended revision using the hosting Git feature.
-   Do not publish the repository itself through that feature.
-3. Run on the hosting terminal:
-
-```bash
-cd "$HOME/repositories/yii2-demographic"
-export PATH="$HOME/.local/bin:$PATH"
-taskctl -c taskctl.hosting.yaml hosting:update
-```
-
-4. Repeat the hosting verification checks before reopening the site.
-
-The update preserves keys and applies pending migrations. Publication is not atomic;
-see [hosting installation and recovery](docs/installation_project.md#initial-installation-and-updates).
-
-### Hosting redeploy (publication only)
-
-Use only when dependencies, migrations and built assets are already ready.
-Back up the deployment and stop concurrent writes first.
-
-```bash
-cd "$HOME/repositories/yii2-demographic"
-export PATH="$HOME/.local/bin:$PATH"
-taskctl -c taskctl.hosting.yaml hosting:deploy
-```
-
 ### Hosting without Taskctl
 
 Run the equivalent commands on the hosting terminal from the private checkout.
@@ -223,9 +189,8 @@ Composer is still required.
 
 | Operation | Command |
 | --- | --- |
-| Install | `bash scripts/hosting/prepare.sh install && bash scripts/hosting/deploy.sh` |
-| Update | `bash scripts/hosting/prepare.sh update && bash scripts/hosting/deploy.sh` |
-| Redeploy | `bash scripts/hosting/deploy.sh` |
+| Initialize .env | `make env` |
+| Install | `bash scripts/hosting/prepare.sh && bash scripts/hosting/deploy.sh` |
 
 ## Docker (optional)
 

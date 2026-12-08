@@ -97,3 +97,15 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-07 — Reorganized README at owner request into independent local installation/update and hosting first installation/update/redeploy workflows. Hosting steps distinguish control-panel Git/database setup from terminal commands, simplify environment settings and preserve private checkout/publication separation. No hosting runtime execution in this documentation change.
 
 - 2026-12-07 — Owner requested one environment template. Merged commented production alternatives into .env.dist, removed the separate hosting template and updated instructions and prepare.sh error text. Existing active local/Docker assignments preserved; runtime testing remains pending.
+
+- 2026-12-07 — Hosting owner reported PHP 8.4.28, Composer 2.9.8, Taskctl 1.4.2, Node 20.19.2, npm 10.8.2 and missing rsync. Approved user-local Node bootstrap and removal of rsync dependency. Replaced managed static tree synchronization with staged regular-file copying and scoped replacement, preserving uploads and Yii-generated assets. Added basic PHP extension checks. Real hosting downloads, full deployment and runtime regression remain pending.
+
+- 2026-12-07 — Owner requested hosting-only environment initialization using the existing Taskctl convention. Added hosting build:env task and dedicated no-overwrite shell script, with manual equivalent. Local taskctl.yaml, .env.dist and local README instructions remain unchanged. Runtime Taskctl verification pending.
+
+- 2026-12-07 — Owner narrowed hosting scope to first installation. Removed standalone update/redeploy pipelines and prepare modes; publication now refuses any existing target and never clears managed public directories. README and hosting guide updated. Local workflow unchanged. Runtime verification remains pending.
+
+- 2026-12-07 — Owner clarified that hosting:install must cover repeat installation, update and redeployment without separate pipelines. Restored scoped managed-static replacement and existing-target validation, with an additional target preflight before dependency installation and migrations. Kept build:env separate, preserved existing generated keys via starter-kit placeholder-only generation, and documented backups/maintenance. Runtime verification pending.
+
+- 2026-12-08 — Clarified manual database provisioning before environment configuration and hosting:install. Added a PDO connection check with selected-database validation before Yii console commands; errors do not print database credentials. Kept build:env independent. Live hosting verification pending.
+
+- 2026-12-08 — Owner reported the hosting terminal still lists legacy pipelines and requested one deploy command. Replaced hosting Taskctl configuration with a single deploy task chaining preparation and publication with checked exits. Reused inherited make env, removed redundant hosting env-init script, and updated documentation. Hosting checkout must be synchronized; actual Taskctl execution remains pending.
