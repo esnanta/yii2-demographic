@@ -26,6 +26,11 @@
     "issues": "https://github.com/yii2-starter-kit/yii2-starter-kit/issues?state=open",
     "source": "https://github.com/yii2-starter-kit/yii2-starter-kit"
   },
+  "autoload": {
+    "classmap": [
+      "scripts/compatibility/SitemapedPatch.php"
+    ]
+  },
   "require": {
     "php": "^8.4",
     "ext-intl": "*",
