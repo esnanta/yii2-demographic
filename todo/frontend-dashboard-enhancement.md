@@ -1,0 +1,74 @@
+# TODO — Frontend Dashboard Enhancement (FD.8–FD.13)
+
+Status: owner approved the dashboard layout and requested a shared Indonesian default and a roadmap before implementation. This document records planned work, not implemented behavior.
+
+## Baseline and scope
+- [x] Confirm dev HEAD and inspect shared locale configuration and Indonesian message catalogs.
+- [x] Record owner approval of the dashboard layout and common-only locale configuration.
+- [x] Record initial translation gaps: empty Search, Create Rule and Rules entries; Reset password typo; inconsistent Male/Female, Username and Password terminology. Actual usage still needs auditing.
+- [ ] Close the previous navigation roadmap after confirming remaining browser checks; owner reports the display is correct, but explicit fallback and resize checks are not yet reported.
+- [ ] Recheck dev HEAD, applicable AGENTS.md, documentation, dependencies and tests before implementation.
+
+Preserve the three peer public pages and Login/Logout as the last sidebar item. Keep existing eight KPIs and thirteen charts across the public pages. The overview gains concise indicators and previews without replacing the detailed pages. Use existing Yii2 MVC, Flot, Bootstrap 4, AdminLTE and Font Awesome. No schema changes, new dependencies unless justified, geographic charts, resident-level disclosures, external AI or historical estimates unsupported by data.
+
+## FD.8 — Shared default language and translation coverage
+- [ ] Set language to id-ID in common/config/base.php; preserve sourceLanguage en-US.
+- [ ] Disable automatic browser language preference in common/config/web.php; do not add frontend locale configuration or duplicate LocaleBehavior.
+- [ ] Preserve explicit locale cookie, profile preference and force-update behavior; verify fresh guests, English browser preference and explicit locale changes.
+- [ ] Audit all active public frontend routes, layouts, authentication pages, form labels, validation, flash messages, error/empty states, ARIA labels, chart labels/tooltips, legends and JavaScript-visible strings.
+- [ ] Compare used Yii::t keys against common/messages/id/frontend.php and common/messages/id/common.php; inspect missing, empty, obsolete and inconsistent entries. Include other message categories if used by frontend.
+- [ ] Correct active translation gaps and inconsistent terminology; preserve placeholders, markup and English source keys; do not blindly delete unused inherited messages.
+- [ ] Audit reference labels stored in database separately from UI messages; preserve canonical reference data and avoid schema changes.
+- [ ] Check shared backend Indonesian catalog and user-visible messages affected by the global default; cover inherited configuration in other applications and locale-sensitive console/API behavior where applicable.
+- [ ] Verify Indonesian number, percent and date formatting through existing Yii formatter and Intl.NumberFormat; do not change timezone as part of locale work.
+- [ ] Add focused locale/translation regression tests; lint, review and commit.
+
+## FD.9 — Derived demographic indicators
+- [ ] Reuse living-resident and age aggregation scopes in frontend/models/Dashboard.php; compute overview data without loading unrelated detailed distributions or individual records.
+- [ ] Sex ratio = male / female * 100 (males per 100 females); unknown sex is reported separately.
+- [ ] Productive-age share = ages 15–64 / known-age population * 100; explicitly label denominator and show unknown-age count.
+- [ ] Dependency ratio = (ages 0–14 + ages 65+) / ages 15–64 * 100; this is demographic, not actual economic dependence.
+- [ ] Child and older-age shares use known-age population as denominator; aging index = ages 65+ / ages 0–14 * 100 if useful for overview supporting data.
+- [ ] Preserve average family size and existing event KPI definitions; avoid duplicating cards.
+- [ ] Zero denominator => unavailable, not zero; valid zero numerator => zero. Round only for display. Keep same as-of date and reconcile counts.
+- [ ] Add deterministic tests for age boundaries, unknown age/sex, empty population, zero denominators, soft deletes and numeric reconciliation; lint, review and commit.
+
+## FD.10 — Automatic narrative
+- [ ] Generate concise translated template-based narrative from the same overview aggregates; no AI or external service.
+- [ ] Cover population, families, average family size, productive-age share and dependency ratio where available.
+- [ ] Omit or explicitly explain unavailable indicators; avoid implying actual financial dependence or unsupported conclusions.
+- [ ] Use Yii::t placeholders, formatter and HTML encoding; test Indonesian/English, empty and partial data, and privacy.
+- [ ] Review and commit.
+
+## FD.11 — Overview charts and socioeconomic previews
+- [ ] Add sex composition chart, including unknown sex; prefer donut only if existing Flot assets support it, otherwise use compact stacked bars.
+- [ ] Add compact age composition chart (0–14, 15–64, 65+), explicitly account for unknown age.
+- [ ] Provide concise dominant education, occupation and income previews using existing reference aggregates; exclude unknown from dominant known category selection, show unknown counts separately, handle ties deterministically and distinguish no income from unknown.
+- [ ] Label denominators, avoid misleading comparisons, maintain aggregate table/text alternatives, empty states, localized tooltips and resize behavior.
+- [ ] Keep complete detailed charts on Population and Socioeconomic pages; preserve existing chart IDs/contracts where practical.
+- [ ] Add focused aggregate and rendering tests; review query scope and commit.
+
+## FD.12 — Approved overview layout
+- [ ] Dashboard heading and as-of date.
+- [ ] Narrative summary.
+- [ ] KPI row: living population, families, males, females.
+- [ ] Indicator row: sex ratio, productive-age share, dependency ratio, average family size.
+- [ ] Two compact charts: sex and age composition.
+- [ ] Three compact previews: dominant education, occupation and income.
+- [ ] Current-year event cards: marriages, divorces, deaths.
+- [ ] Existing five-year marriage/divorce trend and mortality trend.
+- [ ] Use responsive Bootstrap cards and existing visual conventions; ensure mobile stacking, accessible headings, no horizontal overflow, and no nested sidebar menus.
+- [ ] Verify all existing indicators remain available and navigation/login behavior is preserved; review and commit.
+
+## FD.13 — Documentation, integration and regression
+- [ ] Update docs/frontend-dashboard.md and relevant locale/configuration documentation to describe implemented behavior and statistical definitions.
+- [ ] Update existing functional tests without weakening aggregate-only/privacy assertions; verify new indicators, narrative, chart markup, locale and empty states.
+- [ ] Run changed PHP lint and relevant JavaScript syntax checks; targeted frontend tests, full frontend functional suite, affected backend/common tests and final regression per AGENTS.md and tests/README.md.
+- [ ] Verify dedicated TEST_DB_* database before test writes; do not use production data or destructive resets.
+- [ ] Owner browser verification: Indonesian first visit, explicit locale override, all three pages, login/logout, chart rendering/fallback/tooltips, desktop/mobile widths, sidebar resize and console/network errors.
+- [ ] Review query counts and performance locally; avoid N+1, full record materialization and unnecessary chart duplication.
+- [ ] Record actual commands, results, limitations and commit hashes per batch; mark only verified work complete.
+- [ ] Verify remote dev HEAD and provide separate git pull --ff-only origin dev command plus grouped verification commands.
+
+## Workflow
+Related tasks may be batched into coherent commits for speed. Work exclusively on dev, use English source/comments/tests/commit messages, preserve unrelated changes, and never force-push. Follow root and test instructions. No runtime verification is claimed in this planning commit. Future indicators requiring reliable historical population, births, migration or area data remain out of scope.
