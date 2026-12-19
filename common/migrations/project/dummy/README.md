@@ -29,11 +29,17 @@ Never use `project-dummy-migrate/fresh`: it drops the schema, not just dummy dat
 
 Events include 35 ongoing marriages, 10 ended by spouse death, 10 sequential divorces and five proposal/engagement-only records. Deaths comprise 10 spouses, eight parents and two children; no family head dies.
 
+New dummy death records use the death date as their synthetic `issued_date`.
+
 The reference date is `2026-12-05`; local random generators use fixed seeds. Resident and membership numbers are `family number * 10 + slot` (head `1`, spouse `2`, children `3–6`, parent `7`). Reapplication preserves UUIDs, business fields and relationships, but numeric IDs and audit timestamps may differ. Status transitions increment resident versions once per migration direction.
 
 ## Rollback and import testing
 
 Each migration is atomic; the complete up/down sequence is not. If it stops partway, inspect history and resolve the reported prerequisite or dependency before retrying. Rollback validates owned records and rejects changed or missing business data and external legal events involving dummy residents. Household rollback permits advanced resident versions when business fields are restored; foreign keys protect other dependents. Changed references can also block rollback. Do not force cleanup by marking migrations or disabling foreign keys.
+
+The event rollback also requires each dummy death's `issued_date` to match its
+death date. Previously applied datasets with a different value are rejected and
+must be reviewed before any cleanup; the migration does not update existing rows.
 
 Rollback removes only migration-owned UUIDs, not manually created or XLSX-imported residents. Soft-deleted residents retain their reserved NIK. For repeated imports, use unused synthetic NIKs or a separate disposable database. Physical cleanup requires identifying the exact records, inspecting dependencies including deleted rows, backing up, and reviewing the targeted operation; do not truncate residents. For a full disposable database rebuild, see [destructive development reset](../../../../docs/console_project.md#destructive-development-reset).
 
