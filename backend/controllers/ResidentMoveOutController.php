@@ -41,10 +41,12 @@ class ResidentMoveOutController extends BaseController
 
         $searchModel = new ResidentMoveOutSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider->query->with(['applicant']);
 
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
+            'options' => $this->referenceOptions($searchModel),
         ]);
     }
 
@@ -89,6 +91,7 @@ class ResidentMoveOutController extends BaseController
 
         return $this->render('create', [
             'model' => $model,
+            'options' => $this->referenceOptions($model),
         ]);
     }
 
@@ -135,7 +138,18 @@ class ResidentMoveOutController extends BaseController
 
         return $this->render('update', [
             'model' => $model,
+            'options' => $this->referenceOptions($model),
         ]);
+    }
+
+    private function referenceOptions(ResidentMoveOut $model): array
+    {
+        return [
+            'applicant_id' => \backend\components\SelectedReferenceOptions::forAttribute(
+                $model, 'applicant_id', Yii::$app->user->can('resident.index'),
+                [\common\models\Resident::class, 'selectedReferenceOptions']
+            ),
+        ];
     }
 
     /**
@@ -147,7 +161,7 @@ class ResidentMoveOutController extends BaseController
      */
     protected function findModel(int $id): ResidentMoveOut
     {
-        $model = ResidentMoveOut::find()->andWhere(['id' => $id])->one();
+        $model = ResidentMoveOut::find()->andWhere(['id' => $id])->with(['applicant'])->one();
         if ($model !== null) {
             return $model;
         }

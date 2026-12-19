@@ -42,12 +42,12 @@ class ResidentMoveInController extends BaseController
         $searchModel = new ResidentMoveInSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
         // Existing application-owned search models may predate the relation columns.
-        $dataProvider->query->with(['destinationVillage']);
+        $dataProvider->query->with(['destinationVillage', 'destinationFamily']);
 
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
-            'options' => $this->referenceOptions($searchModel, ['destination_village_id']),
+            'options' => $this->referenceOptions($searchModel, ['destination_village_id', 'destination_family_id']),
         ]);
     }
 
@@ -61,7 +61,7 @@ class ResidentMoveInController extends BaseController
     public function actionView(int $id): string
     {
         $this->checkAccess('residentMoveIn.view');
-        $model = $this->findModel($id, ['destinationVillage']);
+        $model = $this->findModel($id, ['destinationVillage', 'destinationFamily']);
         $this->checkAccess('residentMoveIn.view', $model);
 
         return $this->render('view', [
@@ -92,7 +92,7 @@ class ResidentMoveInController extends BaseController
 
         return $this->render('create', [
             'model' => $model,
-            'options' => $this->referenceOptions($model, ['destination_village_id']),
+            'options' => $this->referenceOptions($model, ['destination_village_id', 'destination_family_id']),
         ]);
     }
 
@@ -139,7 +139,7 @@ class ResidentMoveInController extends BaseController
 
         return $this->render('update', [
             'model' => $model,
-            'options' => $this->referenceOptions($model, ['destination_village_id']),
+            'options' => $this->referenceOptions($model, ['destination_village_id', 'destination_family_id']),
         ]);
     }
 
@@ -166,6 +166,10 @@ class ResidentMoveInController extends BaseController
         foreach ($attributes as $attribute) {
             $options[$attribute] = match ($attribute) {
                 'destination_village_id' => \common\models\Village::referenceOptions(),
+                'destination_family_id' => \backend\components\SelectedReferenceOptions::forAttribute(
+                    $model, $attribute, Yii::$app->user->can('family.index'),
+                    [\common\models\Family::class, 'selectedReferenceOptions']
+                ),
             };
         }
 
