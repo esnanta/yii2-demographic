@@ -1,6 +1,8 @@
 <?php
 
 use common\widgets\ActionColumn;
+use common\helpers\DemographicEventCodeHelper as Codes;
+use backend\widgets\ReferenceSelect;
 use rmrevin\yii\fontawesome\FAS;
 use yii\grid\GridView;
 use yii\grid\SerialColumn;
@@ -40,8 +42,8 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['class' => SerialColumn::class],
                     [
                         'attribute' => 'movement_scope',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'movement_scope', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::movementScopes(), $model->movement_scope),
+                        'filter' => Codes::withCurrent(Codes::movementScopes(), $searchModel->movement_scope),
                     ],
                     'document_number',
                     [
@@ -56,29 +58,33 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                     [
                         'attribute' => 'applicant_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'applicant_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Yii::$app->user->can('resident.index') ? ($model->applicant?->resident_name ?? '#' . $model->applicant_id) : '#' . $model->applicant_id,
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'applicant_id',
+                            'data' => $options['applicant_id'], 'route' => ['/resident/reference-search'],
+                            'options' => ['disabled' => !Yii::$app->user->can('resident.index')],
+                        ]),
                     ],
                     [
                         'attribute' => 'move_reason',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'move_reason', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::moveReasons(), $model->move_reason),
+                        'filter' => Codes::withCurrent(Codes::moveReasons(), $searchModel->move_reason),
                     ],
                     'move_reason_other',
                     [
                         'attribute' => 'movement_kind',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'movement_kind', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::movementKinds(), $model->movement_kind),
+                        'filter' => Codes::withCurrent(Codes::movementKinds(), $searchModel->movement_kind),
                     ],
                     [
                         'attribute' => 'remaining_family_register_status',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'remaining_family_register_status', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::familyRegisterStatuses(), $model->remaining_family_register_status),
+                        'filter' => Codes::withCurrent(Codes::familyRegisterStatuses(), $searchModel->remaining_family_register_status),
                     ],
                     [
                         'attribute' => 'moving_family_register_status',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'moving_family_register_status', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::familyRegisterStatuses(), $model->moving_family_register_status),
+                        'filter' => Codes::withCurrent(Codes::familyRegisterStatuses(), $searchModel->moving_family_register_status),
                     ],
                     'destination_address:ntext',
                     'destination_rt',

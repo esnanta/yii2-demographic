@@ -55,8 +55,14 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
 
                     [
+                        'attribute' => 'document_number',
+                    ],
+                    [
                         'attribute' => 'resident_id',
                         'value' => static fn ($model) => $model->resident?->resident_name,
+                    ],
+                    [
+                        'attribute' => 'issued_date',
                     ],
                     [
                         'attribute' => 'death_date',

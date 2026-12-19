@@ -1,6 +1,8 @@
 <?php
 
 use common\widgets\ActionColumn;
+use common\helpers\DemographicEventCodeHelper as Codes;
+use backend\widgets\ReferenceSelect;
 use rmrevin\yii\fontawesome\FAS;
 use yii\grid\GridView;
 use yii\grid\SerialColumn;
@@ -46,25 +48,35 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                     [
                         'attribute' => 'family_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'family_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => $model->family_id === null ? null : (Yii::$app->user->can('family.index') ? ($model->family?->family_register_number ?: '#' . $model->family_id) : '#' . $model->family_id),
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'family_id', 'data' => $options['family_id'],
+                            'route' => ['/family/reference-search'], 'options' => ['disabled' => !Yii::$app->user->can('family.index')],
+                        ]),
                     ],
                     'head_of_family_name',
                     [
                         'attribute' => 'resident_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'resident_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Yii::$app->user->can('resident.index') ? ($model->resident?->resident_name ?? '#' . $model->resident_id) : '#' . $model->resident_id,
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'resident_id', 'data' => $options['resident_id'],
+                            'route' => ['/resident/reference-search'], 'options' => ['disabled' => !Yii::$app->user->can('resident.index')],
+                        ]),
                     ],
                     [
                         'attribute' => 'family_member_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'family_member_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => $model->family_member_id === null ? null : (Yii::$app->user->can('familyMember.index') && Yii::$app->user->can('resident.index') && Yii::$app->user->can('family.index') ? ($model->familyMember?->resident?->resident_name ?? '#' . $model->family_member_id) : '#' . $model->family_member_id),
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'family_member_id', 'data' => $options['family_member_id'],
+                            'route' => ['/family-member/reference-search'],
+                            'options' => ['disabled' => !Yii::$app->user->can('familyMember.index') || !Yii::$app->user->can('family.index') || !Yii::$app->user->can('resident.index')],
+                        ]),
                     ],
                     'birth_time:time',
                     [
                         'attribute' => 'birth_type',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'birth_type', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::birthTypes(), $model->birth_type),
+                        'filter' => Codes::withCurrent(Codes::birthTypes(), $searchModel->birth_type),
                     ],
                     [
                         'attribute' => 'birth_weight',
@@ -83,8 +95,11 @@ $this->params['breadcrumbs'][] = $this->title;
                     ],
                     [
                         'attribute' => 'mother_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'mother_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => $model->mother_id === null ? null : (Yii::$app->user->can('resident.index') ? ($model->mother?->resident_name ?? '#' . $model->mother_id) : '#' . $model->mother_id),
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'mother_id', 'data' => $options['mother_id'],
+                            'route' => ['/resident/reference-search'], 'options' => ['disabled' => !Yii::$app->user->can('resident.index')],
+                        ]),
                     ],
                     'mother_name',
                     'mother_identity_number',
@@ -97,8 +112,11 @@ $this->params['breadcrumbs'][] = $this->title;
                     'mother_address:ntext',
                     [
                         'attribute' => 'father_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'father_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => $model->father_id === null ? null : (Yii::$app->user->can('resident.index') ? ($model->father?->resident_name ?? '#' . $model->father_id) : '#' . $model->father_id),
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'father_id', 'data' => $options['father_id'],
+                            'route' => ['/resident/reference-search'], 'options' => ['disabled' => !Yii::$app->user->can('resident.index')],
+                        ]),
                     ],
                     'father_name',
                     'father_identity_number',
@@ -111,8 +129,11 @@ $this->params['breadcrumbs'][] = $this->title;
                     'father_address:ntext',
                     [
                         'attribute' => 'informant_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'informant_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => $model->informant_id === null ? null : (Yii::$app->user->can('resident.index') ? ($model->informant?->resident_name ?? '#' . $model->informant_id) : '#' . $model->informant_id),
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'informant_id', 'data' => $options['informant_id'],
+                            'route' => ['/resident/reference-search'], 'options' => ['disabled' => !Yii::$app->user->can('resident.index')],
+                        ]),
                     ],
                     'informant_name',
                     'informant_identity_number',

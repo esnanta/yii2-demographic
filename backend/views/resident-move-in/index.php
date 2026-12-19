@@ -1,6 +1,8 @@
 <?php
 
 use common\widgets\ActionColumn;
+use common\helpers\DemographicEventCodeHelper as Codes;
+use backend\widgets\ReferenceSelect;
 use rmrevin\yii\fontawesome\FAS;
 use yii\grid\GridView;
 use yii\grid\SerialColumn;
@@ -41,8 +43,8 @@ $this->params['breadcrumbs'][] = $this->title;
                     ['class' => SerialColumn::class],
                     [
                         'attribute' => 'movement_scope',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'movement_scope', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::movementScopes(), $model->movement_scope),
+                        'filter' => Codes::withCurrent(Codes::movementScopes(), $searchModel->movement_scope),
                     ],
                     'document_number',
                     [
@@ -70,13 +72,18 @@ $this->params['breadcrumbs'][] = $this->title;
                     'origin_phone',
                     [
                         'attribute' => 'destination_family_register_status',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'destination_family_register_status', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => Codes::label(Codes::familyRegisterStatuses(), $model->destination_family_register_status),
+                        'filter' => Codes::withCurrent(Codes::familyRegisterStatuses(), $searchModel->destination_family_register_status),
                     ],
                     [
                         'attribute' => 'destination_family_id',
-                        'format' => 'integer',
-                        'filter' => Html::activeInput('number', $searchModel, 'destination_family_id', ['class' => 'form-control', 'step' => '1']),
+                        'value' => static fn ($model) => $model->destination_family_id === null ? null
+                            : (Yii::$app->user->can('family.index') ? ($model->destinationFamily?->family_register_number ?: '#' . $model->destination_family_id) : '#' . $model->destination_family_id),
+                        'filter' => ReferenceSelect::widget([
+                            'model' => $searchModel, 'attribute' => 'destination_family_id',
+                            'data' => $options['destination_family_id'], 'route' => ['/family/reference-search'],
+                            'options' => ['disabled' => !Yii::$app->user->can('family.index')],
+                        ]),
                     ],
                     'destination_family_register_number',
                     'destination_head_identity_number',
