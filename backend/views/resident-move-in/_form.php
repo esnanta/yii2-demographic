@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\DemographicEventCodeHelper as Codes;
 use yii\bootstrap4\ActiveForm;
 use yii\helpers\Html;
 
@@ -20,7 +21,7 @@ use yii\helpers\Html;
                 <?= Html::hiddenInput('verlock', (string) $model->verlock) ?>
             <?php endif; ?>
 
-            <?= $form->field($model, 'movement_scope')->input('number', ['step' => '1']) ?>
+            <?= $form->field($model, 'movement_scope')->dropDownList(Codes::withCurrent(Codes::movementScopes(), $model->movement_scope), ['prompt' => '']) ?>
             <?= $form->field($model, 'document_number')->textInput(['maxlength' => true]) ?>
             <?= $form->field($model, 'issued_date')->input('date') ?>
             <?= $form->field($model, 'arrival_date')->input('date') ?>
@@ -37,8 +38,11 @@ use yii\helpers\Html;
             <?= $form->field($model, 'origin_province_name')->textInput(['maxlength' => true]) ?>
             <?= $form->field($model, 'origin_postal_code')->textInput(['maxlength' => true]) ?>
             <?= $form->field($model, 'origin_phone')->textInput(['maxlength' => true]) ?>
-            <?= $form->field($model, 'destination_family_register_status')->input('number', ['step' => '1']) ?>
-            <?= $form->field($model, 'destination_family_id')->input('number', ['step' => '1']) ?>
+            <?= $form->field($model, 'destination_family_register_status')->dropDownList(Codes::withCurrent(Codes::familyRegisterStatuses(), $model->destination_family_register_status), ['prompt' => '']) ?>
+            <?= $form->field($model, 'destination_family_id')->widget(\backend\widgets\ReferenceSelect::class, [
+                'data' => $options['destination_family_id'], 'route' => ['/family/reference-search'],
+                'options' => ['disabled' => !Yii::$app->user->can('family.index')],
+            ]) ?>
             <?= $form->field($model, 'destination_family_register_number')->textInput(['maxlength' => true]) ?>
             <?= $form->field($model, 'destination_head_identity_number')->textInput(['maxlength' => true]) ?>
             <?= $form->field($model, 'destination_head_name')->textInput(['maxlength' => true]) ?>
