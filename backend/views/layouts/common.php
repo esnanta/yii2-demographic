@@ -276,7 +276,7 @@ if ($canAccessSystem) {
                             ],
                         ],
                         [
-                            'label' => Yii::t('backend', 'Resident Disabilities'),
+                            'label' => Yii::t('backend', 'Disabilities'),
                             'url' => ['/resident-disability/index'],
                             'icon' => FAS::icon('wheelchair', ['class' => ['nav-icon']]),
                             'active' => Yii::$app->controller->uniqueId === 'resident-disability',
@@ -290,11 +290,11 @@ if ($canAccessSystem) {
                             'visible' => Yii::$app->user->can('marriage.index'),
                         ],
                         [
-                            'label' => Yii::t('backend', 'Deceased'),
-                            'url' => ['/deceased/index'],
-                            'icon' => FAS::icon('book', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'deceased',
-                            'visible' => Yii::$app->user->can('deceased.index'),
+                            'label' => Yii::t('backend', 'Births'),
+                            'url' => ['/birth/index'],
+                            'icon' => FAS::icon('baby', ['class' => ['nav-icon']]),
+                            'active' => Yii::$app->controller->uniqueId === 'birth',
+                            'visible' => Yii::$app->user->can('birth.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Resident Move In'),
@@ -309,13 +309,6 @@ if ($canAccessSystem) {
                             'icon' => FAS::icon('sign-out-alt', ['class' => ['nav-icon']]),
                             'active' => Yii::$app->controller->uniqueId === 'resident-move-out',
                             'visible' => Yii::$app->user->can('residentMoveOut.index'),
-                        ],
-                        [
-                            'label' => Yii::t('backend', 'Births'),
-                            'url' => ['/birth/index'],
-                            'icon' => FAS::icon('baby', ['class' => ['nav-icon']]),
-                            'active' => Yii::$app->controller->uniqueId === 'birth',
-                            'visible' => Yii::$app->user->can('birth.index'),
                         ],
                         [
                             'label' => Yii::t('backend', 'Master Data'),
