@@ -120,8 +120,14 @@ $config = [
                 'roles' => ['resident.create'],
             ],
             [
-                'controllers' => ['resident', 'family'],
+                'controllers' => ['resident', 'family', 'family-member'],
                 'actions' => ['reference-search'],
+                'allow' => true,
+                'roles' => ['user'],
+            ],
+            [
+                'controllers' => ['resident-move-in', 'resident-move-out', 'birth'],
+                'actions' => ['index', 'view', 'create', 'update'],
                 'allow' => true,
                 'roles' => ['user'],
             ],
