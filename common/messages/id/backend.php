@@ -28,6 +28,7 @@ return [
     'Articles' => 'Artikel',
     'Backend sidebar collapsed' => 'Backend sidebar terbuka',
     'Backend theme' => 'Tema backend',
+    'Birth' => 'Kelahiran',
     'Births' => 'Kelahiran',
     'Boxed backend layout' => 'Kotak tata letak backend',
     'CPU Usage' => 'Penggunaan Prosesor',
