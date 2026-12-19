@@ -41,10 +41,12 @@ class BirthController extends BaseController
 
         $searchModel = new BirthSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        $dataProvider->query->with(['family', 'familyMember.resident', 'familyMember.family', 'resident', 'mother', 'father', 'informant']);
 
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
+            'options' => $this->referenceOptions($searchModel),
         ]);
     }
 
@@ -89,6 +91,7 @@ class BirthController extends BaseController
 
         return $this->render('create', [
             'model' => $model,
+            'options' => $this->referenceOptions($model),
         ]);
     }
 
@@ -135,7 +138,29 @@ class BirthController extends BaseController
 
         return $this->render('update', [
             'model' => $model,
+            'options' => $this->referenceOptions($model),
         ]);
+    }
+
+    private function referenceOptions(Birth $model): array
+    {
+        $options = [];
+        foreach (['resident_id', 'mother_id', 'father_id', 'informant_id'] as $attribute) {
+            $options[$attribute] = \backend\components\SelectedReferenceOptions::forAttribute(
+                $model, $attribute, Yii::$app->user->can('resident.index'),
+                [\common\models\Resident::class, 'selectedReferenceOptions']
+            );
+        }
+        $options['family_id'] = \backend\components\SelectedReferenceOptions::forAttribute(
+            $model, 'family_id', Yii::$app->user->can('family.index'),
+            [\common\models\Family::class, 'selectedReferenceOptions']
+        );
+        $options['family_member_id'] = \backend\components\SelectedReferenceOptions::forAttribute(
+            $model, 'family_member_id',
+            Yii::$app->user->can('familyMember.index') && Yii::$app->user->can('resident.index') && Yii::$app->user->can('family.index'),
+            [\common\models\FamilyMember::class, 'selectedReferenceOptions']
+        );
+        return $options;
     }
 
     /**
@@ -147,7 +172,8 @@ class BirthController extends BaseController
      */
     protected function findModel(int $id): Birth
     {
-        $model = Birth::find()->andWhere(['id' => $id])->one();
+        $model = Birth::find()->andWhere(['id' => $id])
+            ->with(['family', 'familyMember.resident', 'familyMember.family', 'resident', 'mother', 'father', 'informant'])->one();
         if ($model !== null) {
             return $model;
         }
