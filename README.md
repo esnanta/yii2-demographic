@@ -3,6 +3,10 @@
 A Yii2 Advanced application for village population administration, resident and family
 records, demographic events, and public aggregate statistics.
 
+The default web language is Indonesian, independent of browser preferences. An
+explicit locale cookie or saved user-profile language takes precedence; existing
+profiles are not changed automatically.
+
 ## Requirements
 
 | Requirement | Version / notes |

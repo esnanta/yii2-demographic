@@ -24,8 +24,8 @@ try {
         $people[] = $resident;
     }
     [$activePerson, $deletedPerson, $newPerson] = $people;
-    $active = new Deceased(['resident_id' => $activePerson->id, 'death_date' => '2020-01-01']);
-    $deleted = new Deceased(['resident_id' => $deletedPerson->id, 'death_date' => '2021-01-01', 'notes' => 'Original history']);
+    $active = new Deceased(['resident_id' => $activePerson->id, 'issued_date' => '2020-01-01', 'death_date' => '2020-01-01']);
+    $deleted = new Deceased(['resident_id' => $deletedPerson->id, 'issued_date' => '2021-01-01', 'death_date' => '2021-01-01', 'notes' => 'Original history']);
     foreach ([$active, $deleted] as $record) {
         Assert::assertTrue($record->save(), json_encode($record->getErrors()));
     }
@@ -41,8 +41,8 @@ try {
     $create = Url::to(['/deceased/create']);
     $update = Url::to(['/deceased/update', 'id' => $active->id]);
     $delete = Url::to(['/deceased/delete', 'id' => $active->id]);
-    $createPost = ['Deceased' => ['resident_id' => $newPerson->id, 'death_date' => '2022-01-01']];
-    $restorePost = ['Deceased' => ['resident_id' => $deletedPerson->id, 'death_date' => '2022-01-01', 'notes' => 'Discard submitted correction']];
+    $createPost = ['Deceased' => ['resident_id' => $newPerson->id, 'issued_date' => '2022-01-01', 'death_date' => '2022-01-01']];
+    $restorePost = ['Deceased' => ['resident_id' => $deletedPerson->id, 'issued_date' => '2022-01-01', 'death_date' => '2022-01-01', 'notes' => 'Discard submitted correction']];
     $updatePost = ['Deceased' => ['verlock' => $active->verlock, 'notes' => 'Authorized correction']];
     $deletePost = ['verlock' => $active->verlock];
 
@@ -73,6 +73,11 @@ try {
         foreach ([$index, $view, $create, $update] as $url) {
             $I->amOnPage($url);
             $I->seeResponseCodeIs(200);
+            if ($url === $index) {
+                $I->seeElement('.deceased-index a[data-sort="death_date"]');
+                $I->dontSeeElement('.deceased-index a[data-sort="burial_date"]');
+                $I->seeElement('.deceased-search input[name="DeceasedSearch[burial_date]"]');
+            }
             Assert::assertSame($original, $snapshot());
         }
         $I->amOnPage($view);

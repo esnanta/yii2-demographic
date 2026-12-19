@@ -13,9 +13,31 @@ class Deceased extends BaseDeceased
 {
     public function rules(): array
     {
-        return array_merge(parent::rules(), [
+        $rules = parent::rules();
+        // Existing active records may retain unchanged references that were later archived.
+        foreach ($rules as &$rule) {
+            if ($rule[1] !== 'exist' || count($rule[0]) !== 1
+                || !in_array($rule[0][0], ['family_member_id', 'informant_id'], true)) {
+                continue;
+            }
+            $attribute = $rule[0][0];
+            $rule['filter'] = function (\yii\db\ActiveQuery $query) use ($attribute): void {
+                $value = $this->$attribute;
+                $old = $this->getOldAttribute($attribute);
+                if (!$this->getIsNewRecord() && !(bool) $this->getOldAttribute('is_deleted')
+                    && $old !== null && (is_int($value) || is_string($value))
+                    && (string) $value === (string) $old) {
+                    $query->withDeleted();
+                }
+            };
+        }
+        unset($rule);
+
+        return array_merge($rules, [
             ['resident_id', 'integer', 'min' => 1],
+            ['issued_date', 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true, 'min' => '1000-01-01'],
             [['death_date', 'burial_date'], 'date', 'format' => 'php:Y-m-d', 'strictDateFormat' => true],
+            ['death_time', 'match', 'pattern' => '/^(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?(?![\s\S])/'],
             ['death_date', 'validateDeathDate'],
             ['burial_date', 'validateBurialDate'],
         ]);

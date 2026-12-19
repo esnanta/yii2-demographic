@@ -6,6 +6,7 @@ use yii\widgets\DetailView;
 /**
  * @var yii\web\View $this
  * @var common\models\Deceased $model
+ * @var array $options
  */
 
 $this->title = $model->id;
@@ -50,10 +51,21 @@ $this->params['breadcrumbs'][] = $this->title;
                     'style' => 'width: 100%; table-layout: fixed; white-space: normal; overflow-wrap: anywhere;',
                 ],
                 'attributes' => [
+                    'document_number',
                     ['attribute' => 'resident_id', 'value' => $model->resident?->resident_name],
+                    ['attribute' => 'family_member_id', 'value' => $model->family_member_id === null ? null : ($options['family_member_id'][$model->family_member_id] ?? '#' . $model->family_member_id)],
+                    'issued_date',
                     'death_date',
+                    'death_time',
+                    'death_place',
+                    'death_cause',
                     'burial_date',
                     'burial_place',
+                    ['attribute' => 'informant_id', 'value' => $model->informant_id === null ? null : ($options['informant_id'][$model->informant_id] ?? '#' . $model->informant_id)],
+                    'informant_name',
+                    'informant_identity_number',
+                    'informant_relationship',
+                    'informant_address:ntext',
                     'notes:ntext',
                     
                 ],

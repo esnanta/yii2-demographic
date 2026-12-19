@@ -24,6 +24,7 @@ use yii\db\ActiveQuery;
  * @property int|null $income_id
  * @property int|null $marital_status
  * @property int $life_status
+ * @property int $domicile_status
  * @property int|null $nationality_id
  * @property string|null $passport_number
  * @property string|null $stay_permit_number
@@ -39,8 +40,13 @@ use yii\db\ActiveQuery;
  * @property int|null $deleted_by
  * @property int $verlock
  * @property string $uuid
+ * @property \common\models\Birth|null $birth
+ * @property \common\models\Birth[] $births
+ * @property \common\models\Birth[] $births0
+ * @property \common\models\Birth[] $births1
  * @property \common\models\User|null $createdBy
  * @property \common\models\Deceased|null $deceased
+ * @property \common\models\Deceased[] $deceaseds
  * @property \common\models\User|null $deletedBy
  * @property \common\models\Disability[] $disabilities
  * @property \common\models\Education|null $education
@@ -53,6 +59,9 @@ use yii\db\ActiveQuery;
  * @property \common\models\Occupation|null $occupation
  * @property \common\models\Religion|null $religion
  * @property \common\models\ResidentDisability[] $residentDisabilities
+ * @property \common\models\ResidentMoveOutDetail[] $residentMoveOutDetails
+ * @property \common\models\ResidentMoveOut[] $residentMoveOuts
+ * @property \common\models\ResidentMoveOut[] $residentMoveOuts0
  * @property \common\models\User|null $updatedBy
  */
 class Resident extends BaseActiveRecord
@@ -65,10 +74,11 @@ class Resident extends BaseActiveRecord
     public function rules(): array
     {
         return [
-            [['identity_number', 'sex_code', 'birth_place', 'birth_date', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id', 'marital_status', 'nationality_id', 'passport_number', 'stay_permit_number', 'father_name', 'mother_name', 'notes'], 'default', 'value' => null],
             [['life_status'], 'default', 'value' => 1],
+            [['domicile_status'], 'default', 'value' => 1],
+            [['identity_number', 'sex_code', 'birth_place', 'birth_date', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id', 'marital_status', 'nationality_id', 'passport_number', 'stay_permit_number', 'father_name', 'mother_name', 'notes'], 'default', 'value' => null],
             [['resident_name'], 'required'],
-            [['sex_code', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id', 'marital_status', 'life_status', 'nationality_id'], 'integer'],
+            [['sex_code', 'blood_type', 'religion_id', 'education_id', 'occupation_id', 'income_id', 'marital_status', 'life_status', 'domicile_status', 'nationality_id'], 'integer'],
             [['birth_date'], 'safe'],
             [['notes'], 'string'],
             [['identity_number'], 'string', 'max' => 16],
@@ -76,7 +86,7 @@ class Resident extends BaseActiveRecord
             [['birth_place'], 'string', 'max' => 100],
             [['passport_number', 'stay_permit_number'], 'string', 'max' => 50],
             [['father_name', 'mother_name'], 'string', 'max' => 150],
-            [['identity_number'], 'unique', 'filter' => static fn ($query) => $query->withDeleted()],
+            [['identity_number'], 'unique', 'filter' => static fn (\yii\db\ActiveQuery $query) => $query->withDeleted()],
             [['education_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Education::class, 'targetAttribute' => ['education_id' => 'id']],
             [['income_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Income::class, 'targetAttribute' => ['income_id' => 'id']],
             [['nationality_id'], 'exist', 'skipOnError' => true, 'targetClass' => \common\models\Nationality::class, 'targetAttribute' => ['nationality_id' => 'id']],
@@ -101,6 +111,7 @@ class Resident extends BaseActiveRecord
             'income_id' => Yii::t('common', 'Income ID'),
             'marital_status' => Yii::t('common', 'Marital Status'),
             'life_status' => Yii::t('common', 'Life Status'),
+            'domicile_status' => Yii::t('common', 'Domicile Status'),
             'nationality_id' => Yii::t('common', 'Nationality ID'),
             'passport_number' => Yii::t('common', 'Passport Number'),
             'stay_permit_number' => Yii::t('common', 'Stay Permit Number'),
@@ -124,6 +135,26 @@ class Resident extends BaseActiveRecord
         return new ResidentQuery(static::class);
     }
 
+    public function getBirth(): ActiveQuery
+    {
+        return $this->hasOne(\common\models\Birth::class, ['resident_id' => 'id']);
+    }
+
+    public function getBirths(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Birth::class, ['father_id' => 'id']);
+    }
+
+    public function getBirths0(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Birth::class, ['informant_id' => 'id']);
+    }
+
+    public function getBirths1(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Birth::class, ['mother_id' => 'id']);
+    }
+
     public function getCreatedBy(): ActiveQuery
     {
         return $this->hasOne(\common\models\User::class, ['id' => 'created_by']);
@@ -132,6 +163,11 @@ class Resident extends BaseActiveRecord
     public function getDeceased(): ActiveQuery
     {
         return $this->hasOne(\common\models\Deceased::class, ['resident_id' => 'id']);
+    }
+
+    public function getDeceaseds(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\Deceased::class, ['informant_id' => 'id']);
     }
 
     public function getDeletedBy(): ActiveQuery
@@ -192,6 +228,21 @@ class Resident extends BaseActiveRecord
     public function getResidentDisabilities(): ActiveQuery
     {
         return $this->hasMany(\common\models\ResidentDisability::class, ['resident_id' => 'id']);
+    }
+
+    public function getResidentMoveOutDetails(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\ResidentMoveOutDetail::class, ['resident_id' => 'id']);
+    }
+
+    public function getResidentMoveOuts(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\ResidentMoveOut::class, ['applicant_id' => 'id']);
+    }
+
+    public function getResidentMoveOuts0(): ActiveQuery
+    {
+        return $this->hasMany(\common\models\ResidentMoveOut::class, ['id' => 'resident_move_out_id'])->viaTable('{{%resident_move_out_detail}}', ['resident_id' => 'id']);
     }
 
     public function getUpdatedBy(): ActiveQuery

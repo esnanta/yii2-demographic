@@ -29,6 +29,7 @@ class FamilyMemberController extends BaseController
                     'delete' => ['post'],
                     'restore' => ['post'],
                     'transfer' => ['get', 'head', 'post'],
+                    'reference-search' => ['get'],
                 ],
             ],
         ];
@@ -39,6 +40,23 @@ class FamilyMemberController extends BaseController
      * @return string
      * @throws ForbiddenHttpException
      */
+    public function actionReferenceSearch(): array
+    {
+        $this->checkAccess('familyMember.index');
+        $this->checkAccess('resident.index');
+        $this->checkAccess('family.index');
+        Yii::$app->response->format = Response::FORMAT_JSON;
+        Yii::$app->response->headers->set('Cache-Control', 'no-store');
+        $term = Yii::$app->request->get('q', '');
+        $page = Yii::$app->request->get('page', '1');
+        if (!is_string($term) || (!is_string($page) && !is_int($page))
+            || filter_var($page, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000]]) === false
+            || mb_strlen($term) > 100) {
+            throw new \yii\web\BadRequestHttpException();
+        }
+        return FamilyMember::searchReferences($term, (int) $page);
+    }
+
     public function actionIndex(): string
     {
         $this->checkAccess('familyMember.index');

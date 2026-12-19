@@ -12,6 +12,59 @@ use common\components\FamilyMembershipSynchronizer;
  */
 class FamilyMember extends BaseFamilyMember
 {
+    public static function selectedReferenceOptions($id): array
+    {
+        if ((!is_int($id) && !is_string($id))
+            || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            return [];
+        }
+        $row = static::referenceQuery()->byId((int) $id)->asArray()->one();
+        return $row === null ? [] : [$row['id'] => self::referenceLabel($row)];
+    }
+
+    public static function searchReferences(string $term, int $page = 1): array
+    {
+        $term = trim($term);
+        if (mb_strlen($term) < 2 || mb_strlen($term) > 100 || $page < 1 || $page > 1000) {
+            return ['results' => [], 'pagination' => ['more' => false]];
+        }
+        $query = static::referenceQuery();
+        if (preg_match('/^#[1-9][0-9]*$/D', $term) && filter_var(substr($term, 1), FILTER_VALIDATE_INT) !== false) {
+            $query->byId((int) substr($term, 1));
+        } else {
+            $query->andWhere(['or',
+                ['like', 'r.resident_name', $term],
+                ['like', 'r.identity_number', $term],
+                ['like', 'f.family_register_number', $term],
+            ]);
+        }
+        $rows = $query->orderBy(['r.resident_name' => SORT_ASC, 'fm.id' => SORT_ASC])
+            ->offset(($page - 1) * 20)->limit(21)->asArray()->all();
+        return [
+            'results' => array_map(static fn ($row) => [
+                'id' => (string) $row['id'],
+                'text' => self::referenceLabel($row),
+            ], array_slice($rows, 0, 20)),
+            'pagination' => ['more' => $page < 1000 && count($rows) > 20],
+        ];
+    }
+
+    private static function referenceQuery(): \common\models\query\FamilyMemberQuery
+    {
+        return static::find()->alias('fm')
+            ->innerJoin(['r' => Resident::tableName()], '[[r.id]] = [[fm.resident_id]]')
+            ->innerJoin(['f' => Family::tableName()], '[[f.id]] = [[fm.family_id]]')
+            ->andWhere(['r.is_deleted' => 0, 'f.is_deleted' => 0])
+            ->select(['fm.id', 'r.resident_name', 'r.identity_number', 'f.family_register_number', 'fm.family_id']);
+    }
+
+    private static function referenceLabel(array $row): string
+    {
+        $resident = $row['resident_name'] . ($row['identity_number'] ? ' (' . $row['identity_number'] . ')' : '');
+        $family = $row['family_register_number'] ?: '#' . $row['family_id'];
+        return $resident . ' - ' . $family . ' (#' . $row['id'] . ')';
+    }
+
     public function rules(): array
     {
         return array_merge(parent::rules(), [

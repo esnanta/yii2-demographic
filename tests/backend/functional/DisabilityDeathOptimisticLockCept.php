@@ -33,7 +33,7 @@ try {
     }
 
     $pair = ['resident_id' => $resident->id, 'disability_id' => $disability->id];
-    $death = ['resident_id' => $person->id, 'death_date' => '2020-01-01'];
+    $death = ['resident_id' => $person->id, 'issued_date' => '2020-01-01', 'death_date' => '2020-01-01'];
     foreach ([
         [ResidentDisability::class, 'resident-disability', $pair, new ResidentDisabilitySearch(), $resident],
         [Deceased::class, 'deceased', $death, new DeceasedSearch(), $person],

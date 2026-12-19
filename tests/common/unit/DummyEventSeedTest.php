@@ -55,6 +55,9 @@ class DummyEventSeedTest extends Unit
             $this->assertCount(20, array_unique(array_column($disabilities, 'resident_id')));
             $this->assertCount(60, $marriages);
             $this->assertCount(20, $deaths);
+            foreach ($deaths as $death) {
+                $this->assertSame($death->death_date, $death->issued_date);
+            }
             foreach (array_merge($disabilities, $marriages, $deaths) as $record) {
                 $this->assertTrue($record->validate(), json_encode($record->getErrors()));
                 $this->assertSame(0, (int) $record->verlock);
@@ -83,6 +86,12 @@ class DummyEventSeedTest extends Unit
             $this->assertMigration($events, 'up', 'Unexpected dummy resident status');
             $this->assertSame($seeded, $snapshot());
             $death = $deaths[0];
+            $changedIssuedDate = (new \DateTimeImmutable($death->issued_date))->modify('+1 day')->format('Y-m-d');
+            $db->createCommand()->update('{{%deceased}}', ['issued_date' => $changedIssuedDate], ['id' => $death->id])->execute();
+            $changed = $snapshot();
+            $this->assertMigration($events, 'down', 'Modified dummy event: ' . $death->uuid . '/issued_date');
+            $this->assertSame($changed, $snapshot());
+            $db->createCommand()->update('{{%deceased}}', ['issued_date' => $death->issued_date], ['id' => $death->id])->execute();
             $db->createCommand()->update('{{%deceased}}', ['notes' => 'Changed'], ['id' => $death->id])->execute();
             $changed = $snapshot();
             $this->assertMigration($events, 'down', 'Modified dummy event');

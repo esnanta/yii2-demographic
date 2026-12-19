@@ -39,3 +39,4 @@ tests/*/_support/_generated/
 # AI
 /.ai
 /console/modules/
+/console/config/generator.php

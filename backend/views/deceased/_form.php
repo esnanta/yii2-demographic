@@ -20,6 +20,7 @@ use yii\bootstrap4\ActiveForm;
                     <?php echo Html::activeHiddenInput($model, 'verlock'); ?>
                 <?php endif; ?>
 
+                <?php echo $form->field($model, 'document_number')->textInput(['maxlength' => true]) ?>
                 <?php if ($model->isNewRecord): ?>
                     <?php echo $form->field($model, 'resident_id')->widget(\backend\widgets\ReferenceSelect::class, ['data' => $options['resident_id'], 'route' => ['/resident/reference-search']]) ?>
                     <p class="text-muted"><?php echo Html::encode(Yii::t('common', 'A previously deleted death record will be restored with its original details.')) ?></p>
@@ -32,9 +33,27 @@ use yii\bootstrap4\ActiveForm;
                     ]) ?>
                     <p class="text-muted"><?= Html::encode(Yii::t('common', 'The resident of a recorded death cannot be changed.')) ?></p>
                 <?php endif; ?>
+                <?php echo $form->field($model, 'family_member_id')->widget(\backend\widgets\ReferenceSelect::class, [
+                    'data' => $options['family_member_id'],
+                    'route' => ['/family-member/reference-search'],
+                    'options' => ['disabled' => !Yii::$app->user->can('familyMember.index') || !Yii::$app->user->can('family.index') || !Yii::$app->user->can('resident.index')],
+                ]) ?>
+                <?php echo $form->field($model, 'issued_date')->input('date') ?>
                 <?php echo $form->field($model, 'death_date')->input('date', ['max' => date('Y-m-d')]) ?>
+                <?php echo $form->field($model, 'death_time')->input('time', ['step' => 1]) ?>
+                <?php echo $form->field($model, 'death_place')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'death_cause')->textInput(['maxlength' => true]) ?>
                 <?php echo $form->field($model, 'burial_date')->input('date') ?>
                 <?php echo $form->field($model, 'burial_place')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'informant_id')->widget(\backend\widgets\ReferenceSelect::class, [
+                    'data' => $options['informant_id'],
+                    'route' => ['/resident/reference-search'],
+                    'options' => ['disabled' => !Yii::$app->user->can('resident.index')],
+                ]) ?>
+                <?php echo $form->field($model, 'informant_name')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'informant_identity_number')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'informant_relationship')->textInput(['maxlength' => true]) ?>
+                <?php echo $form->field($model, 'informant_address')->textarea(['rows' => 3]) ?>
                 <?php echo $form->field($model, 'notes')->textarea(['rows' => 6]) ?>
                 
             </div>
