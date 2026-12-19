@@ -31,6 +31,7 @@ class m261201_100200_create_resident_table extends Migration
             'income_id' => $this->integer()->null(),
             'marital_status' => $this->smallInteger()->null(),
             'life_status' => $this->smallInteger()->notNull()->defaultValue(1),
+            'domicile_status' => $this->smallInteger()->notNull()->defaultValue(1),
             'nationality_id' => $this->integer()->null(),
             'passport_number' => $this->string(50)->null(),
             'stay_permit_number' => $this->string(50)->null(),
