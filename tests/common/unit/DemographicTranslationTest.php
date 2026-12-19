@@ -13,6 +13,7 @@ class DemographicTranslationTest extends Unit
             'Religion', 'Education', 'Occupation', 'Nationality', 'Income', 'Disability',
             'Province', 'Regency', 'District', 'Village', 'Resident', 'Family',
             'FamilyMember', 'ResidentDisability', 'Marriage', 'Deceased',
+            'ResidentMoveIn', 'ResidentMoveOut',
         ];
         $catalogues = [];
         foreach (['common', 'backend'] as $category) {
@@ -65,6 +66,35 @@ class DemographicTranslationTest extends Unit
         ] as $message => $expected) {
             $this->assertSame($expected, Yii::t('backend', $message, [], 'id'));
             $this->assertSame($message, Yii::t('backend', $message, [], 'en-US'));
+        }
+    }
+
+    public function testResidentMovementTranslations(): void
+    {
+        foreach ([
+            'Resident Move Ins' => 'Penduduk Masuk',
+            'Resident Move Outs' => 'Penduduk Keluar',
+            'Advanced search' => 'Pencarian lanjutan',
+            'From' => 'Dari',
+            'To' => 'Sampai',
+        ] as $message => $expected) {
+            $this->assertSame($expected, Yii::t('backend', $message, [], 'id'));
+            $this->assertSame($message, Yii::t('backend', $message, [], 'en-US'));
+        }
+
+        $language = Yii::$app->language;
+        try {
+            Yii::$app->language = 'id-ID';
+            $moveIn = new \common\models\ResidentMoveIn();
+            $moveOut = new \common\models\ResidentMoveOut();
+            $this->assertSame('Tanggal Kedatangan', $moveIn->getAttributeLabel('arrival_date'));
+            $this->assertSame('Nama Pemohon', $moveIn->getAttributeLabel('applicant_name'));
+            $this->assertSame('Nama Desa/Kelurahan Asal', $moveIn->getAttributeLabel('origin_village_name'));
+            $this->assertSame('Desa/Kelurahan Tujuan', $moveIn->getAttributeLabel('destination_village_id'));
+            $this->assertSame('Tanggal Pindah', $moveOut->getAttributeLabel('move_date'));
+            $this->assertSame('Alasan Pindah', $moveOut->getAttributeLabel('move_reason'));
+        } finally {
+            Yii::$app->language = $language;
         }
     }
 
