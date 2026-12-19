@@ -142,6 +142,7 @@ class m261205_190100_seed_dummy_events extends Migration
         $date = max('2025-01-15', $resident['birth_date']);
         $events['deceased'][] = [
             'resident_id' => $resident['id'],
+            'issued_date' => $date,
             'death_date' => $date,
             'burial_date' => $number % 3 === 0 ? null : (new DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d'),
             'burial_place' => $number % 3 === 0 ? null : 'Dummy cemetery',
