@@ -87,6 +87,7 @@ class DeceasedController extends BaseController
 
         return $this->render('view', [
             'model' => $model,
+            'options' => $this->referenceOptions($model),
         ]);
     }
 
@@ -240,7 +241,11 @@ class DeceasedController extends BaseController
         if (!is_array($input) || $input === []) {
             throw new BadRequestHttpException();
         }
-        $fields = ['death_date', 'burial_date', 'burial_place', 'notes'];
+        $fields = [
+            'document_number', 'issued_date', 'family_member_id', 'death_date', 'death_time',
+            'death_place', 'death_cause', 'burial_date', 'burial_place', 'informant_id',
+            'informant_name', 'informant_identity_number', 'informant_relationship', 'informant_address', 'notes',
+        ];
         if ($model->getIsNewRecord()) {
             $fields[] = 'resident_id';
         }
@@ -249,6 +254,20 @@ class DeceasedController extends BaseController
             if (array_key_exists($field, $input) && $input[$field] !== null
                 && !is_scalar($input[$field])) {
                 throw new BadRequestHttpException();
+            }
+        }
+
+        foreach ([
+            'family_member_id' => Yii::$app->user->can('familyMember.index')
+                && Yii::$app->user->can('family.index') && Yii::$app->user->can('resident.index'),
+            'informant_id' => Yii::$app->user->can('resident.index'),
+        ] as $field => $allowed) {
+            if (!$allowed && array_key_exists($field, $input)) {
+                $value = $input[$field] === '' ? null : $input[$field];
+                $old = $model->getIsNewRecord() ? null : $model->getOldAttribute($field);
+                if (($value === null) !== ($old === null) || (string) $value !== (string) $old) {
+                    throw new ForbiddenHttpException();
+                }
             }
         }
     }
@@ -288,7 +307,18 @@ class DeceasedController extends BaseController
 
     private function referenceOptions(Deceased $model): array
     {
-        return ['resident_id' => (Yii::$app->user->can('resident.index') ? \common\models\Resident::selectedReferenceOptions($model->resident_id) : [])];
+        $residentAllowed = Yii::$app->user->can('resident.index');
+        return [
+            'resident_id' => $residentAllowed ? \common\models\Resident::selectedReferenceOptions($model->resident_id) : [],
+            'informant_id' => \backend\components\SelectedReferenceOptions::forAttribute(
+                $model, 'informant_id', $residentAllowed, [\common\models\Resident::class, 'selectedReferenceOptions']
+            ),
+            'family_member_id' => \backend\components\SelectedReferenceOptions::forAttribute(
+                $model, 'family_member_id',
+                $residentAllowed && Yii::$app->user->can('family.index') && Yii::$app->user->can('familyMember.index'),
+                [\common\models\FamilyMember::class, 'selectedReferenceOptions']
+            ),
+        ];
     }
 
     /**
