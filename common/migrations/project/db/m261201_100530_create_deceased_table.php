@@ -6,6 +6,8 @@ class m261201_100530_create_deceased_table extends Migration
 {
     private const REFERENCES = [
         'resident_id' => 'resident',
+        'family_member_id' => 'family_member',
+        'informant_id' => 'resident',
     ];
     private const ACTOR_COLUMNS = ['created_by', 'updated_by', 'deleted_by'];
 
@@ -15,24 +17,38 @@ class m261201_100530_create_deceased_table extends Migration
 
         $this->createTable($table, array_merge([
             'id' => $this->primaryKey(),
+            'document_number' => $this->string(100)->null(),
+            'issued_date' => $this->date()->notNull(),
             'resident_id' => $this->integer()->notNull(),
+            'family_member_id' => $this->integer()->null(),
             'death_date' => $this->date()->notNull(),
+            'death_time' => $this->time()->null(),
+            'death_place' => $this->string(200)->null(),
+            'death_cause' => $this->string(200)->null(),
             'burial_date' => $this->date()->null(),
             'burial_place' => $this->string(200)->null(),
+            'informant_id' => $this->integer()->null(),
+            'informant_name' => $this->string(200)->null(),
+            'informant_identity_number' => $this->char(16)->null(),
+            'informant_relationship' => $this->string(100)->null(),
+            'informant_address' => $this->text()->null(),
             'notes' => $this->text()->null(),
         ], $this->auditColumns(), [
-            'verlock' => $this->integer()->notNull()->defaultValue(0),
-            'uuid' => $this->char(36)->notNull(),
+            'verlock' => $this->integer()->notNull()->defaultValue(0), 'uuid' =>$this->char(36)->notNull(),
         ]));
 
-        $this->createIndex('ux_deceased_uuid', $table, 'uuid', true);
-        $this->createIndex('ux_deceased_resident_id', $table, 'resident_id', true);
+        $this->createIndex('ux_deceased_uuid',$table, 'uuid', true);
+        $this->createIndex('ux_deceased_resident_id',$table, 'resident_id', true);
+        $this->createIndex('idx_deceased_issued_date',$table, 'issued_date');
+        $this->createIndex('idx_deceased_death_date',$table, 'death_date');
 
-        foreach (self::REFERENCES as $column => $reference) {
+        foreach (self::REFERENCES as $column =>$reference) {
+            if ($column !== 'resident_id') {
+                $this->createIndex('idx_deceased_' .$column, $table,$column);
+            }
             $this->addForeignKey(
                 'fk_deceased_' . $column,
-                $table,
-                $column,
+                $table,$column,
                 '{{%' . $reference . '}}',
                 'id',
                 'RESTRICT',
@@ -40,12 +56,9 @@ class m261201_100530_create_deceased_table extends Migration
             );
         }
 
-        foreach (self::ACTOR_COLUMNS as $column) {
-            $this->createIndex('idx_deceased_' . $column, $table, $column);
-            $this->addForeignKey(
+        foreach (self::ACTOR_COLUMNS as $column) {$this->createIndex('idx_deceased_' . $column,$table, $column);$this->addForeignKey(
                 'fk_deceased_' . $column,
-                $table,
-                $column,
+                $table,$column,
                 '{{%user}}',
                 'id',
                 'SET NULL',
@@ -58,12 +71,10 @@ class m261201_100530_create_deceased_table extends Migration
     {
         $table = '{{%deceased}}';
 
-        foreach (array_reverse(self::ACTOR_COLUMNS) as $column) {
-            $this->dropForeignKey('fk_deceased_' . $column, $table);
+        foreach (array_reverse(self::ACTOR_COLUMNS) as $column) {$this->dropForeignKey('fk_deceased_' . $column,$table);
         }
 
-        foreach (array_reverse(array_keys(self::REFERENCES)) as $column) {
-            $this->dropForeignKey('fk_deceased_' . $column, $table);
+        foreach (array_reverse(array_keys(self::REFERENCES)) as $column) {$this->dropForeignKey('fk_deceased_' . $column,$table);
         }
 
         $this->dropTable($table);
