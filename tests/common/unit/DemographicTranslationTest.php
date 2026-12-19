@@ -13,7 +13,7 @@ class DemographicTranslationTest extends Unit
             'Religion', 'Education', 'Occupation', 'Nationality', 'Income', 'Disability',
             'Province', 'Regency', 'District', 'Village', 'Resident', 'Family',
             'FamilyMember', 'ResidentDisability', 'Marriage', 'Deceased',
-            'ResidentMoveIn', 'ResidentMoveOut',
+            'ResidentMoveIn', 'ResidentMoveOut', 'Birth',
         ];
         $catalogues = [];
         foreach (['common', 'backend'] as $category) {
@@ -100,6 +100,8 @@ class DemographicTranslationTest extends Unit
 
     public function testBusinessTerminologyAndActionFormatting(): void
     {
+        $this->assertSame('Kelahiran', Yii::t('backend', 'Birth', [], 'id'));
+        $this->assertSame('Berat Lahir', Yii::t('common', 'Birth Weight', [], 'id'));
         $this->assertSame('Kematian', Yii::t('backend', 'Deceased', [], 'id'));
         $this->assertSame('Meninggal', Yii::t('common', 'Deceased', [], 'id'));
         $this->assertSame('Perkawinan', Yii::t('backend', 'Marriage', [], 'id'));

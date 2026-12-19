@@ -41,6 +41,7 @@ try {
     $birth = new Birth([
         'issued_date' => '2020-01-01', 'resident_id' => $resident->id,
         'family_id' => $family->id, 'family_member_id' => $member->id, 'mother_id' => $resident->id,
+        'document_number' => 'TEST-BIRTH', 'notes' => 'Synthetic birth filter',
     ]);
     $save($birth);
     $moveIn = new ResidentMoveIn([
@@ -91,6 +92,7 @@ try {
     }
 
     foreach ([
+        ['birth', 'BirthSearch', 'birth', $birth, 'family_member_id'],
         ['resident-move-in', 'ResidentMoveInSearch', 'move-in', $moveIn, 'destination_family_id'],
         ['resident-move-out', 'ResidentMoveOutSearch', 'move-out', $moveOut, 'movement_kind'],
     ] as [$route, $form, $id, $record, $advancedField]) {
@@ -110,6 +112,9 @@ try {
         $I->amOnPage(Url::to(['/' . $route . '/index', $form => $params]));
         $I->dontSee($record->document_number, '.grid-view');
     }
+    $I->amOnPage(Url::to(['/birth/index', 'BirthSearch' => ['birth_type' => 99]]));
+    $I->seeElement('details select[name="BirthSearch[birth_type]"] option[value="99"][selected]');
+    $I->see(Yii::t('common', 'Unknown code: {code}', ['code' => 99]));
 
     $payload = [
         'verlock' => $birth->verlock,
@@ -156,6 +161,15 @@ try {
                 $I->seeElement('details select[name="ResidentMoveInSearch[destination_family_id]"][disabled]');
                 $I->seeElement('details input[name="ResidentMoveInSearch[destination_family_id]"][value="' . $family->id . '"]');
             }
+            [$attribute, $value] = match ($name) {
+                'familyMember.index' => ['family_member_id', $member->id],
+                'family.index' => ['family_id', $family->id],
+                'resident.index' => ['mother_id', $resident->id],
+            };
+            $I->amOnPage(Url::to(['/birth/index', 'BirthSearch' => [$attribute => $value]]));
+            $I->seeResponseCodeIs(200);
+            $I->seeElement('details select[name="BirthSearch[' . $attribute . ']"][disabled]');
+            $I->seeElement('details input[name="BirthSearch[' . $attribute . ']"][value="' . $value . '"]');
         } finally {
             Assert::assertTrue($auth->addChild($role, $permission));
             $auth->invalidateCache();
