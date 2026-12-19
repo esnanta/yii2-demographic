@@ -10,7 +10,7 @@ class m261201_100540_create_resident_move_in_tables extends Migration
     ];
     private const DETAIL_REFERENCES = [
         'resident_move_in_id' => 'resident_move_in',
-        'created_family_member_id' => 'family_member',
+        'family_member_id' => 'family_member',
     ];
     private const ACTOR_COLUMNS = ['created_by', 'updated_by', 'deleted_by'];
 
@@ -90,7 +90,7 @@ class m261201_100540_create_resident_move_in_tables extends Migration
             'family_relationship' => $this->smallInteger()->null(),
             'ktp_valid_until' => $this->string(50)->null(),
             'is_new_resident' => $this->boolean()->notNull()->defaultValue(false),
-            'created_family_member_id' => $this->integer()->null(),
+            'family_member_id' => $this->integer()->null(),
             'notes' => $this->text()->null(),
         ], $this->auditColumns(), [
             'verlock' => $this->integer()->notNull()->defaultValue(0),
