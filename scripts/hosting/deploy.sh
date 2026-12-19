@@ -69,24 +69,32 @@ check_public_target() {
         unexpected=$(find "$target" ! -type d ! -type f ! -path "$target/storage/web/source" -print -quit)
         [[ -z "$unexpected" ]] || fail "Unexpected public symlink or special file: $unexpected"
     fi
-    check_children "$target" .htaccess frontend backend storage error_log
+    check_children "$target" .htaccess frontend backend storage error_log .user.ini php.ini cgi-bin .well-known
+    optional_file "$target/.user.ini"
+    optional_file "$target/php.ini"
+    optional_dir "$target/cgi-bin"
+    optional_dir "$target/.well-known"
     optional_file "$target/error_log"
     optional_file "$target/.htaccess"
     for app in frontend backend storage; do
         optional_dir "$target/$app"
-        check_children "$target/$app" web error_log
+        check_children "$target/$app" web error_log .user.ini php.ini
+        optional_file "$target/$app/.user.ini"
+        optional_file "$target/$app/php.ini"
         optional_file "$target/$app/error_log"
         optional_dir "$target/$app/web"
         optional_file "$target/$app/web/.htaccess"
         optional_file "$target/$app/web/index.php"
         optional_file "$target/$app/web/error_log"
+        optional_file "$target/$app/web/.user.ini"
+        optional_file "$target/$app/web/php.ini"
     done
     for app in frontend backend; do
-        check_children "$target/$app/web" .htaccess index.php assets bundle css js img favicon.ico robots.txt error_log
+        check_children "$target/$app/web" .htaccess index.php assets bundle css js img favicon.ico robots.txt error_log .user.ini php.ini
         for dir in assets bundle css js img; do optional_dir "$target/$app/web/$dir"; done
         for file in favicon.ico robots.txt; do optional_file "$target/$app/web/$file"; done
     done
-    check_children "$target/storage/web" .htaccess index.php source error_log
+    check_children "$target/storage/web" .htaccess index.php source error_log .user.ini php.ini
     link="$target/storage/web/source"
     if [[ -e "$link" || -L "$link" ]]; then
         [[ -L "$link" && "$(readlink "$link")" == "$source" ]] || fail "Existing storage source is not the expected symlink: $link"
@@ -96,10 +104,36 @@ check_public_target() {
 shopt -s nullglob dotglob
 home=$(cd "${HOME:?HOME must be set}" && pwd -P)
 repo="$home/repositories/yii2-demographic"
-public="$home/public_html"
-target="$public/demographic"
 source="$repo/storage/web/source"
 guard="$repo/scripts/hosting/source.htaccess"
+
+# Interpret a leading slash as relative to HOME, not as an absolute system path.
+select_target() {
+    local input part current answer
+    local -a parts
+    printf 'Deployment directory relative to HOME (e.g. /public_html/demographic or /demographic.example.com): ' >&2
+    IFS= read -r input || fail 'Deployment directory is required'
+    [[ "$input" =~ ^/?[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*/?$ ]] || fail 'Invalid deployment directory'
+    input=${input#/}
+    input=${input%/}
+    IFS=/ read -r -a parts <<< "$input"
+    case "${parts[0]}" in
+        repositories|etc|logs|mail|tmp|bin|ssl|access-logs|lscache) fail 'Private hosting directory is not a deployment target' ;;
+        public_html) [[ ${#parts[@]} -ge 2 ]] || fail 'Select a dedicated directory below public_html' ;;
+        *) [[ "${parts[0]}" == *.* ]] || fail 'Select a subdomain DocumentRoot or a directory below public_html' ;;
+    esac
+    current="$home"
+    for part in "${parts[@]}"; do
+        current="$current/$part"
+        optional_dir "$current"
+    done
+    target="$current"
+    depth=$((${#parts[@]} + 2))
+    printf 'Repository: %s\nTarget: %s\nRoot depth: %s\n' "$repo" "$target" "$depth"
+    printf 'Continue deployment? [y/N]: ' >&2
+    IFS= read -r answer || fail 'Deployment cancelled'
+    [[ "$answer" == y || "$answer" == Y ]] || fail 'Deployment cancelled'
+}
 
 # Validate all sources before publication.
 prepare() {
@@ -116,6 +150,7 @@ prepare() {
         require_file "$repo/$app/web/.htaccess"
         require_file "$repo/$app/web/index-hosting.php"
         php -l "$repo/$app/web/index-hosting.php"
+        grep -Fqx '$root = dirname(__DIR__, 4);' "$repo/$app/web/index-hosting.php" || fail "Unexpected hosting index template: $app"
     done
     for app in frontend backend; do
         for dir in bundle css js img; do
@@ -140,6 +175,20 @@ prepare() {
     [[ -z "$unexpected" ]] || fail "Unexpected upload configuration: $unexpected"
 
     check_public_target
+    # Validate configuration merges before changing public files.
+    stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    merge_htaccess "$repo/.htaccess" "$target/.htaccess" root "$stage/root"
+    for app in frontend backend storage; do
+        merge_htaccess "$repo/$app/web/.htaccess" "$target/$app/web/.htaccess" "$app" "$stage/$app"
+    done
+    rm -rf -- "$stage"
+    trap - EXIT
+}
+
+# Replace managed routing while preserving hosting configuration.
+merge_htaccess() {
+    php "$repo/scripts/hosting/merge-htaccess.php" "$@"
 }
 
 publish_root() {
@@ -147,9 +196,10 @@ publish_root() {
     chmod 0755 "$target"
     stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
     trap 'rm -rf -- "$stage"' EXIT
-    cat "$repo/.htaccess" > "$stage/.htaccess"
-    printf '\n<FilesMatch "(?i)^error_log$">\n    Require all denied\n</FilesMatch>\n' >> "$stage/.htaccess"
+    merge_htaccess "$repo/.htaccess" "$target/.htaccess" root "$stage/.htaccess"
     install -m 0644 "$stage/.htaccess" "$target/.htaccess"
+    rm -rf -- "$stage"
+    trap - EXIT
 }
 
 publish_app() {
@@ -157,12 +207,13 @@ publish_app() {
     require_file "$repo/$app/web/.htaccess"
     mkdir -p "$target/$app/web"
     chmod 0755 "$target/$app" "$target/$app/web"
-    install -m 0644 "$repo/$app/web/.htaccess" "$target/$app/web/.htaccess"
+    stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    merge_htaccess "$repo/$app/web/.htaccess" "$target/$app/web/.htaccess" "$app" "$stage/.htaccess"
+    install -m 0644 "$stage/.htaccess" "$target/$app/web/.htaccess"
     if [[ "$app" != storage ]]; then
         mkdir -p "$target/$app/web/assets"
         chmod 0775 "$target/$app/web/assets"
-        stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
-        trap 'rm -rf -- "$stage"' EXIT
         for dir in bundle css js img; do
             check_regular_tree "$repo/$app/web/$dir"
             stage_static_tree "$repo/$app/web/$dir" "$stage/$dir"
@@ -175,14 +226,26 @@ publish_app() {
             install -m 0644 "$repo/$app/web/$file" "$target/$app/web/$file"
         done
     fi
+    rm -rf -- "$stage"
+    trap - EXIT
 }
 
 publish_indexes() {
     local app
+    stage=$(mktemp -d "$repo/.hosting-deploy.XXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
     for app in frontend backend storage; do
         require_file "$repo/$app/web/index-hosting.php"
-        install -m 0644 "$repo/$app/web/index-hosting.php" "$target/$app/web/index.php"
+        sed 's/^$root = dirname(__DIR__, 4);$/$root = dirname(__DIR__, '"$depth"');/' \
+            "$repo/$app/web/index-hosting.php" > "$stage/$app.php"
+        grep -Fqx "\$root = dirname(__DIR__, $depth);" "$stage/$app.php" || fail "Cannot render index: $app"
+        php -l "$stage/$app.php"
     done
+    for app in frontend backend storage; do
+        install -m 0644 "$stage/$app.php" "$target/$app/web/index.php"
+    done
+    rm -rf -- "$stage"
+    trap - EXIT
 }
 
 publish_permissions() {
@@ -211,27 +274,21 @@ publish_symlink() {
     if [[ ! -L "$link" ]]; then ln -s "$source" "$link"; fi
 }
 
-[[ $# -le 1 ]] || fail 'Usage: deploy.sh [prepare|root|backend|frontend|storage|index|permissions|symlink]'
+[[ $# -eq 0 ]] || fail 'Usage: deploy.sh'
 require_dir "$home/repositories"
 require_dir "$repo"
-require_dir "$public"
 [[ "$(pwd -P)" == "$repo" ]] || fail "Run from $repo"
-for tool in find install mkdir chmod rm mktemp cmp readlink ln cat; do
+for tool in find install mkdir chmod rm mktemp cmp readlink ln sed grep php; do
     command -v "$tool" >/dev/null || fail "$tool is required"
 done
+select_target
 check_public_target
-case "${1:-all}" in
-    prepare) prepare ;;
-    root) publish_root ;;
-    backend|frontend|storage) publish_app "$1" ;;
-    index) publish_indexes ;;
-    permissions) publish_permissions ;;
-    symlink) publish_symlink ;;
-    all)
-        for phase in prepare root backend frontend storage index permissions symlink; do
-            bash "$repo/scripts/hosting/deploy.sh" "$phase"
-        done
-        printf 'Published to %s\n' "$target"
-        ;;
-    *) fail 'Unknown deployment phase' ;;
-esac
+prepare
+publish_permissions
+publish_root
+publish_app backend
+publish_app frontend
+publish_app storage
+publish_indexes
+publish_symlink
+printf 'Published to %s\n' "$target"

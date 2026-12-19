@@ -21,9 +21,10 @@ $config = ArrayHelper::merge(
 );
 
 // Use the published web root and public URL, not the private checkout.
+$baseUrl = rtrim((string) env('FRONTEND_BASE_URL'), '/');
 $config['aliases']['@webroot'] = __DIR__;
-$config['aliases']['@web'] = env('FRONTEND_BASE_URL');
-$config['components']['request']['baseUrl'] = env('FRONTEND_BASE_URL');
-$config['components']['request']['scriptUrl'] = env('FRONTEND_BASE_URL') . '/index.php';
+$config['aliases']['@web'] = $baseUrl;
+$config['components']['request']['baseUrl'] = $baseUrl;
+$config['components']['request']['scriptUrl'] = $baseUrl . '/index.php';
 
 (new Application($config))->run();

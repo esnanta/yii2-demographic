@@ -6,6 +6,7 @@ use cheatsheet\Time;
 use common\sitemap\UrlsIterator;
 use frontend\models\ContactForm;
 use frontend\models\Dashboard;
+use frontend\services\DemographicNarrativeService;
 use Sitemaped\Element\Urlset\Urlset;
 use Sitemaped\Sitemap;
 use Yii;
@@ -58,7 +59,19 @@ class SiteController extends Controller
      */
     public function actionIndex()
     {
-        return $this->render('index', (new Dashboard())->dashboardData());
+        $data = (new Dashboard())->overviewData();
+        $data['narrative'] = (new DemographicNarrativeService())->generate($data['summary'], $data['indicators']);
+        return $this->render('index', $data);
+    }
+
+    public function actionPopulation()
+    {
+        return $this->render('population', (new Dashboard())->populationData());
+    }
+
+    public function actionSocioeconomic()
+    {
+        return $this->render('socioeconomic', (new Dashboard())->socioeconomicData());
     }
 
     /**

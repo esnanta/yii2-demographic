@@ -19,6 +19,17 @@ $I->seeLink(Yii::t('frontend', 'Login'));
 $I->dontSeeLink(Yii::t('frontend', 'Logout'));
 $I->dontSeeElement('#frontend-backend-link');
 
+foreach (['Population', 'Socioeconomic', 'Dashboard'] as $label) {
+    $I->click(Yii::t('frontend', $label), '.main-sidebar');
+    $I->seeResponseCodeIs(200);
+    $I->see(Yii::t('frontend', $label), 'main h1');
+    $I->see(Yii::t('frontend', $label), '.nav-sidebar .nav-link.active');
+    $I->see(Yii::t('frontend', 'Login'), '.nav-sidebar > li:last-child');
+    $I->dontSeeElement('.nav-sidebar .nav-treeview');
+    $I->dontSeeElement('main form');
+    $I->dontSeeElement('#frontend-backend-link');
+}
+
 $I->click(Yii::t('frontend', 'Login'), '.main-sidebar');
 $I->seeResponseCodeIs(200);
 $I->seeElement('input[name="LoginForm[identity]"]');

@@ -1,41 +1,6 @@
 # Run after initialization from $HOME/repositories/yii2-demographic.
-# Publication only; no dependency installation or migrations.
-pipelines:
-  deploy:
-    - task: hosting:prepare
-    - task: hosting:deploy:root
-      depends_on: hosting:prepare
-    - task: hosting:deploy:backend
-      depends_on: hosting:deploy:root
-    - task: hosting:deploy:frontend
-      depends_on: hosting:deploy:backend
-    - task: hosting:deploy:storage
-      depends_on: hosting:deploy:frontend
-    - task: hosting:index
-      depends_on: hosting:deploy:storage
-    - task: hosting:permissions
-      depends_on: hosting:index
-    - task: hosting:symlink
-      depends_on: hosting:permissions
-    - task: hosting:done
-      depends_on: hosting:symlink
-
+# Keep the selected target in one process for the entire publication.
 tasks:
-  hosting:prepare:
-    command: bash scripts/hosting/deploy.sh prepare
-  hosting:deploy:root:
-    command: bash scripts/hosting/deploy.sh root
-  hosting:deploy:backend:
-    command: bash scripts/hosting/deploy.sh backend
-  hosting:deploy:frontend:
-    command: bash scripts/hosting/deploy.sh frontend
-  hosting:deploy:storage:
-    command: bash scripts/hosting/deploy.sh storage
-  hosting:index:
-    command: bash scripts/hosting/deploy.sh index
-  hosting:permissions:
-    command: bash scripts/hosting/deploy.sh permissions
-  hosting:symlink:
-    command: bash scripts/hosting/deploy.sh symlink
-  hosting:done:
-    command: echo "Hosting deployment completed successfully!"
+  deploy:
+    interactive: true
+    command: bash scripts/hosting/deploy.sh

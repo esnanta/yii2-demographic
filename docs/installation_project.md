@@ -149,7 +149,7 @@ and symlink support, Bash and standard Linux utilities. Apache must permit the
 deployed .htaccess directives, including Options, SetHandler and Require.
 
 Keep the private checkout at `$HOME/repositories/yii2-demographic`. The deployment
-creates `$HOME/public_html/demographic` for public web files only. The deploy pipeline also refreshes a compatible existing public target. The API is not published.
+prompts for a dedicated public directory relative to HOME. It supports a subdomain root or a subdirectory below public_html and refreshes a compatible existing target. The API is not published.
 
 Follow the [README hosting installation steps](../README.md#first-hosting-installation).
 
@@ -205,8 +205,14 @@ taskctl -c taskctl.hosting.yaml deploy
 
 Without Taskctl, run `bash scripts/hosting/deploy.sh`.
 
-The pipeline follows Yii2 News: prepare, publish root and app web files, replace indexes,
-set permissions, link storage, and finish. Cleanup is scoped to managed static directories.
+Enter a dedicated DocumentRoot relative to HOME, such as `/demographic.example.com`
+or `/public_html/demographic`. Confirm the target and calculated index depth.
+The interactive Taskctl task runs the Yii2 News-style phases in one Bash process to
+keep the target consistent: prepare, permissions, publish, replace indexes and link storage.
+Set public base URLs in .env independently of the filesystem path; use an empty
+frontend base URL for a root domain, then /backend and /storage. Existing hosting
+PHP configuration and certificate challenge directories are preserved; conflicting
+custom rewrite rules require manual review. Cleanup is scoped to managed static directories.
 Host-generated regular error_log files at web roots are preserved and blocked from HTTP
 access by the published root .htaccess. Yii-generated assets, uploads, database and .env
 contents are preserved. Unexpected entries or conflicting symlinks stop publication.

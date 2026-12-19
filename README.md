@@ -136,7 +136,8 @@ LINK_ASSETS=0
 
 - `DB_DSN`, `DB_USERNAME`, `DB_PASSWORD`, `DB_TABLE_PREFIX`: actual database settings.
 - `FRONTEND_HOST_INFO`, `BACKEND_HOST_INFO`, `STORAGE_HOST_INFO`: actual HTTPS origin.
-- `FRONTEND_BASE_URL=/demographic`, `BACKEND_BASE_URL=/demographic/backend`, `STORAGE_BASE_URL=/demographic/storage`.
+- Subdomain root: `FRONTEND_BASE_URL=` (empty), `BACKEND_BASE_URL=/backend`, `STORAGE_BASE_URL=/storage`.
+- Subdirectory: `/demographic`, `/demographic/backend`, `/demographic/storage` respectively.
 - Disable `API_HOST_INFO` and configure email settings.
 
 Keep one active assignment per variable and preserve existing keys.
@@ -174,16 +175,17 @@ Confirm all migrations succeeded before deployment.
 taskctl -c taskctl.hosting.yaml deploy
 ```
 
-Publishes web files only to `$HOME/public_html/demographic`; preserves uploads and logs.
+Enter the target relative to HOME (e.g. `/demographic.example.com` or `/public_html/demographic`) and confirm.
+Publishes web files only; preserves uploads, logs and hosting configuration.
 Without Taskctl, run `bash scripts/hosting/deploy.sh`.
 
 **8. Verify the application**
 
 | Application | URL |
 | --- | --- |
-| Frontend | https://example.com/demographic/ |
-| Backend | https://example.com/demographic/backend/ |
-| Storage | https://example.com/demographic/storage/ |
+| Frontend | https://example.com/ |
+| Backend | https://example.com/backend/ |
+| Storage | https://example.com/storage/ |
 
 Use the actual domain. Verify routes, login, assets, storage and upload restrictions.
 Change [default passwords](docs/installation.md#default-accounts) before opening access.

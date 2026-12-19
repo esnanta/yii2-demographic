@@ -93,7 +93,7 @@ try {
     Assert::assertSame(38, $next['memberCount']);
     Assert::assertSame([1, 0, 2, 1, 1, 1, 1, 2], array_column($next['distribution'], 'count'));
 
-    $I->amOnPage(Yii::$app->homeUrl);
+    $I->amOnPage(\yii\helpers\Url::to(['/site/population']));
     $I->seeResponseCodeIs(200);
     $I->seeElement('#dashboard-family-size-chart');
     Assert::assertStringNotContainsString('Private family composition fixture', $I->grabPageSource());

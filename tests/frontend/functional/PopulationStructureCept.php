@@ -78,7 +78,7 @@ try {
         + array_sum(array_column($structure['pyramid'], 'female'))
         + $structure['unknownAge'] + $structure['unknownPyramidSex']);
 
-    $I->amOnPage(Yii::$app->homeUrl);
+    $I->amOnPage(\yii\helpers\Url::to(['/site/population']));
     $I->seeResponseCodeIs(200);
     foreach (['pyramid', 'age', 'marital'] as $chart) {
         $I->seeElement('#dashboard-' . $chart . '-chart');

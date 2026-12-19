@@ -4,11 +4,16 @@
 if (PHP_VERSION_ID < 80400) { fwrite(STDERR, "PHP 8.4 or newer is required.\n"); exit(1); }
 require dirname(__DIR__, 2) . "/vendor/autoload.php";
 require dirname(__DIR__, 2) . "/common/env.php";
-$expected = ["YII_ENV" => "prod", "YII_DEBUG" => "0", "LINK_ASSETS" => "0",
-    "FRONTEND_BASE_URL" => "/demographic", "BACKEND_BASE_URL" => "/demographic/backend",
-    "STORAGE_BASE_URL" => "/demographic/storage"];
+$expected = ["YII_ENV" => "prod", "YII_DEBUG" => "0", "LINK_ASSETS" => "0"];
 foreach ($expected as $key => $value) {
     if ((string) env($key) !== $value) { fwrite(STDERR, "Invalid hosting setting: $key\n"); exit(1); }
+}
+$base = (string) env('FRONTEND_BASE_URL');
+if (($base !== '' && !preg_match('~^/[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$~D', $base))
+    || env('BACKEND_BASE_URL') !== $base . '/backend'
+    || env('STORAGE_BASE_URL') !== $base . '/storage') {
+    fwrite(STDERR, "Invalid hosting base URLs. Use an empty frontend base URL for a root domain, or a path without a trailing slash; append /backend and /storage for the other applications.\n");
+    exit(1);
 }
 $host = (string) env("FRONTEND_HOST_INFO");
 $parts = parse_url($host);

@@ -83,14 +83,26 @@ try {
         ->count('DISTINCT [[rd.resident_id]]', $db);
     Assert::assertSame((int) $livingDisabilityCount, $data['characteristics']['disabilityTotal']);
 
-    $I->amOnPage(Yii::$app->homeUrl);
-    $I->seeResponseCodeIs(200);
-    foreach (['pyramid', 'age', 'marital', 'marriage-trend', 'mortality-trend', 'education', 'occupation', 'income', 'religion', 'nationality', 'blood', 'disability', 'family-size'] as $key) {
-        $I->seeElement('#dashboard-' . $key . '-chart');
+    $pages = [
+        'index' => ['marriage-trend', 'mortality-trend'],
+        'population' => ['pyramid', 'age', 'marital', 'family-size'],
+        'socioeconomic' => ['education', 'occupation', 'income', 'religion', 'nationality', 'blood', 'disability'],
+    ];
+    $allCharts = array_merge(...array_values($pages));
+    $source = '';
+    foreach ($pages as $action => $charts) {
+        $I->amOnPage(\yii\helpers\Url::to(['/site/' . $action]));
+        $I->seeResponseCodeIs(200);
+        foreach ($charts as $key) {
+            $I->seeElement('#dashboard-' . $key . '-chart');
+        }
+        foreach (array_diff($allCharts, $charts) as $key) {
+            $I->dontSeeElement('#dashboard-' . $key . '-chart');
+        }
+        $I->dontSeeElement('main form');
+        $I->dontSeeElement('main a[href]');
+        $source .= $I->grabPageSource();
     }
-    $I->dontSeeElement('.site-index form');
-    $I->dontSeeElement('.site-index a[href]');
-    $source = $I->grabPageSource();
     foreach (['resident', 'family'] as $table) {
         $columns = $table === 'resident' ? ['uuid', 'identity_number', 'resident_name'] : ['uuid', 'family_register_number', 'address'];
         $rows = (new Query())->select($columns)->from('{{%' . $table . '}}')->where(['is_deleted' => 0])->all($db);

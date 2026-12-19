@@ -79,7 +79,7 @@ try {
         Assert::assertSame($population, array_sum(array_column($rows, 'count')));
     }
 
-    $I->amOnPage(Yii::$app->homeUrl);
+    $I->amOnPage(\yii\helpers\Url::to(['/site/socioeconomic']));
     $I->seeResponseCodeIs(200);
     foreach (['education', 'occupation', 'income'] as $key) {
         $I->seeElement('#dashboard-' . $key . '-chart');

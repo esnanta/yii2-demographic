@@ -115,3 +115,5 @@ Status: hosting implementation and README revision completed, 2026-12-07. Runtim
 - 2026-12-08 — Owner approved the Yii2 News-style publication pipeline. Split publication into explicit Taskctl phases with shared Bash safety checks, scoped cleanup, preserved regular error_log files and HTTP denial. PHP 8.4 dependency changes deferred to local testing. Hosting verification pending.
 
 - 2026-12-08 — Owner reported successful Symfony Mailer migration frontend/backend functional tests (37 tests, 5,591 assertions); actual SMTP delivery remains unverified. Added a narrowly scoped Sitemaped 2.0.2 nullable parameter compatibility callback; owner will register it in Composer autoload and post-autoload-dump. No Composer files changed by the agent. Local verification pending.
+
+- 2026-12-08 — Owner approved interactive hosting target selection, calculated entry-point depth and flexible base URLs. Preserve hosting PHP configuration and private data; execute publication phases in one interactive Taskctl task. Hosting verification pending.
