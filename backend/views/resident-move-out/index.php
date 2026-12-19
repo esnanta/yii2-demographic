@@ -35,22 +35,13 @@ $this->params['breadcrumbs'][] = $this->title;
             <?= GridView::widget([
                 'dataProvider' => $dataProvider,
                 'filterModel' => $searchModel,
+                'filterSelector' => '#move-out-applied-filters input',
                 'layout' => "<div class=\"table-responsive\">{items}</div>\n<div class=\"p-2\">{pager}</div>",
                 'options' => ['class' => 'grid-view'],
                 'tableOptions' => ['class' => 'table table-striped table-bordered table-sm'],
                 'columns' => [
                     ['class' => SerialColumn::class],
-                    [
-                        'attribute' => 'movement_scope',
-                        'value' => static fn ($model) => Codes::label(Codes::movementScopes(), $model->movement_scope),
-                        'filter' => Codes::withCurrent(Codes::movementScopes(), $searchModel->movement_scope),
-                    ],
                     'document_number',
-                    [
-                        'attribute' => 'issued_date',
-                        'format' => 'date',
-                        'filter' => false,
-                    ],
                     [
                         'attribute' => 'move_date',
                         'format' => 'date',
@@ -70,32 +61,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         'value' => static fn ($model) => Codes::label(Codes::moveReasons(), $model->move_reason),
                         'filter' => Codes::withCurrent(Codes::moveReasons(), $searchModel->move_reason),
                     ],
-                    'move_reason_other',
-                    [
-                        'attribute' => 'movement_kind',
-                        'value' => static fn ($model) => Codes::label(Codes::movementKinds(), $model->movement_kind),
-                        'filter' => Codes::withCurrent(Codes::movementKinds(), $searchModel->movement_kind),
-                    ],
-                    [
-                        'attribute' => 'remaining_family_register_status',
-                        'value' => static fn ($model) => Codes::label(Codes::familyRegisterStatuses(), $model->remaining_family_register_status),
-                        'filter' => Codes::withCurrent(Codes::familyRegisterStatuses(), $searchModel->remaining_family_register_status),
-                    ],
-                    [
-                        'attribute' => 'moving_family_register_status',
-                        'value' => static fn ($model) => Codes::label(Codes::familyRegisterStatuses(), $model->moving_family_register_status),
-                        'filter' => Codes::withCurrent(Codes::familyRegisterStatuses(), $searchModel->moving_family_register_status),
-                    ],
-                    'destination_address:ntext',
-                    'destination_rt',
-                    'destination_rw',
                     'destination_village_name',
-                    'destination_district_name',
-                    'destination_regency_name',
-                    'destination_province_name',
-                    'destination_postal_code',
-                    'destination_phone',
-                    'notes:ntext',
                     [
                         'class' => ActionColumn::class,
                         'template' => '{view} {update}',

@@ -68,12 +68,6 @@ $this->params['breadcrumbs'][] = $this->title;
                         'attribute' => 'death_date',
                     ],
                     [
-                        'attribute' => 'burial_date',
-                    ],
-                    [
-                        'attribute' => 'burial_place',
-                    ],
-                    [
                         'label' => Yii::t('common', 'Record status'),
                         'value' => static fn ($model) => Yii::t('common', (bool) $model->is_deleted ? 'Deleted records' : 'Active records'),
                         'visible' => $visibility !== 'active',
