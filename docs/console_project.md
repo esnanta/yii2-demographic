@@ -29,6 +29,10 @@ common/migrations/project/seed/
 
 `project-rbac-migrate/up` applies project permissions from `common/migrations/project/rbac/` using its own history table.
 
+The demographic event permissions grant administrator, manager and user roles access to the
+generated move-in, move-out and birth index, view, create and update actions. Their scaffolds
+still require further workflow revisions before operational use.
+
 The project database migration stream uses its own migration history table and must not replace or rewrite the base migrations under `common/migrations/db/`.
 
 ## Base database migration workflow
@@ -203,4 +207,6 @@ For general Yii2 console commands, continue to use [`docs/console.md`](console.m
 
 ## Project code generation
 
-Use `php console/yii generator/base --dryRun=1` to preview the five shared foundation files, then `php console/yii generator/base` to create missing files with interactive confirmation. Existing foundation files are never overwritten. Model generation checks selected schemas and offers missing foundation files before dependent model generation. Use `php console/yii generator/model religion --dryRun=1` and `php console/yii generator/crud-master --dryRun=1` for non-writing previews. Review generated files before committing; do not regenerate existing custom controllers for notification changes. For compatible target prerequisites, translation/alert layout, schema and separate RBAC setup, see [console generator documentation](../console/components/generator/README.md). Clean-project end-to-end portability is not yet verified.
+The locally installed `console/modules/generator/` is excluded from Git and must be available separately. Its configuration selects project tables; Gii reads their columns and relations from the configured database. The module adaptation has not yet been verified end to end.
+
+Preview with `php console/yii generator/model religion --dry-run --show-code` or `php console/yii generator/crud-reference --dry-run --show-code`. Review base-model diffs before a separate interactive write confirmation. Existing extended models, queries, searches, and customized CRUD files must not be overwritten. Transaction scaffolds are not complete master-detail workflows and must be reviewed and adapted before use. See the local `console/modules/generator/README.md` for prerequisites and commands.
