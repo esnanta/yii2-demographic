@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\DemographicEventCodeHelper as Codes;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -30,16 +31,16 @@ $this->params['breadcrumbs'][] = $this->title;
                 'model' => $model,
                 'options' => ['class' => 'table table-striped table-bordered detail-view'],
                 'attributes' => [
-                    'movement_scope:integer',
+                    ['attribute' => 'movement_scope', 'value' => Codes::label(Codes::movementScopes(), $model->movement_scope)],
                     'document_number',
                     'issued_date:date',
                     'move_date:date',
-                    'applicant_id:integer',
-                    'move_reason:integer',
+                    ['attribute' => 'applicant_id', 'value' => Yii::$app->user->can('resident.index') ? ($model->applicant?->resident_name ?? '#' . $model->applicant_id) : '#' . $model->applicant_id],
+                    ['attribute' => 'move_reason', 'value' => Codes::label(Codes::moveReasons(), $model->move_reason)],
                     'move_reason_other',
-                    'movement_kind:integer',
-                    'remaining_family_register_status:integer',
-                    'moving_family_register_status:integer',
+                    ['attribute' => 'movement_kind', 'value' => Codes::label(Codes::movementKinds(), $model->movement_kind)],
+                    ['attribute' => 'remaining_family_register_status', 'value' => Codes::label(Codes::familyRegisterStatuses(), $model->remaining_family_register_status)],
+                    ['attribute' => 'moving_family_register_status', 'value' => Codes::label(Codes::familyRegisterStatuses(), $model->moving_family_register_status)],
                     'destination_address:ntext',
                     'destination_rt',
                     'destination_rw',

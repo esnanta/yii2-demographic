@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\DemographicEventCodeHelper as Codes;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -30,7 +31,7 @@ $this->params['breadcrumbs'][] = $this->title;
                 'model' => $model,
                 'options' => ['class' => 'table table-striped table-bordered detail-view'],
                 'attributes' => [
-                    'movement_scope:integer',
+                    ['attribute' => 'movement_scope', 'value' => Codes::label(Codes::movementScopes(), $model->movement_scope)],
                     'document_number',
                     'issued_date:date',
                     'arrival_date:date',
@@ -47,8 +48,9 @@ $this->params['breadcrumbs'][] = $this->title;
                     'origin_province_name',
                     'origin_postal_code',
                     'origin_phone',
-                    'destination_family_register_status:integer',
-                    'destination_family_id:integer',
+                    ['attribute' => 'destination_family_register_status', 'value' => Codes::label(Codes::familyRegisterStatuses(), $model->destination_family_register_status)],
+                    ['attribute' => 'destination_family_id', 'value' => $model->destination_family_id === null ? null
+                        : (Yii::$app->user->can('family.index') ? ($model->destinationFamily?->family_register_number ?: '#' . $model->destination_family_id) : '#' . $model->destination_family_id)],
                     'destination_family_register_number',
                     'destination_head_identity_number',
                     'destination_head_name',

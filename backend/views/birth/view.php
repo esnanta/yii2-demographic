@@ -1,5 +1,6 @@
 <?php
 
+use common\helpers\DemographicEventCodeHelper as Codes;
 use yii\helpers\Html;
 use yii\widgets\DetailView;
 
@@ -32,12 +33,12 @@ $this->params['breadcrumbs'][] = $this->title;
                 'attributes' => [
                     'document_number',
                     'issued_date:date',
-                    'family_id:integer',
+                    ['attribute' => 'family_id', 'value' => $model->family_id === null ? null : (Yii::$app->user->can('family.index') ? ($model->family?->family_register_number ?: '#' . $model->family_id) : '#' . $model->family_id)],
                     'head_of_family_name',
-                    'resident_id:integer',
-                    'family_member_id:integer',
+                    ['attribute' => 'resident_id', 'value' => Yii::$app->user->can('resident.index') ? ($model->resident?->resident_name ?? '#' . $model->resident_id) : '#' . $model->resident_id],
+                    ['attribute' => 'family_member_id', 'value' => $model->family_member_id === null ? null : (Yii::$app->user->can('familyMember.index') && Yii::$app->user->can('resident.index') && Yii::$app->user->can('family.index') ? ($model->familyMember?->resident?->resident_name ?? '#' . $model->family_member_id) : '#' . $model->family_member_id)],
                     'birth_time:time',
-                    'birth_type:integer',
+                    ['attribute' => 'birth_type', 'value' => Codes::label(Codes::birthTypes(), $model->birth_type)],
                     [
                         'attribute' => 'birth_weight',
                         'format' => ['decimal', 2],
@@ -47,19 +48,19 @@ $this->params['breadcrumbs'][] = $this->title;
                         'format' => ['decimal', 2],
                     ],
                     'birth_order:integer',
-                    'mother_id:integer',
+                    ['attribute' => 'mother_id', 'value' => $model->mother_id === null ? null : (Yii::$app->user->can('resident.index') ? ($model->mother?->resident_name ?? '#' . $model->mother_id) : '#' . $model->mother_id)],
                     'mother_name',
                     'mother_identity_number',
                     'mother_birth_date:date',
                     'mother_occupation',
                     'mother_address:ntext',
-                    'father_id:integer',
+                    ['attribute' => 'father_id', 'value' => $model->father_id === null ? null : (Yii::$app->user->can('resident.index') ? ($model->father?->resident_name ?? '#' . $model->father_id) : '#' . $model->father_id)],
                     'father_name',
                     'father_identity_number',
                     'father_birth_date:date',
                     'father_occupation',
                     'father_address:ntext',
-                    'informant_id:integer',
+                    ['attribute' => 'informant_id', 'value' => $model->informant_id === null ? null : (Yii::$app->user->can('resident.index') ? ($model->informant?->resident_name ?? '#' . $model->informant_id) : '#' . $model->informant_id)],
                     'informant_name',
                     'informant_identity_number',
                     'informant_birth_date:date',
