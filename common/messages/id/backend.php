@@ -18,6 +18,7 @@
  */
 return [
     'Account' => 'Akun',
+    'Advanced search' => 'Pencarian lanjutan',
     'Application' => 'Aplikasi',
     'Application settings' => 'Pengaturan Aplikasi',
     'Application timeline' => 'Linimasa Aplikasi',
@@ -62,6 +63,7 @@ return [
     'Flush' => 'Bersihkan',
     'Free Swap' => 'Bebaskan swap',
     'Free memory' => 'Bebaskan memori',
+    'From' => 'Dari',
     'Frontend maintenance mode' => 'Mode pemeliharaan frontend',
     'Hello, {username}' => 'Halo, {nom d\'utilisateur}',
     'Hostname' => 'Hostname',
@@ -109,7 +111,9 @@ return [
     'Real time' => 'Waktu nyata',
     'Remember Me' => 'Ingat saya',
     'Resident Move In' => 'Penduduk Masuk',
+    'Resident Move Ins' => 'Penduduk Masuk',
     'Resident Move Out' => 'Penduduk Keluar',
+    'Resident Move Outs' => 'Penduduk Keluar',
     'Reset' => 'Reset',
     'Save' => 'Simpan',
     'Search' => 'Cari',
@@ -128,6 +132,7 @@ return [
     'Tag' => 'Tag',
     'TagDependency was invalidated' => 'TagDependency Tidak Valid',
     'Text Blocks' => 'Teks Blok',
+    'To' => 'Sampai',
     'This email has already been taken.' => 'Surel sudah ada yang menggunakan.',
     'This username has already been taken.' => 'Username sudah ada yang menggunakan.',
     'Time' => 'Waktu',
