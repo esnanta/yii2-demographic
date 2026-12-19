@@ -46,10 +46,12 @@ try {
     $moveIn = new ResidentMoveIn([
         'movement_scope' => 1, 'issued_date' => '2020-01-01',
         'applicant_name' => 'Synthetic applicant', 'destination_family_id' => $family->id,
+        'document_number' => 'TEST-MOVE-IN', 'notes' => 'Synthetic move-in filter',
     ]);
     $save($moveIn);
     $moveOut = new ResidentMoveOut([
         'movement_scope' => 1, 'issued_date' => '2020-01-01', 'applicant_id' => $resident->id,
+        'document_number' => 'TEST-MOVE-OUT', 'notes' => 'Synthetic move-out filter',
     ]);
     $save($moveOut);
 
@@ -86,6 +88,27 @@ try {
         foreach ($fields as $attribute => $value) {
             $I->seeElement('select[name="' . $form . 'Search[' . $attribute . ']"]');
         }
+    }
+
+    foreach ([
+        ['resident-move-in', 'ResidentMoveInSearch', 'move-in', $moveIn, 'destination_family_id'],
+        ['resident-move-out', 'ResidentMoveOutSearch', 'move-out', $moveOut, 'movement_kind'],
+    ] as [$route, $form, $id, $record, $advancedField]) {
+        $params = ['document_number' => $record->document_number, 'notes' => $record->notes, 'issued_date_from' => '2019-01-01'];
+        $I->amOnPage(Url::to(['/' . $route . '/index', $form => $params]));
+        $I->seeResponseCodeIs(200);
+        $I->see($record->document_number, '.grid-view');
+        $I->seeElement('details[open] [name="' . $form . '[' . $advancedField . ']"]');
+        $I->seeElement('details[open] input[name="' . $form . '[document_number]"][value="' . $record->document_number . '"]');
+        $I->seeElement('#' . $id . '-applied-filters input[name="' . $form . '[notes]"][value="' . $record->notes . '"]');
+        $I->seeElement('#' . $id . '-applied-filters input[name="' . $form . '[issued_date_from]"][value="2019-01-01"]');
+        Assert::assertStringContainsString('#' . $id . '-applied-filters input', $I->grabPageSource());
+        $I->dontSeeElement('.grid-view a[data-sort="notes"]');
+        $I->amOnPage(Url::to(['/' . $route . '/view', 'id' => $record->id]));
+        $I->see($record->notes);
+        $params['notes'] = 'no matching synthetic record';
+        $I->amOnPage(Url::to(['/' . $route . '/index', $form => $params]));
+        $I->dontSee($record->document_number, '.grid-view');
     }
 
     $payload = [
@@ -127,6 +150,12 @@ try {
             Yii::$app->user->setIdentity($identity);
             $I->sendAjaxGetRequest($lookupUrl);
             $I->seeResponseCodeIs(403);
+            if ($name === 'family.index') {
+                $I->amOnPage(Url::to(['/resident-move-in/index', 'ResidentMoveInSearch' => ['destination_family_id' => $family->id]]));
+                $I->seeResponseCodeIs(200);
+                $I->seeElement('details select[name="ResidentMoveInSearch[destination_family_id]"][disabled]');
+                $I->seeElement('details input[name="ResidentMoveInSearch[destination_family_id]"][value="' . $family->id . '"]');
+            }
         } finally {
             Assert::assertTrue($auth->addChild($role, $permission));
             $auth->invalidateCache();

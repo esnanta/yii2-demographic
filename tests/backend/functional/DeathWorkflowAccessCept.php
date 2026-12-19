@@ -73,6 +73,11 @@ try {
         foreach ([$index, $view, $create, $update] as $url) {
             $I->amOnPage($url);
             $I->seeResponseCodeIs(200);
+            if ($url === $index) {
+                $I->seeElement('.deceased-index a[data-sort="death_date"]');
+                $I->dontSeeElement('.deceased-index a[data-sort="burial_date"]');
+                $I->seeElement('.deceased-search input[name="DeceasedSearch[burial_date]"]');
+            }
             Assert::assertSame($original, $snapshot());
         }
         $I->amOnPage($view);
