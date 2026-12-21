@@ -19,28 +19,28 @@ class ConsoleModuleGeneratorDefaultsTest extends Unit
         }
     }
 
-    public function testReferenceCrudRequiresExplicitTableSelection(): void
+    public function testMasterCrudRequiresExplicitTableSelection(): void
     {
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Select at least one table with --tables.');
 
-        (new ReferenceCrudGenerator())->renderBackend(new Generator(), '', 'reference');
+        (new ReferenceCrudGenerator())->renderBackend(new Generator(), '', 'master');
     }
 
-    public function testReferenceCrudRejectsAnUnknownSchemaTable(): void
+    public function testMasterCrudRejectsAnUnknownSchemaTable(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage("Unknown, ineligible, or ambiguous table selection: 'missing_reference_table_for_test'.");
+        $this->expectExceptionMessage("Unknown, ineligible, or ambiguous table selection: 'missing_master_table_for_test'.");
 
-        (new ReferenceCrudGenerator())->renderBackend(new Generator(), 'missing_reference_table_for_test', 'reference');
+        (new ReferenceCrudGenerator())->renderBackend(new Generator(), 'missing_master_table_for_test', 'master');
     }
 
-    public function testReferenceCrudRendersSchemaFieldsAndKeepsTechnicalExclusions(): void
+    public function testMasterCrudRendersSchemaFieldsAndKeepsTechnicalExclusions(): void
     {
         $groups = (new ReferenceCrudGenerator())->renderBackend(
             new Generator(),
             'district',
-            'reference'
+            'master'
         );
 
         $form = $groups['Backend CRUD District'][Yii::getAlias('@backend/views/district/_form.php')];
