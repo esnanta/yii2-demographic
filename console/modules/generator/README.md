@@ -20,10 +20,10 @@ Run these from the repository root. Use `php console/yii help generator/<command
 | `generator/model-all --tables=A,B`, `generator/search-all --tables=A,B` | Select an explicit batch. |
 | `generator/model-group GROUP`, `generator/search-group GROUP` | Use an optional `modelGroups` entry. Use `--tables` to narrow the group. |
 | `generator/crud TABLE` | Scaffold CRUD for a reviewed ActiveRecord model. |
-| `generator/crud-reference --tables=A,B` | Scaffold reference CRUD for an explicit selection of eligible tables. |
+| `generator/crud-master --tables=A,B` | Scaffold master CRUD for an explicit selection of eligible tables. |
 | `generator/crud-transaction --tables=A,B` | Preview or create transaction scaffolding for an explicit selection. |
 
-Reference CRUD resolves the required `--tables` selection against the configured database schema. It checks the configured persistence contract. CRUD field selection uses schema columns and the existing technical exclusions. Forms use safe model attributes and omit auto-increment columns. The expected version is submitted as a hidden input on updates.
+Master CRUD resolves the required `--tables` selection against the configured database schema. It checks the configured persistence contract. CRUD field selection uses schema columns and the existing technical exclusions. Forms use safe model attributes and omit auto-increment columns. The expected version is submitted as a hidden input on updates.
 
 ## Preview and generate
 

@@ -183,7 +183,7 @@ Representative owner checks used during the implementation:
 php console/yii help
 php console/yii generator/model-list
 php console/yii generator/model resident --dry-run --show-code
-php console/yii generator/crud-reference --dry-run --show-code
+php console/yii generator/crud-master --tables=religion --dry-run --show-code
 php console/yii generator/crud-transaction --tables=resident --dry-run --show-code
 php vendor/bin/codecept run -c tests/common unit GeneratorWritePlanTest
 php vendor/bin/codecept run -c tests/common unit ConsoleModuleGeneratorDefaultsTest

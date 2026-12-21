@@ -21,8 +21,7 @@ final class ReferenceCrudGenerator
     public function renderBackend(ModelGenerator $models, string $selection, string $mode = 'ordinary'): array
     {
         $config = Module::projectConfig();
-        $reference = $mode === 'reference';
-        if ($reference && trim($selection) === '') {
+        if ($mode === 'master' && trim($selection) === '') {
             throw new RuntimeException('Select at least one table with --tables. Use generator/model-list to see eligible tables.');
         }
         $tables = $models->selectTables(null, $selection);
@@ -90,7 +89,7 @@ final class ReferenceCrudGenerator
                 'enableI18N' => true,
                 'messageCategory' => 'backend',
                 'showAuditFields' => $contract !== null && $mode !== 'transaction',
-                'nameAttributes' => $reference ? ($config['crudNameAttributes'] ?? []) : [],
+                'nameAttributes' => $mode === 'master' ? ($config['crudNameAttributes'] ?? []) : [],
                 'formClass' => $config['crudFormClass'] ?? 'crud-form',
                 'searchTimeZone' => $config['searchTimeZone'] ?? 'UTC',
                 'versionField' => $contract['versionField'] ?? null,

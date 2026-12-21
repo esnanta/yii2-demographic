@@ -35,7 +35,7 @@ class GeneratorController extends Controller
         if ($actionID === 'base') {
             return [...$options, 'dryRun', 'showCode'];
         }
-        if (in_array($actionID, ['crud', 'crud-reference', 'crud-transaction'], true)) {
+        if (in_array($actionID, ['crud', 'crud-master', 'crud-transaction'], true)) {
             return [...$options, 'dryRun', 'showCode', 'tables', 'overwriteViews', 'overwrite'];
         }
         return [...$options, 'dryRun', 'showCode', 'tables'];
@@ -107,10 +107,10 @@ class GeneratorController extends Controller
         return $this->runCrud($table);
     }
 
-    /** Preview or create reference CRUD for an explicit --tables selection. */
-    public function actionCrudReference(): int
+    /** Preview or create master CRUD for an explicit --tables selection. */
+    public function actionCrudMaster(): int
     {
-        return $this->runCrud($this->tables, 'reference');
+        return $this->runCrud($this->tables, 'master');
     }
 
     /** Preview or create transaction-style backend MVC for an explicit --tables selection. */
