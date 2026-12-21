@@ -157,6 +157,7 @@ Keep the four starter-kit and project database/RBAC migration streams separate.
 - Keep this `AGENTS.md` focused on general repository instructions for coding agents, reusable across similar Yii2 projects. Retain local architecture and safety constraints where needed.
 - Keep agent-specific testing instructions in `tests/AGENTS.md`, testing principles in `.agents/testing_principles.md`, and developer-facing testing workflows in `tests/README.md`. Keep domain requirements and roadmap progress in project-specific documentation.
 - Keep software-design principles in `.agents/se_principle.md`.
+- Keep implementation plans, checklists, progress records, and corresponding execution prompts under `todo/`, following [todo/README.md](todo/README.md).
 - Update documentation when behavior, configuration, commands, installation flow, or architecture changes.
 - Do not document planned or hypothetical functionality as if it already exists.
 - Avoid duplicating the same guidance across multiple documents when a clear reference is sufficient.
