@@ -2,7 +2,6 @@
 
 namespace console\modules\generator;
 
-use Yii;
 use yii\base\Module as YiiModule;
 
 /** Console-only entry point for the project's Yii Gii generators. */
@@ -12,6 +11,6 @@ class Module extends YiiModule
 
     public static function projectConfig(): array
     {
-        return require Yii::getAlias('@console/config/generator.php');
+        return require __DIR__ . '/config/generator.php';
     }
 }
