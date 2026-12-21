@@ -2,7 +2,7 @@
 
 **Role: WHAT TO IMPLEMENT.** See [execution prompt](generator.prompt.md).
 
-Status: planning approved; implementation and owner runtime verification pending.
+Status: Phase 1 relocation complete and owner verification recorded. Phase 2 pending.
 
 ## Objective and boundaries
 
@@ -30,11 +30,20 @@ Confirmed findings at this revision:
 - Generator README incorrectly describes tracked files as ignored. Root README links to the old generator path. Backend web registration also references the old path, but is explicitly excluded from this task.
 - The owner mentioned another configuration using ReferenceSchema and ApplicantSchema; those definitions are not in the inspected generator configuration. Treat them as an example of a dependency to avoid, not a verified finding in this branch.
 
+Local audit on `dev` at `2800642`:
+
+- Changes since the remote baseline affect repository instructions and planning documents. The checkout had ten unrelated staged deletions under `todo/`, some referenced by the repository instructions. They were preserved. No nested instructions apply in `console/` or `todo/`. The test directory has its own instructions.
+- Composer locks Yii 2.0.55 and Gii 2.2.7. The model adapter uses Gii's configured connection (`db` by default), native schema metadata and relation generation. Selection still depends on configured logical table groups, strips the configured prefix from explicit names, and filters relation targets to configured model names plus `User`. Its rule adaptation depends on Gii's emitted PHP format. Discovery must account for schema-qualified tables, prefix handling, infrastructure exclusions and relation naming.
+- The current schema gate requires a single non-null `id` key, normally an auto-incrementing integer-family key, with a configured fixed-length string exception. It also requires the audit columns with their expected nullability, a non-null 36-character UUID, and non-null soft-delete and integer version columns with zero-equivalent defaults. Generated models use the shared ActiveRecord, query, audit and UUID foundation. CRUD adds the shared controller, RBAC and expected-version handling. Views use Bootstrap 4 and project widgets, with Select2 when needed. Preserve these contracts for demographic resources and verify any broader schema support separately.
+- The foundation command reads the existing shared files. The writer checks checkout-relative paths, rejects symlinks and checks preview contents before publishing each file. It writes files individually. The controller requires a terminal and category confirmations for writes, allows reviewed base-model replacement, and rejects CRUD overwrite options before rendering. Preserve dry-run behavior, application-owned files and the existing route and option surface, including the grouped and transaction commands, until any compatibility change is approved.
+- Phase 1 must update the module loader and the config path in `ConsoleModuleGeneratorDefaultsTest` because the old existence check would silently skip coverage after the move. The module README also names the settings path. Production callers use `Module::projectConfig()`. Separate legacy tests and backend web registration reference the retired `console/components/generator/` tree. Those references are outside the relocation scope. The legacy tests do not verify this module.
+- Safe defaults for later phases are explicit eligible-table selection, dry-run previews for batches, infrastructure exclusions, dedicated confirmation for schema-owned base replacement and create-only handling for application-owned output. Physical schema, emitted previews and runtime behavior remain pending owner verification. The audit found no material scope change.
+
 Checklist:
 - [x] Verify remote dev and inspect relevant configuration, controller, model/CRUD adapters, reference templates and repository instructions.
-- [ ] Before implementation, verify current dev, working tree and relevant nested instructions; reconcile any changes since this baseline.
-- [ ] Inspect remaining writer, foundation, templates, dependency versions, tests and references; identify all assumptions and command compatibility risks.
-- [ ] Confirm supported schema and persistence contracts, safe defaults and exclusions; report any material scope changes for owner approval.
+- [x] Before implementation, verify current dev, working tree and relevant nested instructions; reconcile any changes since this baseline.
+- [x] Inspect remaining writer, foundation, templates, dependency versions, tests and references; identify all assumptions and command compatibility risks.
+- [x] Confirm supported schema and persistence contracts, safe defaults and exclusions; report any material scope changes for owner approval.
 
 Acceptance: dependencies and risks are identified before changing behavior; no speculative rewrite.
 
@@ -42,10 +51,12 @@ Acceptance: dependencies and risks are identified before changing behavior; no s
 
 Affected: module config, Module.php, existing configuration consumers; console registration only if necessary.
 
-- [ ] Move generator settings to `console/modules/generator/config/generator.php` and update the loader and consumers.
-- [ ] Remove the obsolete external configuration after checking references; avoid duplicate configuration sources.
-- [ ] Keep existing console routes and options operational; leave backend web configuration untouched.
-- [ ] Review the focused diff.
+- [x] Move generator settings to `console/modules/generator/config/generator.php` and update the loader and consumers.
+- [x] Remove the obsolete external configuration after checking references; avoid duplicate configuration sources.
+- [x] Preserve console route registrations and action options and leave backend web configuration untouched. Owner console checks matched the baseline.
+- [x] Review the focused diff.
+
+Static review confirmed a byte-for-byte move and updated paths in the loader, defaults test and module README. Remaining references to the old settings path are historical.
 
 Acceptance: module owns its settings; console registration remains application-level; no behavior change from relocation alone.
 
@@ -108,6 +119,19 @@ Acceptance: a developer can follow the README without guessing paths or commands
 - [ ] Summarize final commits and remaining limitations.
 
 ## Owner verification (not executed by coding agent)
+
+Phase 0 baseline reported by the owner:
+
+- `php console/yii help` bootstrapped Yii 2.0.55 and listed both generator routes.
+- `generator/model-list` listed 10 reference and 11 transaction tables from the existing configuration.
+- `generator/model resident --dry-run --show-code` reported the foundation and Resident base model as unchanged and the extended model and query as preserved.
+- `generator/crud-reference --dry-run` reported 48 preserved files across six reference resources. The supplied output records the preview decisions. Exit codes and a before-and-after filesystem comparison were not supplied.
+
+Phase 1 verification reported by the owner:
+
+- PHP lint passed for the relocated settings file, module loader and defaults test.
+- Console help and the Resident model and reference CRUD dry-run output matched the Phase 0 baseline. Both route forms of `model-list` returned the same 10 reference and 11 transaction tables. The reference CRUD preview continued to report all 48 files as preserved.
+- `ConsoleModuleGeneratorDefaultsTest` passed with 2 tests and 12 assertions, confirming the relocated path did not cause the suite to skip.
 
 The owner runs all PHP lint, generator commands (including dry runs), database checks, automated tests and visual checks locally. The agent performs static source/diff review only, provides concise commands relevant to each phase, and does not set up a test environment or execute tests. Reuse existing coverage; no new testing infrastructure without approval. Follow applicable repository testing instructions when proposing regression coverage.
 
