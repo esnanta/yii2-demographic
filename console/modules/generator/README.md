@@ -7,7 +7,7 @@ dependency, the existing shared foundation classes and a migrated project databa
 `generator/base` checks that the existing foundation files are present; it does not
 recreate them from the unrelated bundled templates.
 
-`console/config/generator.php` explicitly selects the project tables and their groups.
+`console/modules/generator/config/generator.php` explicitly selects the project tables and their groups.
 Yii Gii reads columns, constraints and relations from the configured DB schema, using
 the configured table prefix. It checks the project's primary-key, audit, soft-delete,
 UUID and optimistic-lock column contract. The adaptation has not yet been verified
