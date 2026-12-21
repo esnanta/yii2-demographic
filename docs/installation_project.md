@@ -151,7 +151,7 @@ deployed .htaccess directives, including Options, SetHandler and Require.
 Keep the private checkout at `$HOME/repositories/yii2-demographic`. The deployment
 prompts for a dedicated public directory relative to HOME. It supports a subdomain root or a subdirectory below public_html and refreshes a compatible existing target. The API is not published.
 
-Follow the [README hosting installation steps](../README.md#first-hosting-installation).
+Follow the [hosting installation steps](../scripts/README.md#first-hosting-installation).
 
 ### Installing hosting tools
 
@@ -205,7 +205,7 @@ version. A failed connection or migration must be resolved before publication.
 
 ### Initial installation
 
-Follow the [README steps](../README.md#first-hosting-installation). Create an empty
+Follow the [hosting installation steps](../scripts/README.md#first-hosting-installation). Create an empty
 database and user manually, then run:
 
 ```bash
