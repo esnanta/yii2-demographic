@@ -1,6 +1,33 @@
-# Run after initialization from $HOME/repositories/yii2-demographic.
-# Keep the selected target in one process for the entire publication.
+# Run from $HOME/repositories/yii2-demographic after bootstrapping Taskctl.
+pipelines:
+  install:
+    - task: install:php
+    - task: install:node
+      depends_on: install:php
+
 tasks:
+  install:tools:
+    command: bash scripts/hosting/install-tools.sh
+
+  build:env:
+    command: make env
+
+  install:php:
+    command: composer install --no-dev
+
+  install:node:
+    command: npm ci
+
+  check:env:
+    command: php scripts/hosting/check-env.php install
+
+  setup:
+    interactive: true
+    command: php scripts/hosting/check-env.php install && php console/yii app/setup && php console/yii migrate/up --interactive=0 && php console/yii rbac-migrate/up --interactive=0 && php console/yii project-migrate/up --interactive=0 && php console/yii project-rbac-migrate/up --interactive=0 && npm run build
+
+  build:assets:
+    command: npm run build
+
   deploy:
     interactive: true
     command: bash scripts/hosting/deploy.sh

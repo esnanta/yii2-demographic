@@ -49,6 +49,18 @@ if ($allowPlaceholder) {
         if (!$pdo->query('SELECT DATABASE()')->fetchColumn()) {
             throw new RuntimeException('No database selected');
         }
+        // Server version is advisory; connectivity and migrations remain authoritative.
+        try {
+            $version = (string) $pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
+            echo "Database server: ", $version, PHP_EOL;
+            if (stripos($version, 'MariaDB') !== false
+                || !preg_match('/^([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)/', $version, $matches)
+                || version_compare($matches[1], '8.4', '<')) {
+                fwrite(STDERR, "Warning: MySQL 8.4+ is the reference database; compatibility with this server is not fully verified. Continuing.\n");
+            }
+        } catch (Throwable $e) {
+            fwrite(STDERR, "Warning: Cannot determine database server version. Continuing.\n");
+        }
     } catch (Throwable $e) {
         fwrite(STDERR, "Database connection failed. Create the database and user in the hosting panel, grant access, and check DB_DSN, DB_USERNAME and DB_PASSWORD in .env.\n");
         exit(1);

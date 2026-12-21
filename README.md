@@ -12,16 +12,15 @@ profiles are not changed automatically.
 | Requirement | Version / notes |
 | --- | --- |
 | PHP | 8.4+ (CLI and web); Composer-required extensions, including intl, gd, pdo_mysql, fileinfo and zip |
-| MySQL | 8.4+ |
+| Database | MySQL or MariaDB; MySQL 8.4+ is the reference and recommended version |
 | Composer | 2.x |
 | Node.js / npm | Node.js 24+ for asset builds |
 | Web server | Apache with PHP and rewrite support |
-| Hosting only | Bash, make (for environment setup), standard Linux utilities, Apache 2.4 with .htaccess and symlink support |
-| [Taskctl](https://github.com/taskctl/taskctl) | Optional command runner |
+| [Taskctl](https://github.com/taskctl/taskctl) | Optional command runner for local development |
 | Docker / Compose v2 | Optional alternative |
 
 Choose one workflow: [Local Development](#local-development) or
-[Hosting Deployment](#hosting-deployment). Docker is not required.
+[Hosting Deployment](scripts/README.md). Docker is not required.
 
 ## Local Development
 
@@ -89,113 +88,7 @@ Keep the existing .env and generated keys. Do not rerun initial setup or reset m
 
 ## Hosting Deployment
 
-### First hosting installation
-
-**1. Checkout the repository (hosting panel)**
-
-Checkout branch `dev` to `$HOME/repositories/yii2-demographic`.
-Select PHP 8.4 for CLI and web, MySQL 8.4+ and Apache with rewrite support.
-Restrict public access until setup is complete.
-
-**2. Install hosting tools (terminal)**
-
-From the home directory:
-
-```bash
-cd repositories/yii2-demographic &&
-bash scripts/hosting/install-tools.sh &&
-export PATH="$HOME/.local/bin:$PATH" &&
-hash -r
-```
-
-Verify PHP 8.4+, Composer 2.x, Taskctl 1.4.2 and Node.js 24+ with bundled npm:
-
-```bash
-php -v
-composer --version
-taskctl --version
-node --version
-npm --version
-```
-
-Stay in the repository directory. See [hosting tools](docs/installation_project.md#installing-hosting-tools).
-
-**3. Create the database (hosting panel)**
-
-Create an empty database and user, grant access, and record the credentials.
-
-**4. Configure production .env**
-
-```bash
-make env
-```
-
-Edit `.env`:
-
-```dotenv
-YII_ENV=prod
-YII_DEBUG=0
-LINK_ASSETS=0
-```
-
-- `DB_DSN`, `DB_USERNAME`, `DB_PASSWORD`, `DB_TABLE_PREFIX`: actual database settings.
-- `FRONTEND_HOST_INFO`, `BACKEND_HOST_INFO`, `STORAGE_HOST_INFO`: actual HTTPS origin.
-- Subdomain root: `FRONTEND_BASE_URL=` (empty), `BACKEND_BASE_URL=/backend`, `STORAGE_BASE_URL=/storage`.
-- Subdirectory: `/demographic`, `/demographic/backend`, `/demographic/storage` respectively.
-- Disable `API_HOST_INFO` and configure email settings.
-
-Keep one active assignment per variable and preserve existing keys.
-
-**5. Install application dependencies**
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-export COMPOSER_NO_DEV=1
-hash -r
-
-node --version
-npm --version
-taskctl install
-```
-
-Use Node.js 24+. Keep npm build dependencies for Webpack.
-
-**6. Initialize the application**
-
-```bash
-export PATH="$HOME/.local/bin:$PATH"
-php scripts/hosting/check-env.php install &&
-php console/yii app/setup &&
-php console/yii project-migrate/up --interactive=0 &&
-php console/yii project-rbac-migrate/up --interactive=0 &&
-npm run build
-```
-
-Confirm all migrations succeeded before deployment.
-
-**7. Deploy the application**
-
-```bash
-taskctl -c taskctl.hosting.yaml deploy
-```
-
-Enter the target relative to HOME (e.g. `/demographic.example.com` or `/public_html/demographic`) and confirm.
-Publishes web files only; preserves uploads, logs and hosting configuration.
-Without Taskctl, run `bash scripts/hosting/deploy.sh`.
-
-**8. Verify the application**
-
-| Application | URL |
-| --- | --- |
-| Frontend | https://example.com/ |
-| Backend | https://example.com/backend/ |
-| Storage | https://example.com/storage/ |
-
-Use the actual domain. Verify routes, login, assets, storage and upload restrictions.
-Change [default passwords](docs/installation.md#default-accounts) before opening access.
-
-For repeat publication, use the same deploy command after preparing the application.
-Back up data and restrict access before updates. See [hosting details](docs/installation_project.md#shared-hosting).
+See the [hosting installation and deployment guide](scripts/README.md).
 
 ## Docker (optional)
 
