@@ -17,13 +17,17 @@ Run these from the repository root. Use `php console/yii help generator/<command
 | `generator/model-list` | List eligible tables. |
 | `generator/base` | Check the configured foundation files. |
 | `generator/model TABLE`, `generator/search TABLE` | Scaffold models and queries, or create a missing search model. |
-| `generator/model-all --tables=A,B`, `generator/search-all --tables=A,B` | Select an explicit batch. |
+| `generator/model-all`, `generator/search-all` | Scaffold all eligible tables. |
 | `generator/model-group GROUP`, `generator/search-group GROUP` | Use an optional `modelGroups` entry. Use `--tables` to narrow the group. |
 | `generator/crud TABLE` | Scaffold CRUD for a reviewed ActiveRecord model. |
-| `generator/crud-master --tables=A,B` | Scaffold master CRUD for an explicit selection of eligible tables. |
-| `generator/crud-transaction --tables=A,B` | Preview or create transaction scaffolding for an explicit selection. |
+| `generator/crud-master` | Scaffold master CRUD for eligible tables that use the configured persistence contract. |
+| `generator/crud-transaction` | Scaffold transaction CRUD for eligible tables that use the configured persistence contract. |
 
-Master CRUD resolves the required `--tables` selection against the configured database schema. It checks the configured persistence contract. CRUD field selection uses schema columns and the existing technical exclusions. Forms use safe model attributes and omit auto-increment columns. The expected version is submitted as a hidden input on updates.
+All four batch commands accept `--tables=A,B` to narrow discovery to the named tables. Omit `--tables` to use the eligible tables discovered in the configured database. Both paths honor `excludedTables`, including the starter-kit tables. Master and transaction batches also require the configured persistence contract. Automatic CRUD batches report and skip tables without an ActiveRecord model. Naming such a table in `--tables` reports a dependency error. Generate and review the ActiveRecord models before scaffolding their CRUD.
+
+With `--force`, omitting `--tables` can overwrite changed MVC targets across the full batch. Review the dry run before confirming writes.
+
+CRUD field selection uses schema columns and the existing technical exclusions. Forms use safe model attributes and omit auto-increment columns. The expected version is submitted as a hidden input on updates.
 
 ## Preview and generate
 

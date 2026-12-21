@@ -25,7 +25,7 @@ class GeneratorController extends Controller
     public bool $showCode = false;
     public bool $overwriteViews = false;
     public bool $overwrite = false;
-    public string $tables = '';
+    public ?string $tables = null;
 
     public function options($actionID): array
     {
@@ -72,7 +72,7 @@ class GeneratorController extends Controller
         return $this->runGeneration(null, $table, false);
     }
 
-    /** Preview or generate model files for a comma-separated --tables selection. */
+    /** Preview or generate model files for all eligible tables or an explicit --tables selection. */
     public function actionModelAll(): int
     {
         return $this->runGeneration(null, $this->tables, false);
@@ -90,7 +90,7 @@ class GeneratorController extends Controller
         return $this->runGeneration(null, $table, true);
     }
 
-    /** Preview or create missing search models for a comma-separated --tables selection. */
+    /** Preview or create missing search models for all eligible tables or an explicit --tables selection. */
     public function actionSearchAll(): int
     {
         return $this->runGeneration(null, $this->tables, true);
@@ -108,19 +108,19 @@ class GeneratorController extends Controller
         return $this->runCrud($table);
     }
 
-    /** Preview or create master CRUD for an explicit --tables selection. */
+    /** Preview or create master CRUD for eligible tables or an explicit --tables selection. */
     public function actionCrudMaster(): int
     {
         return $this->runCrud($this->tables, 'master');
     }
 
-    /** Preview or create transaction-style backend MVC for an explicit --tables selection. */
+    /** Preview or create transaction-style backend MVC for eligible tables or an explicit --tables selection. */
     public function actionCrudTransaction(): int
     {
         return $this->runCrud($this->tables, 'transaction');
     }
 
-    private function runCrud(string $selection, string $mode = 'ordinary'): int
+    private function runCrud(?string $selection, string $mode = 'ordinary'): int
     {
         if (!$this->giiAvailable()) {
             return ExitCode::UNSPECIFIED_ERROR;
@@ -130,11 +130,16 @@ class GeneratorController extends Controller
             return ExitCode::UNSPECIFIED_ERROR;
         }
         return $this->generate(fn (): array =>
-            (new ReferenceCrudGenerator())->renderBackend($this->modelGenerator(), $selection, $mode)
+            (new ReferenceCrudGenerator())->renderBackend(
+                $this->modelGenerator(),
+                $selection,
+                $mode,
+                fn (string $message) => $this->stderr($message . PHP_EOL)
+            )
         );
     }
 
-    private function runGeneration(?string $group, string $selection, bool $searchOnly): int
+    private function runGeneration(?string $group, ?string $selection, bool $searchOnly): int
     {
         if (!$this->giiAvailable()) {
             return ExitCode::UNSPECIFIED_ERROR;

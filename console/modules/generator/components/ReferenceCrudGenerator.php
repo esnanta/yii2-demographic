@@ -18,13 +18,18 @@ final class ReferenceCrudGenerator
 {
     public const RESOURCE_PREFIX = 'Backend CRUD ';
 
-    public function renderBackend(ModelGenerator $models, string $selection, string $mode = 'ordinary'): array
-    {
+    public function renderBackend(
+        ModelGenerator $models,
+        ?string $selection,
+        string $mode = 'ordinary',
+        ?callable $reportSkipped = null
+    ): array {
         $config = Module::projectConfig();
-        if ($mode === 'master' && trim($selection) === '') {
-            throw new RuntimeException('Select at least one table with --tables. Use generator/model-list to see eligible tables.');
-        }
         $tables = $models->selectTables(null, $selection);
+        if ($selection === null && $mode !== 'ordinary') {
+            $tables = array_filter($tables, static fn (string $table): bool =>
+                $models->persistenceContract($models->schemaForTable($table)) !== null);
+        }
 
         $resources = [];
         $groups = [];
@@ -33,7 +38,14 @@ final class ReferenceCrudGenerator
             $model = $models->modelClassForTable($table);
             $name = StringHelper::basename($model);
             if (!is_subclass_of($model, ActiveRecord::class)) {
-                throw new RuntimeException("Generate and review the $name model first.");
+                $message = "Generate and review the $name model first.";
+                if ($selection !== null) {
+                    throw new RuntimeException($message);
+                }
+                if ($reportSkipped !== null) {
+                    $reportSkipped("Skipping table $table. $message");
+                }
+                continue;
             }
             $schema = $model::getTableSchema();
             $discovered = $models->schemaForTable($table);

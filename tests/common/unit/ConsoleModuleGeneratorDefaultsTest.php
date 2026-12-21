@@ -19,10 +19,43 @@ class ConsoleModuleGeneratorDefaultsTest extends Unit
         }
     }
 
-    public function testMasterCrudRequiresExplicitTableSelection(): void
+    public function testBatchSelectionDefaultsToDiscoveryAndHonorsExplicitSelections(): void
+    {
+        $generator = new Generator();
+        $tables = $generator->selectTables(null, null);
+
+        $this->assertSame($generator->listTables(), $tables);
+        $this->assertContains('district', $tables);
+        foreach (['user', 'article', 'rbac_auth_item', 'widget_menu'] as $excluded) {
+            $this->assertNotContains($excluded, $tables);
+        }
+        $this->assertSame(['district'], $generator->selectTables(null, 'district'));
+    }
+
+    public function testAutomaticCrudBatchReportsTablesWithoutModels(): void
+    {
+        $generator = new Generator(['modelNamespace' => 'tests\\generatorMissingModels']);
+        $messages = [];
+        $report = static function (string $message) use (&$messages): void {
+            $messages[] = $message;
+        };
+
+        foreach (['master', 'transaction'] as $mode) {
+            $messages = [];
+            $groups = (new ReferenceCrudGenerator())->renderBackend($generator, null, $mode, $report);
+
+            $this->assertSame([], $groups);
+            $this->assertContains(
+                'Skipping table district. Generate and review the District model first.',
+                $messages
+            );
+        }
+    }
+
+    public function testMasterCrudRejectsAnExplicitEmptyTableSelection(): void
     {
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Select at least one table with --tables.');
+        $this->expectExceptionMessage('Select at least one table.');
 
         (new ReferenceCrudGenerator())->renderBackend(new Generator(), '', 'master');
     }

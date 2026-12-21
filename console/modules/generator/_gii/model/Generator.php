@@ -126,13 +126,16 @@ final class Generator extends NativeGenerator
         return $this->discoveredSchemas = $schemas;
     }
 
-    public function selectTables(?string $group, string $selection): array
+    public function selectTables(?string $group, ?string $selection): array
     {
         $groups = Module::projectConfig()['modelGroups'] ?? [];
         if ($group !== null && !isset($groups[$group])) {
             throw new RuntimeException("Unknown group $group. Configure an optional model group or use --tables without a group.");
         }
-        if ($selection === '') {
+        if ($group === null && $selection === null) {
+            return $this->listTables();
+        }
+        if ($selection === null || $selection === '') {
             $selection = $group === null ? '' : implode(',', $groups[$group]);
         }
         if (trim($selection) === '') {
