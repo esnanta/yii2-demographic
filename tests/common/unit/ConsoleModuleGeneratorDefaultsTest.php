@@ -11,7 +11,8 @@ class ConsoleModuleGeneratorDefaultsTest extends Unit
 {
     protected function _before(): void
     {
-        if (!class_exists(Generator::class) || !is_file(Yii::getAlias('@console/config/generator.php'))) {
+        if (!class_exists(Generator::class)
+            || !is_file(Yii::getAlias('@console/modules/generator/config/generator.php'))) {
             $this->markTestSkipped('The optional local console generator is not installed.');
         }
     }
