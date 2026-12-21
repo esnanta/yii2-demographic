@@ -1,5 +1,7 @@
 # TODO — Reusable Console Gii Generator
 
+**Role: WHAT TO IMPLEMENT.** See [execution prompt](generator.prompt.md).
+
 Status: planning approved; implementation and owner runtime verification pending.
 
 ## Objective and boundaries
