@@ -21,6 +21,7 @@ class GeneratorController extends Controller
     private const FOUNDATION = 'Shared foundation';
 
     public bool $dryRun = false;
+    public bool $force = false;
     public bool $showCode = false;
     public bool $overwriteViews = false;
     public bool $overwrite = false;
@@ -36,9 +37,9 @@ class GeneratorController extends Controller
             return [...$options, 'dryRun', 'showCode'];
         }
         if (in_array($actionID, ['crud', 'crud-master', 'crud-transaction'], true)) {
-            return [...$options, 'dryRun', 'showCode', 'tables', 'overwriteViews', 'overwrite'];
+            return [...$options, 'dryRun', 'showCode', 'tables', 'force', 'overwriteViews', 'overwrite'];
         }
-        return [...$options, 'dryRun', 'showCode', 'tables'];
+        return [...$options, 'dryRun', 'showCode', 'tables', 'force'];
     }
 
     /** Check the existing project base classes and persistence behaviors. */
@@ -185,19 +186,24 @@ class GeneratorController extends Controller
             $plans = [];
             $groups = $render();
             $targets = [];
+            $hasOverwrites = false;
             foreach ($groups as $category => $files) {
                 if (array_intersect_key($targets, $files) !== []) {
                     throw new RuntimeException('More than one generator output targets the same file.');
                 }
                 $targets += $files;
-                $plan = $writer->plan($files, $category === 'Base models');
-                $changes = array_filter($plan, static fn (array $item): bool => in_array($item['operation'], ['create', 'replace'], true));
+                $isCrud = str_starts_with($category, ReferenceCrudGenerator::RESOURCE_PREFIX);
+                $canOverwrite = $isCrud || in_array($category, ['Extended models', 'Query classes', 'Search models'], true);
+                $plan = $writer->plan($files, $category === 'Base models', $this->force && $canOverwrite);
+                $changes = array_filter($plan, static fn (array $item): bool => in_array($item['operation'], ['create', 'replace', 'overwrite'], true));
                 $customFiles = [];
                 foreach ($plan as $path => $item) {
                     $relative = $writer->relative($path);
+                    $hasOverwrites = $hasOverwrites || $item['operation'] === 'overwrite';
                     $operation = match ($item['operation']) {
                         'create' => 'CREATE',
                         'replace' => 'UPDATE',
+                        'overwrite' => 'OVERWRITE',
                         default => 'SKIP',
                     };
                     $reason = match ($item['operation']) {
@@ -213,13 +219,16 @@ class GeneratorController extends Controller
                         $customFiles[] = $relative;
                     }
                 }
-                if ($changes && $customFiles && str_starts_with($category, ReferenceCrudGenerator::RESOURCE_PREFIX)) {
+                if ($changes && $customFiles && $isCrud) {
                     $this->stderr("Review compatibility between new CRUD files and existing files: "
                         . implode(', ', $customFiles) . PHP_EOL);
                 }
                 if ($changes) {
                     $plans[$category] = $changes;
                 }
+            }
+            if ($hasOverwrites) {
+                $this->stderr("Force overwrite replaces the listed files. Existing customizations will be lost.\n");
             }
             if ($this->dryRun || !$plans) {
                 return ExitCode::OK;

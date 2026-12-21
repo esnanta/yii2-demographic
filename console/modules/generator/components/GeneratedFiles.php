@@ -5,7 +5,7 @@ namespace console\modules\generator\components;
 use RuntimeException;
 use yii\helpers\FileHelper;
 
-/** Plans changes inside a checkout and keeps application-owned files create-only. */
+/** Plans changes inside a checkout and preserves application-owned files by default. */
 final class GeneratedFiles
 {
     private string $root;
@@ -19,7 +19,7 @@ final class GeneratedFiles
         $this->root = $resolved . DIRECTORY_SEPARATOR;
     }
 
-    public function plan(array $files, bool $allowReplacement): array
+    public function plan(array $files, bool $allowReplacement, bool $force = false): array
     {
         $planned = [];
         foreach ($files as $path => $content) {
@@ -29,6 +29,7 @@ final class GeneratedFiles
                 $content === $before => 'unchanged',
                 $allowReplacement && preg_match('/^ \* Generated schema model for .+\.$/m', $before)
                     && !str_contains($before, '@generator-preserve') => 'replace',
+                !$allowReplacement && $force => 'overwrite',
                 default => 'preserved',
             };
             $planned[$path] = ['operation' => $operation, 'before' => $before, 'content' => $content];
@@ -44,7 +45,7 @@ final class GeneratedFiles
     /** Write only the reviewed changes if the file group still matches the preview. */
     public function write(array $planned): void
     {
-        $changes = array_filter($planned, static fn (array $item): bool => in_array($item['operation'], ['create', 'replace'], true));
+        $changes = array_filter($planned, static fn (array $item): bool => in_array($item['operation'], ['create', 'replace', 'overwrite'], true));
         foreach ($changes as $path => $item) {
             if ($this->read($path) !== $item['before']) {
                 throw new RuntimeException('Generator target changed after preview: ' . $this->relative($path));

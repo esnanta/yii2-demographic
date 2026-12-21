@@ -30,19 +30,27 @@ class GeneratorWritePlanTest extends Unit
     {
         $generated = $this->root . '/Generated.php';
         $manual = $this->root . '/Manual.php';
+        $protected = $this->root . '/Protected.php';
         file_put_contents($generated, "<?php\n/**\n * Generated schema model for sample.\n */\n");
         file_put_contents($manual, '<?php // Application-owned');
+
+        $protectedContent = "<?php\n/**\n * Generated schema model for sample.\n * @generator-preserve\n */\n";
+        file_put_contents($protected, $protectedContent);
 
         $planner = new GeneratedFiles($this->root);
         $files = [
             $generated => "<?php\n/**\n * Generated schema model for sample.\n */\n// Updated generated content\n",
             $manual => '<?php // Must not replace',
+            $protected => '<?php // Must preserve marker',
         ];
         $plan = $planner->plan($files, true);
 
         $this->assertSame('replace', $plan[$generated]['operation']);
         $this->assertSame('preserved', $plan[$manual]['operation']);
-        $planner->write($plan);
+        $forcePlan = $planner->plan($files, true, true);
+        $this->assertSame($plan, $forcePlan);
+        $planner->write($forcePlan);
+        $this->assertSame($protectedContent, file_get_contents($protected));
         $this->assertSame($files[$generated], file_get_contents($generated));
         $this->assertSame('<?php // Application-owned', file_get_contents($manual));
         $this->assertSame('unchanged', $planner->plan($files, true)[$generated]['operation']);
@@ -96,6 +104,23 @@ class GeneratorWritePlanTest extends Unit
         }
         $this->assertNotContains('create', array_column($nextPlan, 'operation'));
         $this->assertNotContains('replace', array_column($nextPlan, 'operation'));
+
+        $residual = $this->root . '/views/sample/custom.php';
+        file_put_contents($residual, $custom);
+        $create = $this->root . '/views/sample/create.php';
+        $files[$create] = '<?php // Generated create view';
+        $forcePlan = $planner->plan($files, false, true);
+        foreach ($existing as $name) {
+            $this->assertSame('overwrite', $forcePlan[$this->root . '/' . $name]['operation']);
+        }
+        $this->assertSame('create', $forcePlan[$create]['operation']);
+        $planner->write($forcePlan);
+        foreach ($files as $path => $content) {
+            $this->assertSame($content, file_get_contents($path));
+        }
+        $this->assertSame($custom, file_get_contents($residual));
+        $repeat = $planner->plan($files, false, true);
+        $this->assertSame(['unchanged'], array_values(array_unique(array_column($repeat, 'operation'))));
     }
 
     public function testCrudDryRunReportsMissingViewAlongsideCustomForm(): void
@@ -128,23 +153,38 @@ class GeneratorWritePlanTest extends Unit
         $previousRoot = Yii::getAlias('@base');
         Yii::setAlias('@base', $this->root);
         try {
-            $result = $generate->invoke($controller, static fn (): array => [
+            $groups = static fn (): array => [
                 ReferenceCrudGenerator::RESOURCE_PREFIX . 'Sample' => [
                     $form => '<?php // Generated form',
                     $update => '<?php // Generated update',
                 ],
-            ]);
+                'Search support' => [dirname($form) . '/DateRange.php' => '<?php // Generated helper'],
+            ];
+            $support = $this->root . '/DateRange.php';
+            file_put_contents($support, '<?php // Custom helper');
+
+            $this->assertSame(ExitCode::OK, $generate->invoke($controller, $groups));
+            $this->assertStringContainsString('[SKIP] _form.php', $controller->output);
+            $this->assertStringContainsString('[CREATE] update.php', $controller->output);
+            $this->assertStringContainsString('<?php // Generated update', $controller->output);
+            $this->assertStringContainsString('_form.php', $controller->diagnostics);
+
+            $controller->force = true;
+            $controller->output = '';
+            $controller->diagnostics = '';
+            $this->assertSame(ExitCode::OK, $generate->invoke($controller, $groups));
+            $this->assertStringContainsString('[OVERWRITE] _form.php', $controller->output);
+            $this->assertStringContainsString('[CREATE] update.php', $controller->output);
+            $this->assertStringContainsString('[SKIP] DateRange.php', $controller->output);
+            $this->assertStringContainsString('<?php // Generated form', $controller->output);
+            $this->assertStringContainsString('Existing customizations will be lost.', $controller->diagnostics);
         } finally {
             Yii::setAlias('@base', $previousRoot);
         }
 
-        $this->assertSame(ExitCode::OK, $result);
-        $this->assertStringContainsString('[SKIP] _form.php', $controller->output);
-        $this->assertStringContainsString('[CREATE] update.php', $controller->output);
-        $this->assertStringContainsString('<?php // Generated update', $controller->output);
-        $this->assertStringContainsString('_form.php', $controller->diagnostics);
         $this->assertFileDoesNotExist($update);
         $this->assertSame($custom, file_get_contents($form));
+        $this->assertSame('<?php // Custom helper', file_get_contents($support));
     }
 
     public function testFileCreatedAfterPreviewIsPreserved(): void

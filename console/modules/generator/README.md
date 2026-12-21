@@ -35,14 +35,23 @@ php console/yii generator/crud religion --dry-run --show-code
 
 Preview with `--dry-run` and add `--show-code` to inspect the PHP. Review the file operations, model rules and relations, and any base-model replacement before rerunning the command without the preview flags. Writes require an interactive terminal and separate confirmation for each changed group. Generate and review referenced ordinary models first or select them together in a model batch.
 
-The dry run reports each target without writing any files or directories. The same plan is shown before interactive confirmation.
+Use `--force` with model and search commands (including batch and group variants) or with `crud`, `crud-master`, and `crud-transaction` to replace changed MVC targets. Review the proposed overwrites first.
 
-| Ownership | Files | Missing | Existing |
-| --- | --- | --- | --- |
-| Schema-owned | Base model | `CREATE` | `UPDATE` if the content changes and the existing file has the generated schema marker. Identical files, unmarked files, and files marked `@generator-preserve` show `SKIP`. |
-| Application-owned | Extended model, query, search model, controller, and view | `CREATE` | `SKIP` |
+```bash
+php console/yii generator/model resident --force --dry-run --show-code
+php console/yii generator/crud-master --tables=district --force --dry-run
+```
 
-The generator plans each target independently. For example, it can create a missing update view and search partial alongside an existing custom form. Check reported dependency errors and review compatibility messages before confirming a partial scaffold. Existing application-owned files are preserved byte for byte. The CRUD overwrite flags are rejected.
+The dry run reports each target without writing any target files or directories. The same plan is shown before interactive confirmation.
+
+| Ownership | Files | Missing, either mode | Existing, default | Existing, force |
+| --- | --- | --- | --- | --- |
+| Schema-owned | Base model | `CREATE` | `UPDATE` if the content changes and the existing file has the generated schema marker. Identical files, unmarked files, and files marked `@generator-preserve` show `SKIP`. | Same as default. |
+| Application-owned | Extended model, query, search model, controller, and view | `CREATE` | `SKIP` | `OVERWRITE` if content differs. Identical content shows `SKIP`. |
+
+The generator plans each target independently. For example, it can create a missing update view and search partial alongside an existing custom form. Check reported dependency errors and review compatibility messages before confirming a partial scaffold. By default, existing application-owned files are preserved byte for byte. With `--force`, the plan warns that overwriting discards customizations. Writes still require a terminal and interactive confirmation for each changed group. Cancelling any confirmation leaves all targets untouched. The legacy `--overwrite` and `--overwrite-views` flags are rejected.
+
+Force mode replaces only the listed MVC targets using the same templates as default generation. This is a file overwrite operation. Files outside the plan, including extra views, remain in place. Foundation and search support files retain their existing protection. The generator does not perform application reset or database updates.
 
 ## Customize the scaffold
 
