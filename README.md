@@ -12,12 +12,12 @@ profiles are not changed automatically.
 | Requirement | Version / notes |
 | --- | --- |
 | PHP | 8.4+ (CLI and web); Composer-required extensions, including intl, gd, pdo_mysql, fileinfo and zip |
-| MySQL | 8.4+ |
+| Database | MySQL or MariaDB; MySQL 8.4+ is the reference and recommended version |
 | Composer | 2.x |
 | Node.js / npm | Node.js 24+ for asset builds |
 | Web server | Apache with PHP and rewrite support |
 | Hosting only | Bash, make (for environment setup), standard Linux utilities, Apache 2.4 with .htaccess and symlink support |
-| [Taskctl](https://github.com/taskctl/taskctl) | Optional command runner |
+| [Taskctl](https://github.com/taskctl/taskctl) | Required for the primary hosting workflow; optional locally |
 | Docker / Compose v2 | Optional alternative |
 
 Choose one workflow: [Local Development](#local-development) or
@@ -94,40 +94,48 @@ Keep the existing .env and generated keys. Do not rerun initial setup or reset m
 **1. Checkout the repository (hosting panel)**
 
 Checkout branch `dev` to `$HOME/repositories/yii2-demographic`.
-Select PHP 8.4 for CLI and web, MySQL 8.4+ and Apache with rewrite support.
+Select PHP 8.4+ for CLI and web, MySQL or MariaDB, and Apache with rewrite support. MySQL 8.4+ is recommended; other server versions receive compatibility warnings, not automatic rejection.
 Restrict public access until setup is complete.
 
-**2. Install hosting tools (terminal)**
+**2. Bootstrap Taskctl (terminal)**
 
 From the home directory:
 
 ```bash
-cd repositories/yii2-demographic &&
-bash scripts/hosting/install-tools.sh &&
+cd "$HOME/repositories/yii2-demographic" &&
+bash scripts/hosting/install-taskctl.sh &&
 export PATH="$HOME/.local/bin:$PATH" &&
-hash -r
+hash -r &&
+taskctl --version
 ```
 
-Verify PHP 8.4+, Composer 2.x, Taskctl 1.4.2 and Node.js 24+ with bundled npm:
+Taskctl is installed independently of PHP, Composer and Node.js.
+
+**3. Install hosting tools**
+
+```bash
+taskctl -c taskctl.hosting.yaml install:tools
+```
+
+Verify PHP 8.4+, Composer 2.x, Node.js 24+ and npm:
 
 ```bash
 php -v
 composer --version
-taskctl --version
 node --version
 npm --version
 ```
 
 Stay in the repository directory. See [hosting tools](docs/installation_project.md#installing-hosting-tools).
 
-**3. Create the database (hosting panel)**
+**4. Create the database (hosting panel)**
 
 Create an empty database and user, grant access, and record the credentials.
 
-**4. Configure production .env**
+**5. Configure production .env**
 
 ```bash
-make env
+taskctl -c taskctl.hosting.yaml build:env
 ```
 
 Edit `.env`:
@@ -146,34 +154,30 @@ LINK_ASSETS=0
 
 Keep one active assignment per variable and preserve existing keys.
 
-**5. Install application dependencies**
+**6. Install application dependencies**
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
-export COMPOSER_NO_DEV=1
 hash -r
 
 node --version
 npm --version
-taskctl install
+taskctl -c taskctl.hosting.yaml install
 ```
 
 Use Node.js 24+. Keep npm build dependencies for Webpack.
 
-**6. Initialize the application**
+**7. Initialize the application (first installation only)**
 
 ```bash
-export PATH="$HOME/.local/bin:$PATH"
-php scripts/hosting/check-env.php install &&
-php console/yii app/setup &&
-php console/yii project-migrate/up --interactive=0 &&
-php console/yii project-rbac-migrate/up --interactive=0 &&
-npm run build
+taskctl -c taskctl.hosting.yaml setup
 ```
 
-Confirm all migrations succeeded before deployment.
+This validates the database connection, runs starter-kit setup, checks both base migration
+streams, applies project database and RBAC migrations, and builds assets.
+Confirm all migrations succeeded before deployment. Do not rerun initial setup for updates.
 
-**7. Deploy the application**
+**8. Deploy the application**
 
 ```bash
 taskctl -c taskctl.hosting.yaml deploy
@@ -183,7 +187,7 @@ Enter the target relative to HOME (e.g. `/demographic.example.com` or `/public_h
 Publishes web files only; preserves uploads, logs and hosting configuration.
 Without Taskctl, run `bash scripts/hosting/deploy.sh`.
 
-**8. Verify the application**
+**9. Verify the application**
 
 | Application | URL |
 | --- | --- |

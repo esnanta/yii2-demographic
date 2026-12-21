@@ -155,47 +155,76 @@ Follow the [README hosting installation steps](../README.md#first-hosting-instal
 
 ### Installing hosting tools
 
-Run the CLI bootstrap as the hosting account, without sudo:
+Run as the hosting account, without sudo, from the private checkout:
 
 ```bash
 cd "$HOME/repositories/yii2-demographic"
-bash scripts/hosting/install-tools.sh
+bash scripts/hosting/install-taskctl.sh
 export PATH="$HOME/.local/bin:$PATH"
+hash -r
+taskctl --version
 ```
 
-The script requires PHP CLI 8.4+, the basic PHP extensions, Bash, curl, tar and standard Linux utilities. It installs
-Composer 2 and Taskctl 1.4.2 into `$HOME/.local/bin`, verifies the Composer installer SHA-384
-and Taskctl release SHA-256 checksums, and preserves existing executable tools. Taskctl
-is pinned to the upstream release with published checksums; automatic installation supports
-Linux amd64, 386, armv6 and armv7. Other architectures require manual installation or the
-Bash workflow. An incompatible existing Composer must be resolved manually.
+The bootstrap installs Taskctl 1.4.2 independently of PHP, Composer and Node.js.
+It verifies the upstream SHA-256 checksum and preserves existing executable tools.
+Automatic installation supports Linux amd64, 386, armv6 and armv7; other architectures
+require manual Taskctl installation.
 
-If Node.js 24+ or working npm is unavailable, the bootstrap installs Node.js 24.23.0
+Next, let Taskctl install Composer and Node.js:
+
+```bash
+taskctl -c taskctl.hosting.yaml install:tools
+```
+
+The task requires PHP CLI 8.4+, intl, gd, pdo_mysql, fileinfo and zip, Bash, curl,
+tar and standard Linux utilities. It installs Composer 2 into `$HOME/.local/bin`
+after verifying the installer SHA-384 checksum. The installer enables allow_url_fopen
+for its own PHP invocation only; the hosting provider controls the remaining PHP
+settings. Configure the appropriate PHP CLI executable in PATH and verify PHP
+extensions independently of the web PHP configuration.
+
+If Node.js 24+ or working npm is unavailable, the task installs Node.js 24.23.0
 and bundled npm from the official checksummed Linux x64/arm64 distribution into a
-versioned directory under `$HOME/.local`, linking node, npm and npx into `.local/bin`.
-Existing system tools are untouched. The official binary requires a compatible Linux
-runtime (glibc 2.28+); use the hosting provider's Node selector if it cannot run.
-Existing conflicting user-local tools are not overwritten.
+versioned directory under `$HOME/.local`, linking node, npm and npx into .local/bin.
+The official binary requires a compatible Linux runtime (glibc 2.28+); use the
+hosting provider's Node selector if it cannot run. Existing conflicting user-local
+tools are not overwritten.
 
-The script does not modify shell startup files. Add the export line to the appropriate
-login profile (for example ~/.bash_profile or ~/.profile) if needed. Taskctl remains optional;
-if using Bash only, Composer can be installed independently following the
-[official Composer instructions](https://getcomposer.org/download/). See also
-[Taskctl releases](https://github.com/taskctl/taskctl/releases).
+The scripts do not modify shell startup files. Add the PATH export to the appropriate
+login profile if needed. Verify PHP, Composer, Node.js, npm and Taskctl before proceeding.
+The scripts do not install PHP, a database server or Apache. Composer checks the
+full dependency platform requirements during application preparation.
 
-Check PHP, Composer, Node.js, npm and Taskctl (if used) before proceeding.
-The script does not install PHP, MySQL or Apache, or modify application files. The
-hosting provider must supply the PHP extensions, database and web server. Composer
-checks the full dependency platform requirements during application preparation.
+### Database compatibility
+
+MySQL 8.4+ is the reference database and is recommended. Other MySQL versions and
+MariaDB are permitted on shared hosting; their full compatibility is not verified.
+The initial environment check reports a warning for MariaDB, older MySQL versions
+or an unrecognized version, without rejecting the server solely for its type or
+version. A failed connection or migration must be resolved before publication.
 
 ### Initial installation
 
-Follow the [README steps](../README.md#first-hosting-installation): create the database
-manually, configure production .env, install dependencies, initialize the application,
-then publish. Use the same starter-kit setup and separate project migrations as local
-development. Validate the database connection with `php scripts/hosting/check-env.php install`
-before setup. The inherited app/setup does not propagate every child exit status;
-confirm all migrations succeeded before publishing.
+Follow the [README steps](../README.md#first-hosting-installation). Create an empty
+database and user manually, then run:
+
+```bash
+taskctl -c taskctl.hosting.yaml build:env
+```
+
+Edit production .env before continuing. Existing .env is preserved by make env.
+
+```bash
+taskctl -c taskctl.hosting.yaml install
+taskctl -c taskctl.hosting.yaml setup
+```
+
+The install pipeline runs Composer without development dependencies and npm ci
+with build dependencies. Setup validates the production environment and database,
+runs starter-kit setup, explicitly checks pending base database and RBAC migrations
+(the inherited app/setup does not propagate every child exit status), applies the
+separate project database and RBAC streams, and builds assets. Confirm all migrations
+succeeded before publishing. Setup is for first installation only.
 
 ### Publication
 
