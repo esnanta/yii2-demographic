@@ -107,7 +107,7 @@ class GeneratorController extends Controller
         return $this->runCrud($table);
     }
 
-    /** Preview or create backend MVC for all configured simple reference tables. */
+    /** Preview or create reference CRUD for an explicit --tables selection. */
     public function actionCrudReference(): int
     {
         return $this->runCrud($this->tables, 'reference');
@@ -190,24 +190,33 @@ class GeneratorController extends Controller
                     throw new RuntimeException('More than one generator output targets the same file.');
                 }
                 $targets += $files;
-                if (str_starts_with($category, ReferenceCrudGenerator::RESOURCE_PREFIX)) {
-                    $name = substr($category, strlen(ReferenceCrudGenerator::RESOURCE_PREFIX));
-                    $config = Module::projectConfig();
-                    $model = $config['modelNamespace'] . '\\' . $name;
-                    $baseClass = $config['persistenceContract']['modelBaseClass'] ?? null;
-                    $metadata = $baseClass !== null && is_subclass_of($model, $baseClass)
-                        ? ($config['crudMetadata'][$name] ?? []) : [];
-                    $plan = $writer->planCrud($files, $metadata['preserveCrud'] ?? false);
-                } else {
-                    $plan = $writer->plan($files, $category === 'Base models');
-                }
+                $plan = $writer->plan($files, $category === 'Base models');
+                $changes = array_filter($plan, static fn (array $item): bool => in_array($item['operation'], ['create', 'replace'], true));
+                $customFiles = [];
                 foreach ($plan as $path => $item) {
-                    $this->stdout("[{$item['operation']}] " . $writer->relative($path) . PHP_EOL);
+                    $relative = $writer->relative($path);
+                    $operation = match ($item['operation']) {
+                        'create' => 'CREATE',
+                        'replace' => 'UPDATE',
+                        default => 'SKIP',
+                    };
+                    $reason = match ($item['operation']) {
+                        'unchanged' => ' (unchanged)',
+                        'preserved' => ' (existing file preserved)',
+                        default => '',
+                    };
+                    $this->stdout("[$operation] $relative$reason" . PHP_EOL);
                     if ($this->showCode && $item['operation'] !== 'unchanged') {
                         $this->stdout($item['content'] . PHP_EOL);
                     }
+                    if ($item['operation'] === 'preserved') {
+                        $customFiles[] = $relative;
+                    }
                 }
-                $changes = array_filter($plan, static fn (array $item): bool => in_array($item['operation'], ['create', 'replace'], true));
+                if ($changes && $customFiles && str_starts_with($category, ReferenceCrudGenerator::RESOURCE_PREFIX)) {
+                    $this->stderr("Review compatibility between new CRUD files and existing files: "
+                        . implode(', ', $customFiles) . PHP_EOL);
+                }
                 if ($changes) {
                     $plans[$category] = $changes;
                 }

@@ -22,13 +22,10 @@ final class ReferenceCrudGenerator
     {
         $config = Module::projectConfig();
         $reference = $mode === 'reference';
-        if ($reference && $selection === '') {
-            $selection = implode(',', $config['crudTables']);
+        if ($reference && trim($selection) === '') {
+            throw new RuntimeException('Select at least one table with --tables. Use generator/model-list to see eligible tables.');
         }
         $tables = $models->selectTables(null, $selection);
-        if ($reference && array_diff($tables, $config['crudTables'])) {
-            throw new RuntimeException('Use the reference CRUD generator only for tables with simple editable fields.');
-        }
 
         $resources = [];
         $groups = [];
@@ -74,10 +71,6 @@ final class ReferenceCrudGenerator
             }
             $settings = $config['crudResources'][$table] ?? [];
             $internal = array_merge($contract !== null ? $config['internalColumns'] : [], $settings['internalColumns'] ?? []);
-            $fields = array_diff_key($schema->columns, array_fill_keys(['id', ...$internal], true));
-            if ($reference && (!$fields || array_diff(array_keys($fields), $config['crudFields']))) {
-                throw new RuntimeException("Review the editable field configuration for $table.");
-            }
 
             $route = Inflector::camel2id($name);
             if (in_array(strtolower($name), ['exception', 'integrityexception',
@@ -86,7 +79,6 @@ final class ReferenceCrudGenerator
                 || strcasecmp($name, StringHelper::basename($baseController)) === 0) {
                 throw new RuntimeException("Model name $name conflicts with a CRUD controller import.");
             }
-            $metadata = $contract !== null ? ($config['crudMetadata'][$name] ?? []) : [];
             $generator = new CrudGenerator([
                 'template' => 'project',
                 'templates' => ['project' => dirname(__DIR__) . '/_gii/crud/templates'],
@@ -105,14 +97,9 @@ final class ReferenceCrudGenerator
                 'lockAttribute' => $contract['lockAttribute'] ?? null,
                 'internalColumns' => $internal,
                 'permission' => $settings['permission'] ?? null,
-                'references' => ($settings['references'] ?? []) + ($metadata['references'] ?? [])
+                'references' => ($settings['references'] ?? [])
                     + ($contract !== null ? ($config['crudReferences'] ?? []) : []),
-                'helpers' => $metadata['helpers'] ?? [],
-                'fieldInputs' => $metadata['fieldInputs'] ?? [],
-                'numericFields' => $metadata['numericFields'] ?? [],
-                'fieldHints' => $metadata['fieldHints'] ?? [],
-                'defaultOrders' => [$name => $metadata['defaultOrder'] ?? []],
-                'disableDelete' => ($metadata['disableDelete'] ?? false) || ($settings['disableDelete'] ?? false),
+                'disableDelete' => $settings['disableDelete'] ?? false,
                 'indexWidgetType' => 'grid',
             ]);
             if (!$generator->validate()) {

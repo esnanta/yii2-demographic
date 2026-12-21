@@ -1,5 +1,7 @@
 # Console code generator
 
+The generator scaffolds Yii2 MVC from database schema, technical settings, and the configured persistence contract. Implement resource-specific validation, workflows, and CRUD restrictions in application-owned code.
+
 ## Setup
 
 1. Install Composer development dependencies, including Yii2 Gii. The project already registers `generator/...` and its alias `code-generator/generator/...` in [console/config/console.php](../../config/console.php).
@@ -18,8 +20,10 @@ Run these from the repository root. Use `php console/yii help generator/<command
 | `generator/model-all --tables=A,B`, `generator/search-all --tables=A,B` | Select an explicit batch. |
 | `generator/model-group GROUP`, `generator/search-group GROUP` | Use an optional `modelGroups` entry. Use `--tables` to narrow the group. |
 | `generator/crud TABLE` | Scaffold CRUD for a reviewed ActiveRecord model. |
-| `generator/crud-reference` | Preview or create CRUD for the configured reference tables. Use `--tables` to narrow the selection. |
+| `generator/crud-reference --tables=A,B` | Scaffold reference CRUD for an explicit selection of eligible tables. |
 | `generator/crud-transaction --tables=A,B` | Preview or create transaction scaffolding for an explicit selection. |
+
+Reference CRUD resolves the required `--tables` selection against the configured database schema. It checks the configured persistence contract. CRUD field selection uses schema columns and the existing technical exclusions. Forms use safe model attributes and omit auto-increment columns. The expected version is submitted as a hidden input on updates.
 
 ## Preview and generate
 
@@ -31,8 +35,15 @@ php console/yii generator/crud religion --dry-run --show-code
 
 Preview with `--dry-run` and add `--show-code` to inspect the PHP. Review the file operations, model rules and relations, and any base-model replacement before rerunning the command without the preview flags. Writes require an interactive terminal and separate confirmation for each changed group. Generate and review referenced ordinary models first or select them together in a model batch.
 
-Only files marked as generated schema models are eligible for replacement. Existing extended models, queries, searches, controllers, and views are preserved. A customized CRUD file blocks partial generation for that resource. The CRUD overwrite flags are rejected.
+The dry run reports each target without writing any files or directories. The same plan is shown before interactive confirmation.
+
+| Ownership | Files | Missing | Existing |
+| --- | --- | --- | --- |
+| Schema-owned | Base model | `CREATE` | `UPDATE` if the content changes and the existing file has the generated schema marker. Identical files, unmarked files, and files marked `@generator-preserve` show `SKIP`. |
+| Application-owned | Extended model, query, search model, controller, and view | `CREATE` | `SKIP` |
+
+The generator plans each target independently. For example, it can create a missing update view and search partial alongside an existing custom form. Check reported dependency errors and review compatibility messages before confirming a partial scaffold. Existing application-owned files are preserved byte for byte. The CRUD overwrite flags are rejected.
 
 ## Customize the scaffold
 
-The index activates up to five data columns in schema order. Customize application-owned files for resource-specific layouts and workflows. Ordinary CRUD supports integer and text primary keys, including composite keys. The generated update action keeps keys immutable. Use `crudResources` to configure permission prefixes, relation widgets with explicit permissions, delete availability, and excluded fields. Exclude binary or JSON fields from CRUD or handle them in application code. Review authorization before use. The generator does not grant permissions or implement master-detail workflows.
+The index activates up to five data columns in schema order. Customize application-owned files for resource-specific layouts and workflows. Ordinary CRUD supports integer and text primary keys, including composite keys. The generated update action keeps keys immutable. Use `crudResources` to configure permission prefixes, relation widgets with explicit permissions, excluded fields, and the technical delete-scaffolding option. Exclude binary or JSON fields from CRUD or handle them in application code. Review authorization before use. The generator does not grant permissions or implement master-detail workflows.

@@ -4,6 +4,8 @@ namespace tests\common\unit;
 
 use Codeception\Test\Unit;
 use console\modules\generator\_gii\model\Generator;
+use console\modules\generator\components\ReferenceCrudGenerator;
+use RuntimeException;
 use Yii;
 use yii\db\ColumnSchema;
 
@@ -15,6 +17,38 @@ class ConsoleModuleGeneratorDefaultsTest extends Unit
             || !is_file(Yii::getAlias('@console/modules/generator/config/generator.php'))) {
             $this->markTestSkipped('The optional local console generator is not installed.');
         }
+    }
+
+    public function testReferenceCrudRequiresExplicitTableSelection(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Select at least one table with --tables.');
+
+        (new ReferenceCrudGenerator())->renderBackend(new Generator(), '', 'reference');
+    }
+
+    public function testReferenceCrudRejectsAnUnknownSchemaTable(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage("Unknown, ineligible, or ambiguous table selection: 'missing_reference_table_for_test'.");
+
+        (new ReferenceCrudGenerator())->renderBackend(new Generator(), 'missing_reference_table_for_test', 'reference');
+    }
+
+    public function testReferenceCrudRendersSchemaFieldsAndKeepsTechnicalExclusions(): void
+    {
+        $groups = (new ReferenceCrudGenerator())->renderBackend(
+            new Generator(),
+            'district',
+            'reference'
+        );
+
+        $form = $groups['Backend CRUD District'][Yii::getAlias('@backend/views/district/_form.php')];
+        $this->assertStringContainsString("field(\$model, 'regency_id')", $form);
+        foreach (['id', 'created_at', 'is_deleted', 'uuid', 'verlock'] as $column) {
+            $this->assertStringNotContainsString("field(\$model, '$column')", $form);
+        }
+        $this->assertStringContainsString("Html::hiddenInput('verlock'", $form);
     }
 
     public function testScalarDefaultsSurviveRepeatedValues(): void

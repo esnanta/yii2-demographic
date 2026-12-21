@@ -36,22 +36,6 @@ final class GeneratedFiles
         return $planned;
     }
 
-    /** Keep generated CRUD files from being paired with a customized scaffold. */
-    public function planCrud(array $files, bool $preserve): array
-    {
-        $plan = $this->plan($files, false);
-        if (!$preserve && !in_array('preserved', array_column($plan, 'operation'), true)) {
-            return $plan;
-        }
-
-        return array_map(static function (array $item): array {
-            if ($item['operation'] !== 'unchanged') {
-                $item['operation'] = 'preserved';
-            }
-            return $item;
-        }, $plan);
-    }
-
     public function relative(string $path): string
     {
         return substr($path, strlen($this->root));
