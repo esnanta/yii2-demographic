@@ -34,7 +34,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <?= '<?php endif; ?>' . "\n" ?>
             <?= "<?php if (Yii::\$app->user->can('$permission.update', ['model' => \$model])): ?>\n" ?>
                 <?= "<?= Html::a(" . $generator->generateString('Update') . ", ['update', $urlParams], [" . "\n" ?>
-                    'class' => 'btn btn-primary mr-2 my-1',
+                    'class' => 'btn btn-primary mr-2 my-1 text-wrap',
                 ]) <?= "?>\n" ?>
             <?= '<?php endif; ?>' . "\n" ?>
 <?php if (!$generator->disableDelete): ?>
@@ -44,17 +44,20 @@ $this->params['breadcrumbs'][] = $this->title;
                 <?= '<?= Html::hiddenInput(' . var_export($generator->versionField, true) . ', (string) $model->getAttribute(' . var_export($generator->lockAttribute, true) . ')) ?>' . "\n" ?>
 <?php endif; ?>
                 <?= '<?= Html::submitButton(' . $generator->generateString('Delete') . ", [\n" ?>
-                    'class' => 'btn btn-danger',
+                    'class' => 'btn btn-danger text-wrap',
                     'data-confirm' => <?= $generator->generateString('Are you sure you want to delete this item?') ?>,
                 ]) <?= "?>\n" ?>
                 <?= '<?= Html::endForm() ?>' . "\n" ?>
             <?= '<?php endif; ?>' . "\n" ?>
 <?php endif; ?>
         </div>
-        <div class="card-body table-responsive">
+        <div class="card-body">
             <?= '<?= DetailView::widget([' . "\n" ?>
                 'model' => $model,
-                'options' => ['class' => 'table table-striped table-bordered detail-view'],
+                'options' => [
+                    'class' => ['table', 'table-striped', 'table-bordered', 'detail-view', 'mb-0', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'width: 100%; table-layout: fixed; white-space: normal; overflow-wrap: anywhere;',
+                ],
                 'attributes' => [
 <?php foreach ($generator->getDisplayColumnNames() as $attribute): ?>
 <?php

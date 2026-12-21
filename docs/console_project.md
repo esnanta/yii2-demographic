@@ -207,6 +207,4 @@ For general Yii2 console commands, continue to use [`docs/console.md`](console.m
 
 ## Project code generation
 
-The locally installed `console/modules/generator/` is excluded from Git and must be available separately. Its configuration selects project tables; Gii reads their columns and relations from the configured database. The module adaptation has not yet been verified end to end.
-
-Preview with `php console/yii generator/model religion --dry-run --show-code` or `php console/yii generator/crud-reference --dry-run --show-code`. Review base-model diffs before a separate interactive write confirmation. Existing extended models, queries, searches, and customized CRUD files must not be overwritten. Transaction scaffolds are not complete master-detail workflows and must be reviewed and adapted before use. See the local `console/modules/generator/README.md` for prerequisites and commands.
+The repository includes a console generator that uses Yii Gii to discover eligible tables and read columns and relations from the configured database. See the [console generator README](../console/modules/generator/README.md) for setup, preview commands, and write protections.

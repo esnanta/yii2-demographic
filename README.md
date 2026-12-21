@@ -102,7 +102,7 @@ Existing Makefile, Taskctl and Composer Docker workflows remain available.
 - [General installation and Docker](docs/installation.md)
 - [Console commands](docs/console.md)
 - [Project console and migration workflows](docs/console_project.md)
-- [Console code generator](console/components/generator/README.md)
+- [Console code generator](console/modules/generator/README.md)
 - [Testing](tests/README.md)
 - [Development dummy data](common/migrations/project/dummy/README.md)
 - [Public village dashboard](docs/frontend-dashboard.md)

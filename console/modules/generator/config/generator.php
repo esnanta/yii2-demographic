@@ -28,7 +28,6 @@ return [
     'crudTables' => ['religion', 'education', 'occupation', 'nationality', 'disability', 'province'],
     'crudFields' => ['title', 'description'],
     'crudNameAttributes' => ['title'],
-    'crudGridColumns' => ['title'],
     'crudReferences' => [],
     'crudMetadata' => [
         'Resident' => ['preserveCrud' => true],

@@ -26,7 +26,7 @@ $this->title = <?php echo $generator->generateModelActionLabel('Create {modelCla
 $this->params['breadcrumbs'][] = ['label' => <?php echo $generator->generateString(Inflector::pluralize(Inflector::camel2words(StringHelper::basename($generator->modelClass)))) ?>, 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 ?>
-<div class="<?php echo Inflector::camel2id(StringHelper::basename($generator->modelClass)) ?>-create">
+<div class="<?= $generator->getControllerID() ?>-create">
 
     <?= '<?= ' ?>$this->render('_form', [
         'model' => $model,

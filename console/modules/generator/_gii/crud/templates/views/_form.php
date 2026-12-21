@@ -52,13 +52,13 @@ use yii\helpers\Url;
 <?php endif; ?>
 <?php endforeach; ?>
         </div>
-        <div class="card-footer">
+        <div class="card-footer d-flex flex-wrap align-items-center">
             <?= '<?= Html::submitButton(' . "\n" ?>
                 $model->isNewRecord ? <?= $generator->generateString('Create') ?> : <?= $generator->generateString('Update') ?>,
-                ['class' => $model->isNewRecord ? 'btn btn-success' : 'btn btn-primary']
+                ['class' => [$model->isNewRecord ? 'btn btn-success' : 'btn btn-primary', 'mr-2', 'my-1', 'text-wrap']]
             ) <?= "?>\n" ?>
             <?= "<?php if (Yii::\$app->user->can('$permission.index')): ?>\n" ?>
-                <?= '<?= Html::a(Yii::t(\'yii\', \'Cancel\'), [\'index\'], [\'class\' => \'btn btn-secondary ml-2\']) ?>' . "\n" ?>
+                <?= '<?= Html::a(Yii::t(\'yii\', \'Cancel\'), [\'index\'], [\'class\' => \'btn btn-secondary my-1 text-wrap\']) ?>' . "\n" ?>
             <?= '<?php endif; ?>' . "\n" ?>
         </div>
     </div>

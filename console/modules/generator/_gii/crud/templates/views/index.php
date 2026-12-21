@@ -10,9 +10,11 @@ $permission = $generator->permissionPrefix();
 $versioned = $generator->versionField !== null;
 $title = Inflector::pluralize(Inflector::camel2words(StringHelper::basename($generator->modelClass)));
 $attributes = $generator->getGridColumnNames();
-$hasAdvancedSearch = $generator->getAdvancedSearchColumns() !== [];
-$withOptions = $generator->getReferences() !== [];
-$advancedUsesOptions = $generator->getOptionsAttributes($generator->getAdvancedSearchColumns()) !== [];
+$advanced = $generator->getAdvancedSearchColumns();
+$advancedUsesOptions = array_intersect($advanced, $generator->getIndexOptionAttributes()) !== [];
+$withOptions = $generator->getIndexOptionAttributes() !== [];
+$scope = $generator->getControllerID() . '-index';
+$actions = $generator->disableDelete ? ['view', 'update'] : ['view', 'update', 'delete'];
 
 echo "<?php\n";
 ?>
@@ -42,21 +44,36 @@ use yii\helpers\Url;
 
 $this->title = <?= $generator->generateString($title) ?>;
 $this->params['breadcrumbs'][] = $this->title;
+$this->registerCss(<<<'CSS'
+.<?= $scope ?> .table th,
+.<?= $scope ?> .table td,
+.<?= $scope ?> .select2-container .select2-selection .select2-selection__rendered {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.<?= $scope ?> .table .form-control,
+.<?= $scope ?> .select2-container {
+    max-width: 100%;
+}
+.<?= $scope ?> .select2-container .select2-selection {
+    height: auto;
+}
+CSS);
 <?= "?>\n" ?>
 
-<div class="<?= $generator->getControllerID() ?>-index">
+<div class="<?= $scope ?>">
     <div class="card">
-        <div class="card-header">
+        <div class="card-header d-flex flex-wrap align-items-center">
             <?= "<?php if (Yii::\$app->user->can('$permission.create')): ?>\n" ?>
                 <?= "<?= Html::a(" . ($versioned ? "FAS::icon('plus') . ' ' . " : '') . $generator->generateModelActionLabel('Add New {modelClass}') . ", ['create'], [\n" ?>
-                    'class' => 'btn btn-success',
+                    'class' => 'btn btn-success mr-2 my-1 text-wrap',
                 ]) <?= "?>\n" ?>
             <?= '<?php endif; ?>' . "\n" ?>
-            <?= '<?= Html::a(Yii::t(\'backend\', \'Reset\'), [\'index\'], [\'class\' => \'btn btn-secondary\']) ?>' . "\n" ?>
+            <?= '<?= Html::a(Yii::t(\'backend\', \'Reset\'), [\'index\'], [\'class\' => \'btn btn-secondary my-1 text-wrap\']) ?>' . "\n" ?>
         </div>
 
         <div class="card-body p-0">
-<?php if ($hasAdvancedSearch): ?>
+<?php if ($advanced !== []): ?>
             <?= "<?= \$this->render('_search', ['model' => \$searchModel"
                 . ($advancedUsesOptions ? ", 'options' => \$options" : '') . "]) ?>\n" ?>
 <?php endif; ?>
@@ -64,11 +81,14 @@ $this->params['breadcrumbs'][] = $this->title;
             <?= '<?= GridView::widget([' . "\n" ?>
                 'dataProvider' => $dataProvider,
                 'filterModel' => $searchModel,
-                'layout' => "<div class=\"table-responsive\">{items}</div>\n<div class=\"p-2\"><?= $versioned ? '' : '{summary}' ?>{pager}</div>",
-                'options' => ['class' => 'grid-view'],
-                'tableOptions' => ['class' => 'table table-striped table-bordered table-sm'],
+                'layout' => "{items}\n<div class=\"p-2\">{pager}</div><?= $versioned ? '' : '\n<div class=\"card-footer\">{summary}</div>' ?>",
+                'options' => ['class' => ['grid-view', 'w-100']],
+                'tableOptions' => [
+                    'class' => ['table', 'table-striped', 'table-bordered', 'table-sm', 'mb-0', 'w-100', 'text-wrap', 'text-break'],
+                    'style' => 'table-layout: fixed;',
+                ],
                 'columns' => [
-                    ['class' => SerialColumn::class],
+                    ['class' => SerialColumn::class, 'options' => ['style' => 'width: 6%;']],
 <?php foreach ($attributes as $name): ?>
 <?php
     $value = $generator->valueExpression($name);
@@ -95,16 +115,27 @@ $this->params['breadcrumbs'][] = $this->title;
 <?php endforeach; ?>
                     [
                         'class' => ActionColumn::class,
-                        'template' => <?= var_export($generator->disableDelete ? '{view} {update}' : '{view} {update} {delete}', true) ?>,
-                        'contentOptions' => ['class' => 'text-nowrap'],
+                        'template' => <?= var_export(implode(' ', array_map(static fn (string $action): string => '{' . $action . '}', $actions)), true) ?>,
+                        'contentOptions' => ['class' => ['text-wrap', 'text-break']],
 <?php if (!$versioned): ?>
                         'urlCreator' => static fn ($action, $model) => \yii\helpers\Url::to([$action, <?= $generator->generateUrlParams() ?>]),
+                        'buttons' => [
+<?php foreach (array_intersect_key(['view' => 'info', 'update' => 'warning', 'delete' => 'danger'], array_flip($actions)) as $action => $color): ?>
+                            '<?= $action ?>' => static fn ($url) => Html::a(Yii::t('yii', '<?= ucfirst($action) ?>'), $url, [
+                                'class' => 'btn btn-<?= $color ?> btn-sm text-wrap text-break mw-100 mb-1',
+<?php if ($action === 'delete'): ?>
+                                'data-method' => 'post',
+                                'data-confirm' => Yii::t('yii', 'Are you sure you want to delete this item?'),
+<?php endif; ?>
+                            ]),
+<?php endforeach; ?>
+                        ],
 <?php endif; ?>
 <?php if ($versioned && !$generator->disableDelete): ?>
                         'buttons' => [
                             'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash'), $url, [
                                 'title' => Yii::t('yii', 'Delete'),
-                                'class' => 'btn btn-danger btn-xs',
+                                'class' => 'btn btn-danger btn-xs text-wrap text-break mw-100 mb-1',
                                 'data-method' => 'post',
                                 'data-confirm' => Yii::t('yii', 'Are you sure you want to delete this item?'),
                                 'data-params' => [<?= var_export($generator->versionField, true) ?> => $model->getAttribute(<?= var_export($generator->lockAttribute, true) ?>)],
@@ -112,7 +143,7 @@ $this->params['breadcrumbs'][] = $this->title;
                         ],
 <?php endif; ?>
                         'visibleButtons' => [
-<?php foreach ($generator->disableDelete ? ['view', 'update'] : ['view', 'update', 'delete'] as $action): ?>
+<?php foreach ($actions as $action): ?>
                             '<?= $action ?>' => static fn ($model): bool => Yii::$app->user->can('<?= "$permission.$action" ?>', ['model' => $model]),
 <?php endforeach; ?>
                         ],

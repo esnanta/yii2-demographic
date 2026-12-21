@@ -30,7 +30,7 @@ $this->params['breadcrumbs'][] = ['label' => <?php echo $generator->generateStri
 $this->params['breadcrumbs'][] = ['label' => $label, 'url' => ['view', <?php echo $urlParams ?>]];
 $this->params['breadcrumbs'][] = <?php echo $generator->generateString('Update') ?>;
 ?>
-<div class="<?php echo Inflector::camel2id(StringHelper::basename($generator->modelClass)) ?>-update">
+<div class="<?= $generator->getControllerID() ?>-update">
 
     <?= '<?= ' ?>$this->render('_form', [
         'model' => $model,

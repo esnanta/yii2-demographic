@@ -2,7 +2,7 @@
 
 **Role: WHAT TO IMPLEMENT.** See [execution prompt](generator.prompt.md).
 
-Status: Phase 3 general-purpose generation implemented and statically reviewed. Owner verification pending.
+Status: Phase 6 static closeout complete on `dev`. Owner verification results and limits are recorded below.
 
 ## Objective and boundaries
 
@@ -87,7 +87,7 @@ Affected: model/CRUD adapters, ReferenceCrudGenerator, BaseGenerator, GeneratedF
 - [x] Preserve dry runs, show-code, interactive confirmations and create-only application files. Require generated ownership and the dedicated confirmation for schema-base replacement. Reject noninteractive writes.
 - [x] Review the focused diff.
 
-Static review covered both persistence paths and the create-only CRUD file plan. Added targeted writer tests for schema-base ownership and suppression of partial CRUD writes. Ordinary CRUD requires an installed ActiveRecord model for the selected table. Keyless tables and unsupported route keys or custom optimistic-lock contracts are rejected. Binary and JSON columns require a CRUD exclusion or custom handling. No application files were generated. Owner runtime verification remains pending.
+Static review covered both persistence paths and the create-only CRUD file plan. Added targeted writer tests for schema-base ownership and suppression of partial CRUD writes. Ordinary CRUD requires an installed ActiveRecord model for the selected table. Keyless tables and unsupported route keys or custom optimistic-lock contracts are rejected. Binary and JSON columns require a CRUD exclusion or custom handling. No application files were generated during implementation. The owner generated three sample model files for verification.
 
 The demographic schema checks, foundation classes and version settings are supplied by the optional module persistence contract. The reusable CRUD adapter reads that contract and derives its version input from the configured lock attribute.
 
@@ -97,12 +97,14 @@ Acceptance: engine can be reused on other Yii2 projects with ordinary configurat
 
 Affected: module CRUD templates and generator column/filter helpers. Reference: `backend/views/_gii/templates/` (read-only).
 
-- [ ] Align index, detail, form, search, create and update with existing Bootstrap 4 card, breadcrumbs, buttons, ActionColumn, pagination and summary conventions; preserve useful enhancements.
-- [ ] Use simple schema-column iteration with a counter and native column formatting. Exclude inappropriate internal columns before counting; activate at most five eligible data columns by default, excluding serial/action columns. Additional eligible columns may be commented out safely, including multi-line definitions. No per-model grid profiles or ranking algorithms.
-- [ ] Ensure active grid/filter/relation helpers agree with the actual emitted columns; keep remaining fields accessible through appropriate detail/search/form views. Manual customization handles special requirements.
-- [ ] Prefer vertical growth: full-width fixed-layout tables, text-wrap/text-break, wrapping action controls and filters. Review nowrap, minimum widths and responsive wrappers; horizontal scrolling must not be the default solution. Apply to GridView, DetailView and generated table layouts.
-- [ ] Preserve output escaping, safe editable fields, hidden expected versions, authorization and POST/CSRF protections where applicable.
-- [ ] Review the focused diff without regenerating existing application files.
+- [x] Align index, detail, form, search, create and update with existing Bootstrap 4 card, breadcrumbs, buttons, ActionColumn, pagination and summary conventions; preserve useful enhancements.
+- [x] Iterate eligible columns in schema order and stop after five data columns. Exclude internal columns before counting and keep serial and action columns separate. Omit additional columns from the index and remove per-model grid profiles.
+- [x] Derive grid filters and eager-loaded grid relations from active columns. Expose remaining eligible fields through advanced search, details and forms as applicable.
+- [x] Use full-width fixed-layout GridView and DetailView tables, wrapping text and action controls, and constrained filter widths. Remove the default horizontal scrolling wrappers.
+- [x] Preserve output escaping, safe editable fields, hidden expected versions, authorization and POST/CSRF protections where applicable.
+- [x] Review the focused diff without regenerating existing application files.
+
+Static review confirmed the shared five-column limit, removal of horizontal scrolling wrappers, and preservation of the plain and versioned action paths. Additional columns are omitted from the generated index and remain available in the relevant detail, search and form templates. Owner lint and preview checks passed. The owner chose to skip narrow-screen visual verification and report issues if encountered.
 
 Acceptance: standard generated index is concise; long content wraps and increases row height instead of widening the page; standard CRUD layout matches the reference while retaining generic enhancements.
 
@@ -110,19 +112,23 @@ Acceptance: standard generated index is concise; long content wraps and increase
 
 Affected: module README and directly related stale documentation links only.
 
-- [ ] Write a short English README in execution order: requirements, console registration if needed, module configuration, prepared database, commands, preview, interactive generation, manual customization and safety restrictions.
-- [ ] Remove inaccurate Git-ignore statement and correct directly related stale generator documentation links.
-- [ ] Document actual supported commands and options, generic reuse and exclusions; do not document hypothetical features or web configuration.
-- [ ] Review documentation against implemented behavior.
+- [x] Write a short English README in execution order: requirements, console registration if needed, module configuration, prepared database, commands, preview, interactive generation, manual customization and safety restrictions.
+- [x] Remove inaccurate Git-ignore statement and correct directly related stale generator documentation links.
+- [x] Document actual supported commands and options, generic reuse and exclusions; do not document hypothetical features or web configuration.
+- [x] Review documentation against implemented behavior.
 
 Acceptance: a developer can follow the README without guessing paths or commands.
 
 ## Phase 6 — Static closeout
 
-- [ ] Review the complete scoped diff and remaining references; confirm no unrelated changes, schema modifications, backend web configuration changes or generated application files.
-- [ ] Record implementation status, limitations, owner verification commands and reported outcomes separately.
-- [ ] Resolve defects reported by the owner in focused changes; do not mark runtime checks complete until owner reports results.
-- [ ] Summarize final commits and remaining limitations.
+- [x] Review the full diff and remaining references. Generator changes are confined to module code and templates, directly related documentation, and generator tests. Console registration, backend web configuration, migrations and application files have no scoped changes.
+- [x] Record implementation status, verification commands and owner-reported outcomes separately.
+- [x] Review owner-reported issues and distinguish verified results from skipped or unreported checks. No new defect was reported for closeout.
+- [x] Summarize existing commits, uncommitted work and remaining limitations.
+
+Reviewed against the audited baseline with `git diff --check`. The ten roadmap deletions belong to the separate commit `093f3f6`. The legacy backend web configuration and older generator tests still reference the retired generator path and were outside this revision's scope.
+
+Existing generator commits include `6be9e00` and `ae0cb62`–`24cca9d` for configuration and relocation, `2a2b3a9` for discovery, `99d77ac` for general-purpose generation, and `041ab13` for writer tests. Phase 4 template changes and Phase 5–6 documentation remain uncommitted.
 
 ## Owner verification (not executed by coding agent)
 
@@ -149,28 +155,48 @@ Phase 2 verification reported by the owner:
 - The initial sample, created with `CREATE TABLE generator_discovery_sample LIKE t_religion`, was omitted from the list and rejected on selection because its physical name lacked the configured `t_` prefix.
 - After the owner created `t_generator_discovery_sample`, `model-list` showed `generator_discovery_sample` without a configuration change. Dry runs using the logical and physical names produced identical previews. Each planned three new files (base model, extended model and query) and emitted `{{%generator_discovery_sample}}` as the table name.
 
+Phase 3 verification reported by the owner after renaming the contract file:
+
+- PHP lint passed for the generator sources and templates, including `config/project-persistance.php`, and for `GeneratorWritePlanTest.php`. Console help bootstrapped Yii 2.0.55.
+- The Resident model preview reported the foundation and base model as unchanged and the extended model and query as preserved. Reference and Resident transaction CRUD previews preserved existing application files and showed the expected `verlock` inputs and submitted-version checks.
+- The plain sample model preview reported its base, extended model and query as unchanged. The noninteractive command printed the expected write rejection. The plain CRUD preview planned a new controller and showed `sample_code` and `revision` in record actions and URLs. The shown create, update and delete methods used ordinary persistence without version checks.
+- The follow-up CRUD preview showed that the controller removes both primary-key attributes from the update allowlist before filtering and assigning POST data. The form renders `sample_code` and `revision` only for new records. The owner verified these checks in generated source.
+- The owner searched the full plain CRUD preview and found no `verlock` references, including in the generated views.
+- Codeception passed `GeneratorWritePlanTest` with 2 tests and 6 assertions, and `ConsoleModuleGeneratorDefaultsTest` with 2 tests and 12 assertions.
+
+Phase 4 verification reported by the owner:
+
+- PHP lint passed for the module, and console help bootstrapped Yii 2.0.55. Dry-run previews rendered for Resident, Religion, and GeneratorPlainSample.
+- Resident showed five active data columns in schema order: `identity_number`, `resident_name`, `sex_code`, `birth_place`, and `birth_date`. Religion showed two, and the ordinary sample showed four. Serial and action columns were separate in each preview.
+- The Resident grid kept four inline filters, including the `sex_code` select. Birth date used the advanced range fields, and other eligible non-grid fields appeared in advanced search. The ordinary sample similarly used an advanced date range for `effective_on` and kept its numeric revision filter in the grid. Both advanced forms emitted hidden inputs for populated inline filters.
+- All three previews emitted full-width, fixed-layout grid and detail tables with wrapping styles and no horizontal-scroll wrapper. The transcript contains generated PHP only. The owner chose to skip browser verification.
+
 Synchronize separately:
 
 ```bash
 git pull --ff-only origin dev
 ```
 
-Illustrative existing commands, to be checked against the implemented interface before reporting each phase:
+Representative owner checks used during the implementation:
 
 ```bash
 php console/yii help
 php console/yii generator/model-list
-php console/yii generator/model resident --dry-run
 php console/yii generator/model resident --dry-run --show-code
 php console/yii generator/crud-reference --dry-run --show-code
+php console/yii generator/crud-transaction --tables=resident --dry-run --show-code
+php vendor/bin/codecept run -c tests/common unit GeneratorWritePlanTest
+php vendor/bin/codecept run -c tests/common unit ConsoleModuleGeneratorDefaultsTest
 ```
 
-- [ ] Owner: lint changed PHP files and verify console bootstrap.
-- [ ] Owner: verify configured development database, prefix, discovery of a newly added eligible table, exclusions and invalid selections.
-- [ ] Owner: review model/search/CRUD previews for ordinary and supported persistence contracts, and confirm dry runs do not write.
-- [ ] Owner: verify protected files and noninteractive writes remain protected in a safe development checkout.
-- [ ] Owner: inspect generated output on a safe sample, including narrow screens and long text, maximum five active data columns, filters and version/authorization behavior.
-- [ ] Owner: run relevant existing regression tests if needed and report actual results.
+- [x] Owner: lint changed PHP files and verify console bootstrap.
+- [x] Owner: verify prefix handling, discovery of a newly added eligible table, infrastructure exclusions and invalid selections.
+- [x] Owner: review model, search and CRUD previews for ordinary and versioned persistence.
+- [x] Owner: verify preservation decisions and noninteractive write rejection. Writer tests covered generated base ownership and protection against partial CRUD writes.
+- [x] Owner: verify generated source for the five-column limit, filters, and version and authorization checks.
+- [x] Owner: report the targeted Codeception results. Both suites passed in Phase 3.
+
+Limits: browser verification was skipped at the owner's direction. No before-and-after filesystem comparison for dry runs or full regression run was reported.
 
 ## Workflow and completion
 

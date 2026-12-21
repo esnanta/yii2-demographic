@@ -28,7 +28,6 @@ class Generator extends NativeGenerator
     public ?string $permission = null;
     public array $helpers = [];
     public array $references = [];
-    public array $gridProfiles = [];
     public array $nameAttributes = [];
     public array $numericFields = [];
     public array $fieldHints = [];
@@ -84,8 +83,14 @@ class Generator extends NativeGenerator
 
     public function getGridColumnNames(): array
     {
-        $name = StringHelper::basename($this->modelClass);
-        return array_values(array_intersect($this->gridProfiles[$name] ?? $this->getColumnNames(), $this->getColumnNames()));
+        $columns = [];
+        foreach ($this->getColumnNames() as $name) {
+            $columns[] = $name;
+            if (count($columns) === 5) {
+                break;
+            }
+        }
+        return $columns;
     }
 
     public function getDisplayColumnNames(): array
@@ -128,6 +133,12 @@ class Generator extends NativeGenerator
     public function getGridFilterColumns(): array
     {
         return array_values(array_diff($this->getGridColumnNames(), array_keys($this->dateRangeColumns())));
+    }
+
+    public function getIndexOptionAttributes(): array
+    {
+        // Date ranges render as date inputs and do not use relation options.
+        return $this->getOptionsAttributes(array_diff($this->getColumnNames(), array_keys($this->dateRangeColumns())));
     }
 
     public function getNameAttribute()
@@ -331,8 +342,12 @@ class Generator extends NativeGenerator
             Schema::TYPE_TIME => 'time',
             Schema::TYPE_DECIMAL, Schema::TYPE_MONEY => ['decimal', $column->scale ?? 2],
             Schema::TYPE_FLOAT, Schema::TYPE_DOUBLE => 'decimal',
-            Schema::TYPE_TEXT => 'ntext',
-            default => $column->phpType === 'boolean' ? 'boolean' : 'text',
+            // Keep arbitrary URL and email column values as escaped text.
+            default => match (parent::generateColumnFormat($column)) {
+                'boolean' => 'boolean',
+                'ntext' => 'ntext',
+                default => 'text',
+            },
         };
     }
 

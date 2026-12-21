@@ -33,7 +33,7 @@ use yii\helpers\Url;
 /**
  * @var yii\web\View $this
  * @var <?= $generator->searchModelClass ?> $model
-<?php if ($generator->getOptionsAttributes($advanced) !== []): ?>
+<?php if (array_intersect($advanced, $generator->getIndexOptionAttributes()) !== []): ?>
  * @var array $options
 <?php endif; ?>
  */
@@ -73,7 +73,9 @@ $open = array_filter($advancedValues, static fn ($value): bool => $value !== nul
 <?php endif; ?>
 <?php endforeach; ?>
     </div>
-    <?= '<?= Html::submitButton(' . $generator->generateString('Search') . ", ['class' => 'btn btn-primary']) ?>\n" ?>
+    <div class="d-flex flex-wrap align-items-center">
+        <?= '<?= Html::submitButton(' . $generator->generateString('Search') . ", ['class' => 'btn btn-primary my-1 text-wrap']) ?>\n" ?>
+    </div>
     <?= '<?php ActiveForm::end(); ?>' . "\n" ?>
 </details>
 <?php endif; ?>

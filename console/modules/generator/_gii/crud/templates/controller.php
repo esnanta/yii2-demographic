@@ -38,7 +38,8 @@ $gridRelations = $generator->getGridRelations();
 $gridRelationList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $gridRelations));
 $formReferences = $generator->getOptionsAttributes($formAttributes);
 $formReferenceList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $formReferences));
-$indexReferenceList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), array_keys($references)));
+$indexReferences = $generator->getIndexOptionAttributes();
+$indexReferenceList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $indexReferences));
 $viewRelations = array_unique([
     ...$generator->getReferenceRelations($generator->getDisplayColumnNames()),
     ...array_values($generator->getAuditRelations()),
@@ -147,7 +148,7 @@ class <?php echo $controllerClass ?> extends <?= StringHelper::basename($baseCon
         return $this->render('index', [
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
-<?php if ($references !== []): ?>
+<?php if ($indexReferences !== []): ?>
             'options' => $this->referenceOptions($searchModel, [<?= $indexReferenceList ?>]),
 <?php endif; ?>
         ]);

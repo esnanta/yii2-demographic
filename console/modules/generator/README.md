@@ -1,70 +1,38 @@
-# Local console generator
+# Console code generator
 
-This directory is intentionally ignored by Git and must be supplied separately on each
-checkout. `console/config/console.php` registers `generator/...` and the equivalent
-`code-generator/generator/...` module route. The generator needs the Composer development
-Gii dependency and a prepared database. Demographic generation also needs the existing shared foundation classes.
-`generator/base` checks that the existing foundation files are present; it does not
-recreate them from the unrelated bundled templates.
+## Setup
 
-`generator/model-list` discovers tables in the configured database's current or default
-schema. Yii Gii reads their columns, constraints and relations. A table must use
-the configured prefix and declare a primary key. This project supplies a
-`persistenceContract` in `config/project-persistance.php` for tables with
-`verlock` or `is_deleted` and models derived from the shared demographic base.
-The contract provides the schema checks, foundation classes and version settings.
-Projects using only native Yii persistence can leave `persistenceContract` unset.
-Configure additional exclusions by logical (unprefixed) name
-in `console/modules/generator/config/generator.php`.
+1. Install Composer development dependencies, including Yii2 Gii. The project already registers `generator/...` and its alias `code-generator/generator/...` in [console/config/console.php](../../config/console.php).
+2. Review [module settings](config/generator.php). List infrastructure exclusions by logical (unprefixed) name. This project uses [project-persistance.php](config/project-persistance.php) for the shared demographic persistence contract, including audit, UUID, soft deletion, and `verlock`. For native Yii persistence, leave `persistenceContract` unset. On another project, configure the model, search, and controller namespaces, their Yii aliases and autoloading, and the view root. Use `yii\web\Controller` or a base controller that provides `checkAccess()` and `flashSuccess()`.
+3. Connect the console to a prepared development database. Discovery reads the current or default schema and respects the connection's table prefix. Eligible tables need a primary key and must satisfy any applicable persistence contract. Use logical or physical table names. Schema-qualified names work when Yii supplies that qualifier for the discovered table.
 
-Select tables by logical name or physical name with the configured prefix. Where Yii
-provides schema names, a qualifier for the discovered schema is also accepted.
-Names must resolve unambiguously. `model-all`, `search-all` and `crud-transaction`
-require an explicit comma-separated `--tables` list. `model-group` and `search-group`
-remain available for optional `modelGroups` configured as group names mapped to lists
-of logical table names. Use `model-all --tables=...` for the former built-in groups.
-The reference CRUD command keeps its configured scope and default selection.
+## Commands
 
-Scalar defaults are generated for each business column, even when multiple columns
-or internal audit fields share the same default value.
+Run these from the repository root. Use `php console/yii help generator/<command>` for command help.
 
-For ordinary tables the generator uses Yii ActiveRecord and ActiveQuery. Generate the
-model first, then use `generator/crud <table> --dry-run --show-code`. Generate referenced
-ordinary models first or select them together in a model batch. Ordinary SQL CRUD
-supports integer and text primary keys, including composite keys. Assigned keys are
-editable at creation and immutable through the generated update form. Keyless tables,
-unsupported route keys, custom optimistic-lock contracts and binary/JSON CRUD fields
-require application-specific handling. Use `crudResources` to exclude binary/JSON fields,
-set a permission prefix, disable delete or configure a relation widget. Ordinary
-relation widget settings require a lookup permission. Generated checks use
-`<prefix>.<action>` and require the application to grant those permissions.
+| Command | Purpose |
+| --- | --- |
+| `generator/model-list` | List eligible tables. |
+| `generator/base` | Check the configured foundation files. |
+| `generator/model TABLE`, `generator/search TABLE` | Scaffold models and queries, or create a missing search model. |
+| `generator/model-all --tables=A,B`, `generator/search-all --tables=A,B` | Select an explicit batch. |
+| `generator/model-group GROUP`, `generator/search-group GROUP` | Use an optional `modelGroups` entry. Use `--tables` to narrow the group. |
+| `generator/crud TABLE` | Scaffold CRUD for a reviewed ActiveRecord model. |
+| `generator/crud-reference` | Preview or create CRUD for the configured reference tables. Use `--tables` to narrow the selection. |
+| `generator/crud-transaction --tables=A,B` | Preview or create transaction scaffolding for an explicit selection. |
 
-For reuse, configure `modelNamespace`, `searchNamespace`, `controllerNamespace` and
-`viewRoot` with aliases and autoloading for the target application. Set
-`plainControllerClass` to the application's controller with `checkAccess()` and
-`flashSuccess()`, or use `yii\web\Controller` for self-contained checks and success flashes.
-
-Preview without writing:
+## Preview and generate
 
 ```bash
 php console/yii generator/model-list
-php console/yii generator/model resident --dry-run --show-code
-php console/yii generator/model deceased --dry-run --show-code
-php console/yii generator/model-all --tables=resident_move_in,resident_move_in_detail,birth --dry-run --show-code
-php console/yii generator/crud-transaction --tables=resident --dry-run
-php console/yii generator/crud-reference --dry-run --show-code
+php console/yii generator/model religion --dry-run --show-code
+php console/yii generator/crud religion --dry-run --show-code
 ```
 
-Check the effective database and its schema before generating. Review the printed
-file operations, relations and validation rules. After the owner reviews base-model
-previews, an interactive run requires separate confirmation for each changed group.
-Only files marked as generated schema models are eligible for base replacement.
-Noninteractive writes are rejected. Existing extended models, query and search models
-are preserved. A customized CRUD file prevents the command from filling in missing
-files for that resource.
+Preview with `--dry-run` and add `--show-code` to inspect the PHP. Review the file operations, model rules and relations, and any base-model replacement before rerunning the command without the preview flags. Writes require an interactive terminal and separate confirmation for each changed group. Generate and review referenced ordinary models first or select them together in a model batch.
 
-Transaction scaffolds are not a complete master-detail workflow. Existing transaction
-CRUD and move detail CRUD are configured as preserved; move header and birth scaffolds
-omit delete actions. Review all generated code, authorization, expected-version handling,
-and integration with project models before use. Do not rely on scaffolding as a substitute
-for application-specific business logic or verification.
+Only files marked as generated schema models are eligible for replacement. Existing extended models, queries, searches, controllers, and views are preserved. A customized CRUD file blocks partial generation for that resource. The CRUD overwrite flags are rejected.
+
+## Customize the scaffold
+
+The index activates up to five data columns in schema order. Customize application-owned files for resource-specific layouts and workflows. Ordinary CRUD supports integer and text primary keys, including composite keys. The generated update action keeps keys immutable. Use `crudResources` to configure permission prefixes, relation widgets with explicit permissions, delete availability, and excluded fields. Exclude binary or JSON fields from CRUD or handle them in application code. Review authorization before use. The generator does not grant permissions or implement master-detail workflows.

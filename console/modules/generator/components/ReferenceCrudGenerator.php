@@ -99,7 +99,6 @@ final class ReferenceCrudGenerator
                 'messageCategory' => 'backend',
                 'showAuditFields' => $contract !== null && $mode !== 'transaction',
                 'nameAttributes' => $reference ? ($config['crudNameAttributes'] ?? []) : [],
-                'gridProfiles' => $reference ? [$name => $config['crudGridColumns']] : [],
                 'formClass' => $config['crudFormClass'] ?? 'crud-form',
                 'searchTimeZone' => $config['searchTimeZone'] ?? 'UTC',
                 'versionField' => $contract['versionField'] ?? null,
