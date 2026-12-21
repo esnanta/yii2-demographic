@@ -47,16 +47,22 @@ class GeneratorController extends Controller
         return $this->generate(fn (): array => [self::FOUNDATION => (new BaseGenerator())->preview()]);
     }
 
-    /** List the logical project tables eligible for model generation. */
+    /** List logical table names eligible for model generation in the configured database. */
     public function actionModelList(): int
     {
         if (!$this->giiAvailable()) {
             return ExitCode::UNSPECIFIED_ERROR;
         }
-        foreach (Generator::groups() as $group => $tables) {
-            $this->stdout($group . PHP_EOL . '  ' . implode(', ', $tables) . PHP_EOL);
+        try {
+            $tables = $this->modelGenerator()->listTables();
+            $this->stdout($tables === [] ? "No eligible tables found.\n" : implode(PHP_EOL, $tables) . PHP_EOL);
+            return ExitCode::OK;
+        } catch (RuntimeException $exception) {
+            $this->stderr($exception->getMessage() . PHP_EOL);
+        } catch (Throwable $exception) {
+            $this->stderr("Table discovery failed. Check the configured database connection and schema.\n");
         }
-        return ExitCode::OK;
+        return ExitCode::UNSPECIFIED_ERROR;
     }
 
     /** Preview or generate the base, extended and query files for one table. */
@@ -65,13 +71,13 @@ class GeneratorController extends Controller
         return $this->runGeneration(null, $table, false);
     }
 
-    /** Preview or generate model files for all configured tables or a comma-separated selection. */
+    /** Preview or generate model files for a comma-separated --tables selection. */
     public function actionModelAll(): int
     {
         return $this->runGeneration(null, $this->tables, false);
     }
 
-    /** Preview or generate model files for a project group. */
+    /** Preview or generate model files for an optional configured group. */
     public function actionModelGroup(string $group): int
     {
         return $this->runGeneration($group, $this->tables, false);
@@ -83,13 +89,13 @@ class GeneratorController extends Controller
         return $this->runGeneration(null, $table, true);
     }
 
-    /** Preview or create missing search models for all configured tables or a comma-separated selection. */
+    /** Preview or create missing search models for a comma-separated --tables selection. */
     public function actionSearchAll(): int
     {
         return $this->runGeneration(null, $this->tables, true);
     }
 
-    /** Preview or create missing search models for a project group. */
+    /** Preview or create missing search models for an optional configured group. */
     public function actionSearchGroup(string $group): int
     {
         return $this->runGeneration($group, $this->tables, true);
@@ -107,7 +113,7 @@ class GeneratorController extends Controller
         return $this->runCrud($this->tables);
     }
 
-    /** Preview or create backend MVC for the configured transaction tables. */
+    /** Preview or create transaction-style backend MVC for an explicit --tables selection. */
     public function actionCrudTransaction(): int
     {
         return $this->runCrud($this->tables, true);

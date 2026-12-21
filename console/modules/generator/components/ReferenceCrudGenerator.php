@@ -19,8 +19,10 @@ final class ReferenceCrudGenerator
     public function renderBackend(ModelGenerator $models, string $selection, bool $transaction = false): array
     {
         $config = Module::projectConfig();
-        $group = $transaction ? $config['crudTransactionGroup'] : $config['crudGroup'];
-        $tables = !$transaction && $selection === '' ? $config['crudTables'] : $models->selectTables($group, $selection);
+        if (!$transaction && $selection === '') {
+            $selection = implode(',', $config['crudTables']);
+        }
+        $tables = $models->selectTables(null, $selection);
         if (!$transaction && array_diff($tables, $config['crudTables'])) {
             throw new RuntimeException('Use the reference CRUD generator only for tables with simple editable fields.');
         }

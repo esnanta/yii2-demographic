@@ -2,7 +2,7 @@
 
 **Role: WHAT TO IMPLEMENT.** See [execution prompt](generator.prompt.md).
 
-Status: Phase 1 relocation complete and owner verification recorded. Phase 2 pending.
+Status: Phase 2 discovery complete and owner verification recorded. Phase 3 pending.
 
 ## Objective and boundaries
 
@@ -64,12 +64,14 @@ Acceptance: module owns its settings; console registration remains application-l
 
 Affected: model Generator, GeneratorController, module config and relevant orchestration.
 
-- [ ] Discover tables using the configured Yii DB schema and native Gii; obtain column metadata, keys, defaults, constraints and relations from the live schema.
-- [ ] Respect configured connection, table prefixes and schema naming; validate explicit table selections.
-- [ ] Make model-list discover newly created eligible tables without a configuration edit.
-- [ ] Remove mandatory business groups and hardcoded inclusion lists; retain only useful generic behavior settings and minimal configurable exclusions for infrastructure tables.
-- [ ] Define safe explicit selection and batch preview behavior; do not silently generate infrastructure or unrelated files. Preserve existing commands where feasible; document approved changes to domain-specific commands.
-- [ ] Review the focused diff.
+- [x] Discover tables using the configured Yii DB schema and native Gii; obtain column metadata, keys, defaults, constraints and relations from the live schema.
+- [x] Respect configured connection, table prefixes and schema naming; validate explicit table selections.
+- [x] Make model-list discover newly created eligible tables without a configuration edit.
+- [x] Remove mandatory business groups and hardcoded inclusion lists from model and search discovery. Keep configurable infrastructure exclusions.
+- [x] Require explicit table selections for ungrouped model and search batches and transaction CRUD. Preserve routes and document optional groups and batch behavior.
+- [x] Review the focused diff.
+
+Static review complete. Discovery uses the current or default schema and the existing demographic persistence contract. Selection accepts logical names, physical names and qualified names available from Yii schema metadata, and rejects missing, incompatible, excluded or ambiguous names. Reference CRUD retains its scoped defaults until Phase 3. Owner verification confirmed new-table discovery, prefix handling and previews.
 
 Acceptance: ordinary model generation works from an existing eligible database table without a project schema class or table allowlist; excluded tables and invalid selections are handled safely.
 
@@ -134,6 +136,14 @@ Phase 1 verification reported by the owner:
 - `ConsoleModuleGeneratorDefaultsTest` passed with 2 tests and 12 assertions, confirming the relocated path did not cause the suite to skip.
 
 The owner runs all PHP lint, generator commands (including dry runs), database checks, automated tests and visual checks locally. The agent performs static source/diff review only, provides concise commands relevant to each phase, and does not set up a test environment or execute tests. Reuse existing coverage; no new testing infrastructure without approval. Follow applicable repository testing instructions when proposing regression coverage.
+
+Phase 2 verification reported by the owner:
+
+- PHP lint passed for all four changed PHP files. Console help bootstrapped Yii 2.0.55. The discovery list showed all 21 existing demographic tables and omitted `user`.
+- The Resident model preview reported the foundation and base model as unchanged and the extended model and query as preserved. The search batch reported both searches as preserved. Reference CRUD reported 48 preserved files and Resident transaction CRUD reported eight preserved files.
+- Selecting `user` and invoking `model-all` without a selection produced the expected rejection messages. The transcript did not include exit codes.
+- The initial sample, created with `CREATE TABLE generator_discovery_sample LIKE t_religion`, was omitted from the list and rejected on selection because its physical name lacked the configured `t_` prefix.
+- After the owner created `t_generator_discovery_sample`, `model-list` showed `generator_discovery_sample` without a configuration change. Dry runs using the logical and physical names produced identical previews. Each planned three new files (base model, extended model and query) and emitted `{{%generator_discovery_sample}}` as the table name.
 
 Synchronize separately:
 

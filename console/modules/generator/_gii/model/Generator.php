@@ -8,7 +8,6 @@ use Yii;
 use yii\db\Schema;
 use yii\db\TableSchema;
 use yii\gii\generators\model\Generator as NativeGenerator;
-use yii\helpers\Inflector;
 
 /** Project Gii adapter. Rendering works before the shared persistence classes are installed. */
 final class Generator extends NativeGenerator
@@ -18,10 +17,7 @@ final class Generator extends NativeGenerator
 
     public $useTablePrefix = true;
 
-    public static function groups(): array
-    {
-        return Module::projectConfig()['modelGroups'];
-    }
+    private ?array $eligibleSchemas = null;
 
     public static function dateRangeSupport(): array
     {
@@ -32,25 +28,96 @@ final class Generator extends NativeGenerator
         return [Yii::getAlias('@backend/models/search/DateRange.php') => $source];
     }
 
+    public function listTables(): array
+    {
+        return array_keys($this->getEligibleSchemas());
+    }
+
+    /** @return array<string, TableSchema> Eligible schemas keyed by logical table name. */
+    private function getEligibleSchemas(): array
+    {
+        if ($this->eligibleSchemas !== null) {
+            return $this->eligibleSchemas;
+        }
+        $db = $this->getDbConnection();
+        if ($db === null) {
+            throw new RuntimeException("Missing database connection {$this->db}.");
+        }
+        $prefix = (string) $db->tablePrefix;
+        if (!preg_match('/^[a-zA-Z0-9_]*$/D', $prefix)) {
+            throw new RuntimeException('Unsupported table prefix for Gii.');
+        }
+
+        $excluded = Module::projectConfig()['excludedTables'];
+        $schemas = [];
+        $classes = [];
+        $dbSchema = $db->getSchema();
+        foreach ($dbSchema->getTableSchemas($dbSchema->defaultSchema ?? '', true) as $schema) {
+            if (!str_starts_with($schema->name, $prefix)) {
+                continue;
+            }
+            $name = substr($schema->name, strlen($prefix));
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $name) || in_array($name, $excluded, true)) {
+                continue;
+            }
+            if (preg_grep('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', array_keys($schema->columns), PREG_GREP_INVERT)) {
+                continue;
+            }
+            try {
+                self::assertCompatibleSchema($schema, $name);
+            } catch (RuntimeException) {
+                continue;
+            }
+            $class = $this->generateClassName($schema->fullName);
+            $classKey = strtolower($class);
+            // These names conflict with imports or support classes in the current templates.
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $class) || $this->isReservedKeyword($class)
+                || in_array($classKey, ['activequery', 'activedataprovider', 'base', 'baseactiverecord', 'daterange', 'model', 'yii'], true)) {
+                continue;
+            }
+            if (isset($classes[$classKey])) {
+                throw new RuntimeException("Tables {$classes[$classKey]} and $name map to the same model class $class.");
+            }
+            $classes[$classKey] = $name;
+            $schemas[$name] = $schema;
+        }
+        ksort($schemas, SORT_STRING);
+        return $this->eligibleSchemas = $schemas;
+    }
+
     public function selectTables(?string $group, string $selection): array
     {
-        $groups = self::groups();
+        $groups = Module::projectConfig()['modelGroups'] ?? [];
         if ($group !== null && !isset($groups[$group])) {
-            throw new RuntimeException("Unknown group $group.");
+            throw new RuntimeException("Unknown group $group. Configure an optional model group or use --tables without a group.");
         }
-        $allowed = $group === null ? array_merge(...array_values($groups)) : $groups[$group];
         if ($selection === '') {
-            return $allowed;
+            $selection = $group === null ? '' : implode(',', $groups[$group]);
         }
-        $prefix = $this->getDbConnection()->tablePrefix;
-        $tables = [];
-        foreach (explode(',', $selection) as $name) {
-            $name = trim($name);
-            if ($prefix !== '' && str_starts_with($name, $prefix)) {
-                $name = substr($name, strlen($prefix));
+        if (trim($selection) === '') {
+            throw new RuntimeException('Select at least one table. Use generator/model-list to see eligible tables.');
+        }
+
+        $aliases = [];
+        foreach ($this->getEligibleSchemas() as $name => $schema) {
+            foreach ([$name, $schema->name, $schema->fullName] as $alias) {
+                $aliases[$alias][$name] = true;
             }
-            if (!in_array($name, $allowed, true)) {
-                throw new RuntimeException('Selection contains an unconfigured project table.');
+            if ($schema->schemaName !== null && $schema->schemaName !== '') {
+                $aliases[$schema->schemaName . '.' . $name][$name] = true;
+                $aliases[$schema->schemaName . '.' . $schema->name][$name] = true;
+            }
+        }
+        $tables = [];
+        foreach (explode(',', $selection) as $value) {
+            $alias = trim($value);
+            $matches = array_keys($aliases[$alias] ?? []);
+            if (count($matches) !== 1) {
+                throw new RuntimeException("Unknown, ineligible, or ambiguous table selection: '$alias'.");
+            }
+            $name = $matches[0];
+            if ($group !== null && !in_array($name, $groups[$group], true)) {
+                throw new RuntimeException("Table $name is outside group $group.");
             }
             $tables[$name] = $name;
         }
@@ -140,20 +207,11 @@ final class Generator extends NativeGenerator
     /** Render a batch without writing any files. */
     public function renderModels(array $tables, bool $searchOnly = false): array
     {
-        $db = $this->getDbConnection();
-        if (array_diff($tables, $this->selectTables(null, ''))) {
-            throw new RuntimeException('Selection contains an unconfigured project table.');
-        }
-        if (!preg_match('/^[a-zA-Z0-9_]*$/D', $db->tablePrefix)) {
-            throw new RuntimeException('Unsupported table prefix for Gii.');
-        }
         $modelRoot = Yii::getAlias('@common/models');
         $searchRoot = Yii::getAlias('@backend/models/search');
-        $schemas = [];
-        foreach ($tables as $table) {
-            $schema = $db->getTableSchema('{{%' . $table . '}}', true);
-            self::assertCompatibleSchema($schema, $table);
-            $schemas[$table] = $schema;
+        $eligible = $this->getEligibleSchemas();
+        if (array_diff($tables, array_keys($eligible))) {
+            throw new RuntimeException('Selection contains an ineligible table.');
         }
 
         $files = [];
@@ -161,11 +219,12 @@ final class Generator extends NativeGenerator
         $internalColumns = array_fill_keys($config['internalColumns'], true);
         $relations = $searchOnly ? [] : $this->generateRelations();
         $canonical = array_map(
-            static fn (string $table): string => Inflector::id2camel($table, '_'),
-            $this->selectTables(null, '')
+            fn (TableSchema $schema): string => $this->generateClassName($schema->fullName),
+            $eligible
         );
         $canonical = [...$canonical, ...($config['additionalRelationModels'] ?? [])];
-        foreach ($schemas as $table => $schema) {
+        foreach ($tables as $table) {
+            $schema = $eligible[$table];
             $class = $this->generateClassName($schema->fullName);
             $params = ['class' => $class];
             if ($searchOnly) {

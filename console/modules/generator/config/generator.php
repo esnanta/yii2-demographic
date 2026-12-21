@@ -1,25 +1,19 @@
 <?php
 
 return [
-    'modelGroups' => [
-        'reference' => [
-            'religion', 'education', 'occupation', 'nationality', 'income', 'disability',
-            'province', 'regency', 'district', 'village',
-        ],
-        'transaction' => [
-            'resident', 'family', 'family_member', 'resident_disability', 'marriage', 'deceased',
-            'resident_move_in', 'resident_move_in_detail', 'resident_move_out',
-            'resident_move_out_detail', 'birth',
-        ],
+    'excludedTables' => [
+        'user', 'user_profile', 'user_token',
+        'rbac_auth_item', 'rbac_auth_item_child', 'rbac_auth_assignment', 'rbac_auth_rule',
+        'system_db_migration', 'system_rbac_migration', 'system_project_migration',
+        'system_project_rbac_migration', 'system_project_dummy_migration',
     ],
+    'modelGroups' => [],
     'internalColumns' => [
         'created_at', 'created_by', 'updated_at', 'updated_by',
         'is_deleted', 'deleted_at', 'deleted_by', 'verlock', 'uuid',
     ],
     'additionalRelationModels' => ['User'],
     'stringPrimaryKeys' => [],
-    'crudGroup' => 'reference',
-    'crudTransactionGroup' => 'transaction',
     'crudTables' => ['religion', 'education', 'occupation', 'nationality', 'disability', 'province'],
     'crudFields' => ['title', 'description'],
     'crudGridColumns' => ['title'],
