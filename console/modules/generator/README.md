@@ -7,11 +7,20 @@ dependency, the existing shared foundation classes and a migrated project databa
 `generator/base` checks that the existing foundation files are present; it does not
 recreate them from the unrelated bundled templates.
 
-`console/modules/generator/config/generator.php` explicitly selects the project tables and their groups.
-Yii Gii reads columns, constraints and relations from the configured DB schema, using
-the configured table prefix. It checks the project's primary-key, audit, soft-delete,
-UUID and optimistic-lock column contract. The adaptation has not yet been verified
-end to end against the target database.
+`generator/model-list` discovers tables in the configured database's current or default
+schema. Yii Gii reads their columns, constraints and relations. A table must use
+the configured prefix and meet the existing primary-key, audit, soft-delete, UUID and
+optimistic-lock contract. Configure additional exclusions by logical (unprefixed) name
+in `console/modules/generator/config/generator.php`.
+
+Select tables by logical name or physical name with the configured prefix. Where Yii
+provides schema names, a qualifier for the discovered schema is also accepted.
+Names must resolve unambiguously. `model-all`, `search-all` and `crud-transaction`
+require an explicit comma-separated `--tables` list. `model-group` and `search-group`
+remain available for optional `modelGroups` configured as group names mapped to lists
+of logical table names. Use `model-all --tables=...` for the former built-in groups.
+The reference CRUD command keeps its configured scope and default selection.
+
 Scalar defaults are generated for each business column, even when multiple columns
 or internal audit fields share the same default value.
 
@@ -21,7 +30,8 @@ Preview without writing:
 php console/yii generator/model-list
 php console/yii generator/model resident --dry-run --show-code
 php console/yii generator/model deceased --dry-run --show-code
-php console/yii generator/model-group transaction --tables=resident_move_in,resident_move_in_detail,resident_move_out,resident_move_out_detail,birth --dry-run --show-code
+php console/yii generator/model-all --tables=resident_move_in,resident_move_in_detail,birth --dry-run --show-code
+php console/yii generator/crud-transaction --tables=resident --dry-run
 php console/yii generator/crud-reference --dry-run --show-code
 ```
 
