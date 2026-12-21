@@ -27,7 +27,8 @@ final class GeneratedFiles
             $operation = match (true) {
                 $before === null => 'create',
                 $content === $before => 'unchanged',
-                $allowReplacement && !str_contains($before, '@generator-preserve') => 'replace',
+                $allowReplacement && preg_match('/^ \* Generated schema model for .+\.$/m', $before)
+                    && !str_contains($before, '@generator-preserve') => 'replace',
                 default => 'preserved',
             };
             $planned[$path] = ['operation' => $operation, 'before' => $before, 'content' => $content];
@@ -35,57 +36,20 @@ final class GeneratedFiles
         return $planned;
     }
 
-    /** Plan one transaction resource together so protected actions never get incompatible forms. */
-    public function planTransaction(
-        array $files,
-        bool $overwrite,
-        bool $viewsOnly,
-        bool $preserve,
-        ?string $reviewedHash
-    ): array {
+    /** Keep generated CRUD files from being paired with a customized scaffold. */
+    public function planCrud(array $files, bool $preserve): array
+    {
         $plan = $this->plan($files, false);
-        if ($preserve) {
-            return array_map(static fn (array $item) => ['operation' => 'preserved'] + $item, $plan);
+        if (!$preserve && !in_array('preserved', array_column($plan, 'operation'), true)) {
+            return $plan;
         }
 
-        $targets = [];
-        $blocked = false;
-        foreach ($plan as $path => $item) {
-            $relative = $this->relative($path);
-            $view = str_starts_with($relative, 'backend/views/');
-            if (!$view && !str_starts_with($relative, 'backend/controllers/')) {
-                continue;
+        return array_map(static function (array $item): array {
+            if ($item['operation'] !== 'unchanged') {
+                $item['operation'] = 'preserved';
             }
-            $targets[$path] = $item['before'];
-            if ($item['operation'] !== 'preserved') {
-                continue;
-            }
-            if (str_contains($item['before'], '@generator-preserve') || !$view && !$overwrite) {
-                $blocked = true;
-            }
-        }
-
-        // Only the exact reviewed legacy bundle can relinquish its original preserve markers.
-        if ($blocked && $overwrite && $reviewedHash !== null && !in_array(null, $targets, true)) {
-            ksort($targets);
-            $digest = hash_init('sha256');
-            foreach ($targets as $before) {
-                hash_update($digest, hash('sha256', $before, true));
-            }
-            $blocked = !hash_equals($reviewedHash, hash_final($digest));
-        }
-
-        foreach (array_keys($targets) as $path) {
-            if ($plan[$path]['operation'] === 'unchanged') {
-                continue;
-            }
-            if ($blocked) {
-                $plan[$path]['operation'] = 'preserved';
-            } elseif ($overwrite || ($viewsOnly && str_starts_with($this->relative($path), 'backend/views/'))) {
-                $plan[$path]['operation'] = $targets[$path] === null ? 'create' : 'replace';
-            }
-        }
-        return $plan;
+            return $item;
+        }, $plan);
     }
 
     public function relative(string $path): string

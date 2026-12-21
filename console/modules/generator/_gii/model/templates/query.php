@@ -2,13 +2,13 @@
 echo "<?php\n";
 ?>
 
-namespace common\models\query;
+namespace <?= $modelNamespace ?>\query;
 
-use common\base\BaseQuery;
+use <?= $queryBaseClass ?>;
 
 /**
  * Query scopes for the <?= $className ?> model.
  */
-class <?= $queryClassName ?> extends BaseQuery
+class <?= $queryClassName ?> extends <?= \yii\helpers\StringHelper::basename($queryBaseClass) . "\n" ?>
 {
 }

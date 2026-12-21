@@ -5,6 +5,7 @@
 
 use console\modules\generator\_gii\crud\Generator;
 use yii\db\ActiveRecordInterface;
+use yii\db\Schema;
 use yii\helpers\StringHelper;
 
 
@@ -27,28 +28,24 @@ $urlParams = $generator->generateUrlParams();
 $actionParams = $generator->generateActionParams();
 $actionParamComments = $generator->generateActionParamComments();
 $permissionPrefix = $generator->permissionPrefix();
+$versioned = $generator->versionField !== null;
 $versionField = var_export($generator->versionField, true);
+$lockAttribute = var_export($generator->lockAttribute, true);
+$formAttributes = $generator->getFormColumnNames();
 $references = $generator->getReferences();
 $lookup = $generator->getLookupReferences();
 $gridRelations = $generator->getGridRelations();
 $gridRelationList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $gridRelations));
-$formReferences = $generator->getOptionsAttributes($generator->getFormColumnNames());
+$formReferences = $generator->getOptionsAttributes($formAttributes);
 $formReferenceList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $formReferences));
 $indexReferenceList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), array_keys($references)));
-$viewRelations = $generator->getReferenceRelations($generator->getDisplayColumnNames());
-if ($generator->showAuditFields) {
-    $viewRelations = [...$viewRelations, 'createdBy', 'updatedBy'];
-}
+$viewRelations = array_unique([
+    ...$generator->getReferenceRelations($generator->getDisplayColumnNames()),
+    ...array_values($generator->getAuditRelations()),
+]);
 $viewRelationsList = implode(', ', array_map(static fn (string $name): string => var_export($name, true), $viewRelations));
-$baseControllerClass = ltrim((string) $generator->baseControllerClass, '\\');
-
-if (
-    $baseControllerClass === ''
-    || $baseControllerClass === 'yii\\web\\Controller'
-    || $baseControllerClass === 'Controller'
-) {
-    $baseControllerClass = 'common\\base\\BaseController';
-}
+$baseControllerClass = ltrim($generator->baseControllerClass, '\\');
+$plainYiiController = $baseControllerClass === yii\web\Controller::class;
 
 $tableSchema = $class::getTableSchema();
 $phpTypeMap = [
@@ -58,6 +55,7 @@ $phpTypeMap = [
     'string' => 'string',
 ];
 $typedActionParams = $actionParams;
+$numericStringKeys = [];
 
 if ($actionParams !== '') {
     $actionParamList = array_map('trim', explode(',', $actionParams));
@@ -69,6 +67,9 @@ if ($actionParams !== '') {
 
         if ($phpType !== null) {
             $actionParamList[$index] = $phpType . ' ' . $actionParam;
+            if ($phpType === 'string' && $column->type === Schema::TYPE_BIGINT) {
+                $numericStringKeys[] = $actionParam;
+            }
         }
     }
 
@@ -85,20 +86,24 @@ use <?php echo ltrim($generator->modelClass, '\\') ?>;
 use <?php echo ltrim($generator->searchModelClass, '\\') . (isset($searchModelAlias) ? " as $searchModelAlias" : "") ?>;
 use <?php echo $baseControllerClass ?>;
 use yii\db\Exception;
+<?php if ($versioned): ?>
 use yii\db\StaleObjectException;
+<?php else: ?>
+use yii\db\IntegrityException;
+<?php endif; ?>
 use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\web\Response;
-<?php if ($lookup !== []): ?>
+<?php if ($lookup !== [] || $numericStringKeys !== []): ?>
 use yii\web\BadRequestHttpException;
 <?php endif; ?>
 
 /**
  * <?php echo $controllerClass ?> implements the CRUD actions for the <?php echo $modelClass ?> model.
  */
-class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($baseControllerClass) . "\n" ?>
+class <?php echo $controllerClass ?> extends <?= StringHelper::basename($baseControllerClass) . "\n" ?>
 {
     public function behaviors(): array
     {
@@ -106,6 +111,12 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
             'verbs' => [
                 'class' => VerbFilter::class,
                 'actions' => [
+<?php if (!$versioned): ?>
+                    'index' => ['get', 'head'],
+                    'view' => ['get', 'head'],
+                    'create' => ['get', 'head', 'post'],
+                    'update' => ['get', 'head', 'post'],
+<?php endif; ?>
 <?php if (!$generator->disableDelete): ?>
                     'delete' => ['post'],
 <?php endif; ?>
@@ -214,7 +225,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
 
         $model = new <?php echo $modelClass ?>();
 
-        if (Yii::$app->request->isPost && $model->load(Yii::$app->request->post())) {
+        if (Yii::$app->request->isPost && <?= $versioned ? '$model->load(Yii::$app->request->post())' : '$this->loadForm($model)' ?>) {
             $saved = $model->save();
             if ($saved) {
                 $this->flashSuccess(Yii::t('backend', 'Data saved successfully.'));
@@ -245,6 +256,7 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $model = $this->findModel(<?= $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.update', $model);
 
+<?php if ($versioned): ?>
         if (Yii::$app->request->isPost) {
             $version = $this->requireExpectedVersion($model, Yii::$app->request->post(<?= $versionField ?>));
             try {
@@ -253,23 +265,29 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
                     && $model->save()
                 ) {
                     // Native Yii may skip SQL for clean instances. Check the persisted version in that case.
-                    if ((int) $model->verlock === $version &&
-                        (string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
+                    if ((int) $model->getAttribute(<?= $lockAttribute ?>) === $version &&
+                        (string) $model::find()->andWhere($model->getPrimaryKey(true))->select(<?= $lockAttribute ?>)->scalar() !== (string) $version) {
                         throw new StaleObjectException('The record version has changed.');
                     }
-                    if ((int) $model->verlock !== $version) {
+                    if ((int) $model->getAttribute(<?= $lockAttribute ?>) !== $version) {
                         $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
                     }
                     return $this->redirect(['view', <?php echo $urlParams ?>]);
                 }
                 // A domain save may report a stale locked source by returning false.
-                if ((string) $model::find()->byId($model->getPrimaryKey())->select('verlock')->scalar() !== (string) $version) {
+                if ((string) $model::find()->andWhere($model->getPrimaryKey(true))->select(<?= $lockAttribute ?>)->scalar() !== (string) $version) {
                     throw new StaleObjectException('The record version has changed.');
                 }
             } catch (StaleObjectException) {
                 throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
             }
         }
+<?php else: ?>
+        if (Yii::$app->request->isPost && $this->loadForm($model) && $model->save()) {
+            $this->flashSuccess(Yii::t('backend', 'Data updated successfully.'));
+            return $this->redirect(['view', <?= $urlParams ?>]);
+        }
+<?php endif; ?>
 
         return $this->render('update', [
             'model' => $model,
@@ -293,11 +311,18 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
         $this->checkAccess('<?php echo $permissionPrefix ?>.delete');
         $model = $this->findModel(<?php echo $actionParams ?>);
         $this->checkAccess('<?php echo $permissionPrefix ?>.delete', $model);
+<?php if ($versioned): ?>
         $this->requireExpectedVersion($model, Yii::$app->request->post(<?= $versionField ?>));
+<?php endif; ?>
         try {
             $deleted = $model->delete() === 1;
+<?php if ($versioned): ?>
         } catch (StaleObjectException) {
             throw new ConflictHttpException(Yii::t('common', 'The record has changed. Reload it before trying again.'));
+<?php else: ?>
+        } catch (IntegrityException) {
+            throw new ConflictHttpException(Yii::t('yii', 'Unable to delete the record.'));
+<?php endif; ?>
         }
         if (!$deleted) {
             $errors = $model->getFirstErrors();
@@ -322,10 +347,15 @@ class <?php echo $controllerClass ?> extends <?php echo StringHelper::basename($
      */
     protected function findModel(<?= $typedActionParams ?><?= $viewRelations !== [] ? ', array $relations = []' : '' ?>): <?= $modelClass . "\n" ?>
     {
+<?php foreach ($numericStringKeys as $key): ?>
+        if (!preg_match('/^-?[0-9]+$/D', <?= $key ?>)) {
+            throw new BadRequestHttpException(Yii::t('yii', 'Invalid primary key.'));
+        }
+<?php endforeach; ?>
 <?php
 $parts = [];
 foreach ($pks as $pk) {
-    $parts[] = "'$pk' => " . (count($pks) === 1 ? '$id' : "\$$pk");
+    $parts[] = "'$pk' => \$$pk";
 }
 $condition = '[' . implode(', ', $parts) . ']';
 ?>
@@ -351,13 +381,69 @@ $condition = '[' . implode(', ', $parts) . ']';
                     ? <?= $generator->referenceOptionsCode($name, $reference) . "\n" ?>
                     : [],
 <?php else: ?>
+<?php if (!$versioned): ?>
+                '<?= $name ?>' => Yii::$app->user->can(<?= var_export($reference['permission'], true) ?>)
+                    ? <?= $generator->referenceOptionsCode($name, $reference) . "\n" ?>
+                    : [],
+<?php else: ?>
                 '<?= $name ?>' => <?= $generator->referenceOptionsCode($name, $reference) ?>,
+<?php endif; ?>
 <?php endif; ?>
 <?php endforeach; ?>
             };
         }
 
         return $options;
+    }
+<?php endif; ?>
+<?php if ($plainYiiController): ?>
+
+    protected function checkAccess(string $permission, ?<?= $modelClass ?> $model = null): void
+    {
+        if (Yii::$app->user->isGuest || !Yii::$app->user->can($permission, $model === null ? [] : ['model' => $model])) {
+            throw new ForbiddenHttpException(Yii::t('yii', 'You are not allowed to perform this action.'));
+        }
+    }
+<?php endif; ?>
+<?php if (!$versioned): ?>
+
+    private function loadForm(<?= $modelClass ?> $model): bool
+    {
+        $attributes = [
+<?php foreach ($formAttributes as $attribute): ?>
+            <?= var_export($attribute, true) ?>,
+<?php endforeach; ?>
+        ];
+        if (!$model->getIsNewRecord()) {
+            $attributes = array_diff($attributes, $model::primaryKey());
+        }
+        if ($attributes === []) {
+            return $model->getIsNewRecord();
+        }
+
+        $formName = $model->formName();
+        $form = $formName === '' ? Yii::$app->request->post() : Yii::$app->request->post($formName);
+        if (!is_array($form)) {
+            return false;
+        }
+<?php foreach (array_intersect_key($references, array_flip($formAttributes)) as $attribute => $reference): ?>
+        if (!Yii::$app->user->can(<?= var_export($reference['permission'], true) ?>)) {
+            unset($form[<?= var_export($attribute, true) ?>]);
+        }
+<?php endforeach; ?>
+        $values = array_intersect_key($form, array_fill_keys($attributes, true));
+        if ($values === []) {
+            return false;
+        }
+        $model->setAttributes($values);
+        return true;
+    }
+<?php endif; ?>
+<?php if ($plainYiiController): ?>
+
+    protected function flashSuccess(string $message): void
+    {
+        Yii::$app->session->setFlash('success', $message);
     }
 <?php endif; ?>
 }

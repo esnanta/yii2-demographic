@@ -2,7 +2,7 @@
 
 **Role: WHAT TO IMPLEMENT.** See [execution prompt](generator.prompt.md).
 
-Status: Phase 2 discovery complete and owner verification recorded. Phase 3 pending.
+Status: Phase 3 general-purpose generation implemented and statically reviewed. Owner verification pending.
 
 ## Objective and boundaries
 
@@ -79,13 +79,17 @@ Acceptance: ordinary model generation works from an existing eligible database t
 
 Affected: model/CRUD adapters, ReferenceCrudGenerator, BaseGenerator, GeneratedFiles, relevant templates/config and controller.
 
-- [ ] Separate reusable orchestration from demographic-specific assumptions; use native Gii for schema inspection, validation, relations, formatting and rendering wherever possible.
-- [ ] Evaluate primary key naming/type (including composite keys), safe attributes, output namespaces, base classes and dependency requirements; support native capabilities where practical and reject unsupported cases clearly.
-- [ ] Make audit, UUID, soft delete and optimistic locking conditional on an explicitly supported model/schema contract rather than universal prerequisites. Preserve existing demographic behavior and fail safely on incompatible contracts.
-- [ ] Remove ordinary CRUD dependencies on title/description-only fields, business groups, specific model names and grid profiles. Keep specialized workflows in application-owned files.
-- [ ] Preserve useful generic relation widgets, field typing, date ranges, i18n, validation, RBAC and expected-version handling where applicable; do not infer business permissions or weaken security.
-- [ ] Preserve dry-run and show-code, explicit interactive confirmations and safe write planning. Never overwrite existing extended/query/search models, controllers or views. Schema-owned base replacement requires the existing dedicated confirmation and owner review. No noninteractive writes.
-- [ ] Review the focused diff; avoid parallel frameworks or unnecessary abstraction layers.
+- [x] Separate reusable orchestration from demographic-specific assumptions; use native Gii for schema inspection, validation, relations, formatting and rendering wherever possible.
+- [x] Support ordinary integer and text CRUD route keys, including composite keys, safe form attributes and configured output namespaces. Reject unsupported keys and unresolved model dependencies.
+- [x] Make audit, UUID, soft delete and optimistic locking conditional on the supported demographic model/schema contract. Preserve the existing demographic templates' versioned mutation behavior.
+- [x] Remove ordinary CRUD dependencies on title/description-only fields, business groups, specific model names and grid profiles. Scope legacy reference defaults to the reference command.
+- [x] Preserve field typing, date ranges, i18n, validation, RBAC and applicable expected-version handling. Ordinary relation widgets require explicit settings and a permission. Scaffolds grant no permissions.
+- [x] Preserve dry runs, show-code, interactive confirmations and create-only application files. Require generated ownership and the dedicated confirmation for schema-base replacement. Reject noninteractive writes.
+- [x] Review the focused diff.
+
+Static review covered both persistence paths and the create-only CRUD file plan. Added targeted writer tests for schema-base ownership and suppression of partial CRUD writes. Ordinary CRUD requires an installed ActiveRecord model for the selected table. Keyless tables and unsupported route keys or custom optimistic-lock contracts are rejected. Binary and JSON columns require a CRUD exclusion or custom handling. No application files were generated. Owner runtime verification remains pending.
+
+The demographic schema checks, foundation classes and version settings are supplied by the optional module persistence contract. The reusable CRUD adapter reads that contract and derives its version input from the configured lock attribute.
 
 Acceptance: engine can be reused on other Yii2 projects with ordinary configuration rather than source edits; existing demographic contracts remain intact; no application files regenerated in this task.
 

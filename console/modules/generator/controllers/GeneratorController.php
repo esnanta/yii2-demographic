@@ -101,7 +101,7 @@ class GeneratorController extends Controller
         return $this->runGeneration($group, $this->tables, true);
     }
 
-    /** Preview or create backend MVC files for a simple reference table. */
+    /** Preview or create backend MVC files for one supported model. */
     public function actionCrud(string $table): int
     {
         return $this->runCrud($table);
@@ -110,16 +110,16 @@ class GeneratorController extends Controller
     /** Preview or create backend MVC for all configured simple reference tables. */
     public function actionCrudReference(): int
     {
-        return $this->runCrud($this->tables);
+        return $this->runCrud($this->tables, 'reference');
     }
 
     /** Preview or create transaction-style backend MVC for an explicit --tables selection. */
     public function actionCrudTransaction(): int
     {
-        return $this->runCrud($this->tables, true);
+        return $this->runCrud($this->tables, 'transaction');
     }
 
-    private function runCrud(string $selection, bool $transaction = false): int
+    private function runCrud(string $selection, string $mode = 'ordinary'): int
     {
         if (!$this->giiAvailable()) {
             return ExitCode::UNSPECIFIED_ERROR;
@@ -128,10 +128,9 @@ class GeneratorController extends Controller
             $this->stderr("Existing application-owned controllers and views must not be overwritten.\n");
             return ExitCode::UNSPECIFIED_ERROR;
         }
-        return $this->generate(function () use ($selection, $transaction): array {
-            $this->verifyFoundation();
-            return (new ReferenceCrudGenerator())->renderBackend($this->modelGenerator(), $selection, $transaction);
-        });
+        return $this->generate(fn (): array =>
+            (new ReferenceCrudGenerator())->renderBackend($this->modelGenerator(), $selection, $mode)
+        );
     }
 
     private function runGeneration(?string $group, string $selection, bool $searchOnly): int
@@ -143,13 +142,28 @@ class GeneratorController extends Controller
             $generator = $this->modelGenerator();
             $tables = $generator->selectTables($group, $selection);
             $groups = $generator->renderModels($tables, $searchOnly);
-            return $searchOnly ? $groups : [self::FOUNDATION => (new BaseGenerator())->preview(), ...$groups];
+            if (!$searchOnly) {
+                foreach ($tables as $table) {
+                    if ($generator->persistenceContract($generator->schemaForTable($table)) !== null) {
+                        return [self::FOUNDATION => (new BaseGenerator())->preview(), ...$groups];
+                    }
+                }
+            }
+            return $groups;
         });
     }
 
     private function modelGenerator(): Generator
     {
+        $config = Module::projectConfig();
+        foreach (['modelNamespace', 'searchNamespace', 'controllerNamespace'] as $key) {
+            if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*(?:\\\\[a-zA-Z_][a-zA-Z0-9_]*)*$/D', $config[$key])) {
+                throw new RuntimeException("Invalid generator namespace setting $key.");
+            }
+        }
         return new Generator([
+            'modelNamespace' => $config['modelNamespace'],
+            'searchNamespace' => $config['searchNamespace'],
             'template' => 'project',
             'templates' => ['project' => dirname(__DIR__) . '/_gii/model/templates'],
             'useSchemaName' => false,
@@ -169,28 +183,21 @@ class GeneratorController extends Controller
         try {
             $writer = new GeneratedFiles(Yii::getAlias('@base'));
             $plans = [];
-            foreach ($render() as $category => $files) {
-                if (str_starts_with($category, ReferenceCrudGenerator::TRANSACTION_PREFIX)) {
-                    $name = substr($category, strlen(ReferenceCrudGenerator::TRANSACTION_PREFIX));
+            $groups = $render();
+            $targets = [];
+            foreach ($groups as $category => $files) {
+                if (array_intersect_key($targets, $files) !== []) {
+                    throw new RuntimeException('More than one generator output targets the same file.');
+                }
+                $targets += $files;
+                if (str_starts_with($category, ReferenceCrudGenerator::RESOURCE_PREFIX)) {
+                    $name = substr($category, strlen(ReferenceCrudGenerator::RESOURCE_PREFIX));
                     $config = Module::projectConfig();
-                    $metadata = $config['crudMetadata'][$name] ?? [];
-                    $plan = $writer->planTransaction(
-                        $files,
-                        $this->overwrite,
-                        $this->overwriteViews,
-                        $metadata['preserveCrud'] ?? false,
-                        null,
-                    );
-                } elseif ($category === 'Backend CRUD' && ($this->overwriteViews || $this->overwrite)) {
-                    $viewRoot = Yii::getAlias('@backend/views') . '/';
-                    $controllerRoot = Yii::getAlias('@backend/controllers') . '/';
-                    $replaceable = array_filter(
-                        $files,
-                        fn (string $path): bool => str_starts_with($path, $viewRoot)
-                            || ($this->overwrite && str_starts_with($path, $controllerRoot)),
-                        ARRAY_FILTER_USE_KEY,
-                    );
-                    $plan = $writer->plan($replaceable, true) + $writer->plan(array_diff_key($files, $replaceable), false);
+                    $model = $config['modelNamespace'] . '\\' . $name;
+                    $baseClass = $config['persistenceContract']['modelBaseClass'] ?? null;
+                    $metadata = $baseClass !== null && is_subclass_of($model, $baseClass)
+                        ? ($config['crudMetadata'][$name] ?? []) : [];
+                    $plan = $writer->planCrud($files, $metadata['preserveCrud'] ?? false);
                 } else {
                     $plan = $writer->plan($files, $category === 'Base models');
                 }
@@ -209,8 +216,10 @@ class GeneratorController extends Controller
                 return ExitCode::OK;
             }
             if (isset($plans['Search models'])) {
-                $this->verifyFoundation();
                 $this->verifySearchDependencies(array_keys($plans['Search models']));
+            }
+            if (isset($groups[self::FOUNDATION])) {
+                $this->verifyFoundation();
             }
             foreach ($plans as $category => $plan) {
                 if (!$this->confirm('Write ' . count($plan) . ' files in ' . strtolower($category) . '?', false)) {
@@ -218,12 +227,7 @@ class GeneratorController extends Controller
                     return ExitCode::UNSPECIFIED_ERROR;
                 }
             }
-            if (isset($plans[self::FOUNDATION])) {
-                $writer->write($plans[self::FOUNDATION]);
-                unset($plans[self::FOUNDATION]);
-            }
             if ($plans !== []) {
-                $this->verifyFoundation();
                 $writer->write(array_merge(...array_values($plans)));
             }
             $this->stdout("Generation complete. Review the generated PHP before committing.\n");
@@ -247,20 +251,25 @@ class GeneratorController extends Controller
 
     private function verifyFoundation(): void
     {
-        if (!is_subclass_of(Generator::FOUNDATION, ActiveRecord::class)
-            || !is_subclass_of(Generator::QUERY_FOUNDATION, ActiveQuery::class)
-            || !method_exists(Generator::QUERY_FOUNDATION, 'withDeleted')) {
+        $contract = Module::projectConfig()['persistenceContract'] ?? null;
+        if ($contract === null) {
+            return;
+        }
+        if (!is_subclass_of($contract['modelBaseClass'], ActiveRecord::class)
+            || !is_subclass_of($contract['queryBaseClass'], ActiveQuery::class)
+            || (isset($contract['includeDeletedScope'])
+                && !method_exists($contract['queryBaseClass'], $contract['includeDeletedScope']))) {
             throw new RuntimeException('Run generator/base and review the shared persistence classes before generating models.');
         }
     }
 
     private function verifySearchDependencies(array $files): void
     {
+        $namespace = Module::projectConfig()['modelNamespace'];
         foreach ($files as $path) {
             $model = substr(basename($path), 0, -strlen('Search.php'));
-            if (!is_subclass_of('common\\models\\' . $model, ActiveRecord::class)
-                || !is_subclass_of('common\\models\\query\\' . $model . 'Query', ActiveQuery::class)) {
-                throw new RuntimeException("Generate and review the $model model and query before writing the search model.");
+            if (!is_subclass_of($namespace . '\\' . $model, ActiveRecord::class)) {
+                throw new RuntimeException("Generate and review the $model model before writing the search model.");
             }
         }
     }

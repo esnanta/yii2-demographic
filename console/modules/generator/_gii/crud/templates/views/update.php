@@ -24,7 +24,7 @@ echo "<?php\n";
 <?php endif; ?>
  */
 
-$label = $model-><?= $generator->getNameAttribute() ?> ?? (string) $model->getPrimaryKey();
+$label = $model-><?= $generator->getNameAttribute() ?> ?? implode(', ', $model->getPrimaryKey(true));
 $this->title = rtrim(<?= $generator->generateModelActionLabel('Update {modelClass}: ') ?>) . ' ' . $label;
 $this->params['breadcrumbs'][] = ['label' => <?php echo $generator->generateString(Inflector::pluralize(Inflector::camel2words(StringHelper::basename($generator->modelClass)))) ?>, 'url' => ['index']];
 $this->params['breadcrumbs'][] = ['label' => $label, 'url' => ['view', <?php echo $urlParams ?>]];

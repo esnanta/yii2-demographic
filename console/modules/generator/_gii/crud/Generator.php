@@ -17,17 +17,15 @@ use yii\validators\UrlValidator;
 /** Field conventions shared by the project CRUD templates. */
 class Generator extends NativeGenerator
 {
-    private const INTERNAL = [
-        'uuid', 'created_at', 'created_by', 'updated_at', 'updated_by',
-        'is_deleted', 'deleted_at', 'deleted_by', 'verlock',
-    ];
-
     private const AUDIT_RELATIONS = ['created_by' => 'createdBy', 'updated_by' => 'updatedBy'];
 
     public bool $showAuditFields = false;
     public string $formClass = 'crud-form';
     public string $searchTimeZone = 'UTC';
-    public string $versionField = 'verlock';
+    public ?string $versionField = null;
+    public ?string $lockAttribute = null;
+    public array $internalColumns = [];
+    public ?string $permission = null;
     public array $helpers = [];
     public array $references = [];
     public array $gridProfiles = [];
@@ -39,11 +37,16 @@ class Generator extends NativeGenerator
     public bool $disableDelete = false;
 
     private ?array $resolvedReferences = null;
+    private ?array $auditRelations = null;
     private array $resolvedChoices = [];
 
     public function permissionPrefix(): string
     {
-        return lcfirst(StringHelper::basename($this->modelClass));
+        $prefix = $this->permission ?? lcfirst(StringHelper::basename($this->modelClass));
+        if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_.-]*$/D', $prefix)) {
+            throw new RuntimeException('Invalid CRUD permission prefix.');
+        }
+        return $prefix;
     }
 
     public function generateModelActionLabel(string $message): string
@@ -62,7 +65,10 @@ class Generator extends NativeGenerator
     {
         $schema = $this->getTableSchema();
         $primaryKeys = $schema->primaryKey;
-        $columns = array_diff(parent::getColumnNames(), self::INTERNAL);
+        $columns = array_diff(parent::getColumnNames(), $this->internalColumns);
+        if ($this->versionField === null) {
+            return array_values($columns);
+        }
 
         return array_values(array_filter($columns, static fn (string $name): bool =>
             !in_array($name, $primaryKeys, true) || !$schema->columns[$name]->autoIncrement));
@@ -71,7 +77,9 @@ class Generator extends NativeGenerator
     public function getFormColumnNames(): array
     {
         $model = new $this->modelClass();
-        return array_values(array_intersect($this->getColumnNames(), $model->safeAttributes()));
+        $schema = $this->getTableSchema();
+        $attributes = array_intersect($this->getColumnNames(), $model->safeAttributes());
+        return array_values(array_filter($attributes, static fn (string $name): bool => !$schema->columns[$name]->autoIncrement));
     }
 
     public function getGridColumnNames(): array
@@ -88,6 +96,28 @@ class Generator extends NativeGenerator
                 parent::getColumnNames()
             )]
             : $this->getColumnNames();
+    }
+
+    public function getAuditRelations(): array
+    {
+        if (!$this->showAuditFields) {
+            return [];
+        }
+        if ($this->auditRelations === null) {
+            $this->auditRelations = [];
+            $model = new $this->modelClass();
+            foreach (self::AUDIT_RELATIONS as $attribute => $name) {
+                $relation = $model->getRelation($name, false);
+                if ($relation === null || $relation->multiple) {
+                    continue;
+                }
+                $relatedModel = $relation->modelClass;
+                if (isset($relatedModel::getTableSchema()->columns['username'])) {
+                    $this->auditRelations[$attribute] = $name;
+                }
+            }
+        }
+        return $this->auditRelations;
     }
 
     public function getAdvancedSearchColumns(): array
@@ -129,6 +159,9 @@ class Generator extends NativeGenerator
             }
 
             $config = $this->references[$attribute] ?? [];
+            if ($this->versionField === null && $config === []) {
+                continue;
+            }
             $relationName = $config['relation'] ?? Inflector::variablize(preg_replace('/_id$/', '', $attribute));
             $relation = $model->getRelation($relationName, false);
             $value = $foreignKey[$attribute];
@@ -141,6 +174,9 @@ class Generator extends NativeGenerator
 
             $relatedModel = $relation->modelClass;
             $relatedSchema = $relatedModel::getTableSchema();
+            if ($relatedSchema === null) {
+                throw new RuntimeException("Missing table for CRUD relation $relationName.");
+            }
             $display = $config['display'] ?? (isset($relatedSchema->columns['title']) ? 'title' : 'name');
             $mode = $config['mode'] ?? 'dropdown';
             if ($relatedSchema->name !== $table && $relatedSchema->fullName !== $table) {
@@ -153,7 +189,7 @@ class Generator extends NativeGenerator
                 continue;
             }
             if (!in_array($mode, ['dropdown', 'searchable', 'ajax'], true)
-                || ($mode === 'ajax' && empty($config['permission']))) {
+                || (($mode === 'ajax' || $this->versionField === null) && empty($config['permission']))) {
                 throw new RuntimeException("Invalid input mode or lookup permission for $relationName.");
             }
 
@@ -259,12 +295,18 @@ class Generator extends NativeGenerator
 
     public function valueExpression(string $attribute, string $model = '$model'): ?string
     {
-        if ($this->showAuditFields && isset(self::AUDIT_RELATIONS[$attribute])) {
-            return $model . '->' . self::AUDIT_RELATIONS[$attribute] . '?->username';
+        $auditRelation = $this->getAuditRelations()[$attribute] ?? null;
+        if ($auditRelation !== null) {
+            return $model . '->' . $auditRelation . '?->username';
         }
         $reference = $this->getReferences()[$attribute] ?? null;
         if ($reference !== null) {
-            return "{$model}->{$reference['relation']}?->{$reference['display']}";
+            $value = "{$model}->{$reference['relation']}?->{$reference['display']}";
+            if ($this->versionField === null) {
+                $permission = var_export($reference['permission'], true);
+                return "Yii::\$app->user->can($permission) ? $value : {$model}->$attribute";
+            }
+            return $value;
         }
         if ($this->getTableSchema()->columns[$attribute]->phpType !== 'boolean'
             && ($options = $this->optionsExpression($attribute)) !== null) {
@@ -459,7 +501,8 @@ class Generator extends NativeGenerator
                 $conditions[] = "DateRange::apply(\$query, '$attribute', \$this->{$attribute}_from, \$this->{$attribute}_to, $timestamp, $timeZone);";
                 continue;
             }
-            $exact = $column->phpType !== 'string' || $this->isInteger($column) || $this->isDecimal($column)
+            $exact = in_array($attribute, $this->modelClass::primaryKey(), true)
+                || $column->phpType !== 'string' || $this->isInteger($column) || $this->isDecimal($column)
                 || $this->optionsExpression($attribute) !== null;
             $conditions[] = $exact
                 ? "\$query->andFilterWhere(['$attribute' => \$this->$attribute]);"
@@ -471,12 +514,19 @@ class Generator extends NativeGenerator
 
     public function dateRangeColumns(): array
     {
-        $columns = array_intersect_key($this->getTableSchema()->columns, array_flip($this->getColumnNames()));
-        return array_filter($columns, static fn (ColumnSchema $column): bool => in_array(
+        $schema = $this->getTableSchema();
+        $columns = array_intersect_key($schema->columns, array_flip($this->getColumnNames()));
+        $ranges = array_filter($columns, static fn (ColumnSchema $column): bool => in_array(
             $column->type,
             [Schema::TYPE_DATE, Schema::TYPE_DATETIME, Schema::TYPE_TIMESTAMP],
             true
         ));
+        foreach ($ranges as $name => $column) {
+            if (isset($schema->columns[$name . '_from']) || isset($schema->columns[$name . '_to'])) {
+                throw new RuntimeException("Date range attributes collide with columns on {$schema->name}.");
+            }
+        }
+        return $ranges;
     }
 
     public function usesSelect2(array $attributes): bool

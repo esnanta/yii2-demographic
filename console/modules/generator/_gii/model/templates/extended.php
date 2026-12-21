@@ -2,9 +2,9 @@
 echo "<?php\n";
 ?>
 
-namespace common\models;
+namespace <?= $modelNamespace ?>;
 
-use common\models\base\<?= $className ?> as Base<?= $className ?>;
+use <?= $modelNamespace ?>\base\<?= $className ?> as Base<?= $className ?>;
 
 /**
  * Domain model. Custom rules and behavior belong here.

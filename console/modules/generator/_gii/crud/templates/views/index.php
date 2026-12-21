@@ -7,6 +7,7 @@ use yii\helpers\StringHelper;
 /** @var Generator $generator */
 
 $permission = $generator->permissionPrefix();
+$versioned = $generator->versionField !== null;
 $title = Inflector::pluralize(Inflector::camel2words(StringHelper::basename($generator->modelClass)));
 $attributes = $generator->getGridColumnNames();
 $hasAdvancedSearch = $generator->getAdvancedSearchColumns() !== [];
@@ -16,11 +17,13 @@ $advancedUsesOptions = $generator->getOptionsAttributes($generator->getAdvancedS
 echo "<?php\n";
 ?>
 
-use common\widgets\ActionColumn;
+use <?= $versioned ? 'common\widgets\ActionColumn' : 'yii\grid\ActionColumn' ?>;
 <?php if ($generator->usesSelect2($attributes)): ?>
 use kartik\select2\Select2;
 <?php endif; ?>
+<?php if ($versioned): ?>
 use rmrevin\yii\fontawesome\FAS;
+<?php endif; ?>
 use yii\grid\GridView;
 use yii\grid\SerialColumn;
 use yii\helpers\Html;
@@ -45,7 +48,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="card">
         <div class="card-header">
             <?= "<?php if (Yii::\$app->user->can('$permission.create')): ?>\n" ?>
-                <?= "<?= Html::a(FAS::icon('plus') . ' ' . " . $generator->generateModelActionLabel('Add New {modelClass}') . ", ['create'], [\n" ?>
+                <?= "<?= Html::a(" . ($versioned ? "FAS::icon('plus') . ' ' . " : '') . $generator->generateModelActionLabel('Add New {modelClass}') . ", ['create'], [\n" ?>
                     'class' => 'btn btn-success',
                 ]) <?= "?>\n" ?>
             <?= '<?php endif; ?>' . "\n" ?>
@@ -61,7 +64,7 @@ $this->params['breadcrumbs'][] = $this->title;
             <?= '<?= GridView::widget([' . "\n" ?>
                 'dataProvider' => $dataProvider,
                 'filterModel' => $searchModel,
-                'layout' => "<div class=\"table-responsive\">{items}</div>\n<div class=\"p-2\">{pager}</div>",
+                'layout' => "<div class=\"table-responsive\">{items}</div>\n<div class=\"p-2\"><?= $versioned ? '' : '{summary}' ?>{pager}</div>",
                 'options' => ['class' => 'grid-view'],
                 'tableOptions' => ['class' => 'table table-striped table-bordered table-sm'],
                 'columns' => [
@@ -94,14 +97,17 @@ $this->params['breadcrumbs'][] = $this->title;
                         'class' => ActionColumn::class,
                         'template' => <?= var_export($generator->disableDelete ? '{view} {update}' : '{view} {update} {delete}', true) ?>,
                         'contentOptions' => ['class' => 'text-nowrap'],
-<?php if (!$generator->disableDelete): ?>
+<?php if (!$versioned): ?>
+                        'urlCreator' => static fn ($action, $model) => \yii\helpers\Url::to([$action, <?= $generator->generateUrlParams() ?>]),
+<?php endif; ?>
+<?php if ($versioned && !$generator->disableDelete): ?>
                         'buttons' => [
                             'delete' => static fn ($url, $model) => Html::a(FAS::icon('trash'), $url, [
                                 'title' => Yii::t('yii', 'Delete'),
                                 'class' => 'btn btn-danger btn-xs',
                                 'data-method' => 'post',
                                 'data-confirm' => Yii::t('yii', 'Are you sure you want to delete this item?'),
-                                'data-params' => [<?= var_export($generator->versionField, true) ?> => $model->verlock],
+                                'data-params' => [<?= var_export($generator->versionField, true) ?> => $model->getAttribute(<?= var_export($generator->lockAttribute, true) ?>)],
                             ]),
                         ],
 <?php endif; ?>
@@ -114,8 +120,10 @@ $this->params['breadcrumbs'][] = $this->title;
                 ],
             ]) <?= "?>\n" ?>
         </div>
+<?php if ($versioned): ?>
         <div class="card-footer">
             <?= '<?= getDataProviderSummary($dataProvider) ?>' . "\n" ?>
         </div>
+<?php endif; ?>
     </div>
 </div>

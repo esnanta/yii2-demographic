@@ -8,7 +8,7 @@ $dateRanges = [];
 foreach ($fields as $name => $column) {
     if (in_array($column->type, [Schema::TYPE_DATE, Schema::TYPE_DATETIME, Schema::TYPE_TIMESTAMP], true)) {
         $dateRanges[$name] = $column->type !== Schema::TYPE_DATE;
-    } elseif ($name !== 'id' && in_array($column->type, [Schema::TYPE_TEXT, Schema::TYPE_STRING, Schema::TYPE_CHAR], true)) {
+    } elseif (!in_array($name, $primaryKeys, true) && in_array($column->type, [Schema::TYPE_TEXT, Schema::TYPE_STRING, Schema::TYPE_CHAR], true)) {
         $text[] = $name;
     } else {
         $exact[] = $name;
@@ -17,9 +17,9 @@ foreach ($fields as $name => $column) {
 echo "<?php\n";
 ?>
 
-namespace backend\models\search;
+namespace <?= $searchNamespace ?>;
 
-use common\models\<?= $class ?>;
+use <?= $modelNamespace ?>\<?= $class ?>;
 use yii\base\Model;
 use yii\data\ActiveDataProvider;
 
@@ -60,7 +60,7 @@ class <?= $class ?>Search extends <?= $class . "\n" ?>
             'query' => $query,
             'sort' => [
                 'attributes' => [<?= implode(', ', array_map(static fn (string $name): string => var_export($name, true), array_keys($fields))) ?>],
-                'defaultOrder' => ['id' => SORT_ASC],
+                'defaultOrder' => [<?= implode(', ', array_map(static fn (string $key): string => var_export($key, true) . ' => SORT_ASC', $primaryKeys)) ?>],
             ],
         ]);
         if (!$this->load($params)) {

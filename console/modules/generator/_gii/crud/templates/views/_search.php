@@ -24,7 +24,7 @@ echo "<?php\n";
 <?php if ($generator->usesSelect2($advanced)): ?>
 use kartik\select2\Select2;
 <?php endif; ?>
-use yii\bootstrap4\ActiveForm;
+use <?= $generator->versionField !== null ? 'yii\bootstrap4\ActiveForm' : 'yii\widgets\ActiveForm' ?>;
 use yii\helpers\Html;
 <?php if ($generator->usesAjax($advanced)): ?>
 use yii\helpers\Url;

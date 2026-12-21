@@ -14,7 +14,7 @@ echo "<?php\n";
 <?php if ($generator->usesSelect2($attributes)): ?>
 use kartik\select2\Select2;
 <?php endif; ?>
-use yii\bootstrap4\ActiveForm;
+use <?= $generator->versionField !== null ? 'yii\bootstrap4\ActiveForm' : 'yii\widgets\ActiveForm' ?>;
 use yii\helpers\Html;
 <?php if ($generator->usesAjax($attributes)): ?>
 use yii\helpers\Url;
@@ -35,12 +35,21 @@ use yii\helpers\Url;
         <div class="card-body">
             <?= '<?= $form->errorSummary($model) ?>' . "\n" ?>
 
+<?php if ($generator->versionField !== null): ?>
             <?= '<?php if (!$model->isNewRecord): ?>' . "\n" ?>
-                <?= '<?= Html::hiddenInput(' . var_export($generator->versionField, true) . ', (string) $model->verlock) ?>' . "\n" ?>
+                <?= '<?= Html::hiddenInput(' . var_export($generator->versionField, true) . ', (string) $model->getAttribute(' . var_export($generator->lockAttribute, true) . ')) ?>' . "\n" ?>
             <?= '<?php endif; ?>' . "\n" ?>
+<?php endif; ?>
 
 <?php foreach ($attributes as $attribute): ?>
+<?php $createOnly = $generator->versionField === null && in_array($attribute, $generator->modelClass::primaryKey(), true); ?>
+<?php if ($createOnly): ?>
+            <?= '<?php if ($model->isNewRecord): ?>' . "\n" ?>
+<?php endif; ?>
             <?= '<?= ' . str_replace("\n", "\n            ", $generator->generateActiveField($attribute)) . " ?>\n" ?>
+<?php if ($createOnly): ?>
+            <?= '<?php endif; ?>' . "\n" ?>
+<?php endif; ?>
 <?php endforeach; ?>
         </div>
         <div class="card-footer">

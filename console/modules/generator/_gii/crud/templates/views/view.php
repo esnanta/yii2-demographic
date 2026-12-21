@@ -21,7 +21,7 @@ use yii\widgets\DetailView;
  * @var <?= $generator->modelClass ?> $model
  */
 
-$this->title = $model-><?= $generator->getNameAttribute() ?> ?? (string) $model->getPrimaryKey();
+$this->title = $model-><?= $generator->getNameAttribute() ?> ?? implode(', ', $model->getPrimaryKey(true));
 $this->params['breadcrumbs'][] = ['label' => <?= $generator->generateString($title) ?>, 'url' => ['index']];
 $this->params['breadcrumbs'][] = $this->title;
 <?= "?>\n" ?>
@@ -40,7 +40,9 @@ $this->params['breadcrumbs'][] = $this->title;
 <?php if (!$generator->disableDelete): ?>
             <?= "<?php if (Yii::\$app->user->can('$permission.delete', ['model' => \$model])): ?>\n" ?>
                 <?= "<?= Html::beginForm(['delete', $urlParams], 'post', ['class' => 'd-inline-flex my-1']) ?>\n" ?>
-                <?= '<?= Html::hiddenInput(' . var_export($generator->versionField, true) . ', (string) $model->verlock) ?>' . "\n" ?>
+<?php if ($generator->versionField !== null): ?>
+                <?= '<?= Html::hiddenInput(' . var_export($generator->versionField, true) . ', (string) $model->getAttribute(' . var_export($generator->lockAttribute, true) . ')) ?>' . "\n" ?>
+<?php endif; ?>
                 <?= '<?= Html::submitButton(' . $generator->generateString('Delete') . ", [\n" ?>
                     'class' => 'btn btn-danger',
                     'data-confirm' => <?= $generator->generateString('Are you sure you want to delete this item?') ?>,

@@ -5,10 +5,10 @@
 echo "<?php\n";
 ?>
 
-namespace common\models\base;
+namespace <?= $modelNamespace ?>\base;
 
-use common\base\BaseActiveRecord;
-use common\models\query\<?= $queryClassName ?>;
+use <?= $baseClass ?>;
+use <?= $modelNamespace ?>\query\<?= $queryClassName ?>;
 use Yii;
 use yii\db\ActiveQuery;
 
@@ -20,10 +20,10 @@ use yii\db\ActiveQuery;
  * @property <?= $property['type'] ?> $<?= $name . "\n" ?>
 <?php endforeach; ?>
 <?php foreach ($relations as $name => $relation): ?>
- * @property \common\models\<?= $relation[1] . ($relation[2] ? '[]' : '|null') ?> $<?= lcfirst($name) . "\n" ?>
+ * @property \<?= $modelNamespace ?>\<?= $relation[1] . ($relation[2] ? '[]' : '|null') ?> $<?= lcfirst($name) . "\n" ?>
 <?php endforeach; ?>
  */
-class <?= $className ?> extends BaseActiveRecord
+class <?= $className ?> extends <?= \yii\helpers\StringHelper::basename($baseClass) . "\n" ?>
 {
     public static function tableName(): string
     {

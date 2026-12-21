@@ -5,6 +5,7 @@ namespace console\modules\generator\_gii\model;
 use console\modules\generator\Module;
 use RuntimeException;
 use Yii;
+use yii\db\ActiveRecord;
 use yii\db\Schema;
 use yii\db\TableSchema;
 use yii\gii\generators\model\Generator as NativeGenerator;
@@ -12,32 +13,76 @@ use yii\gii\generators\model\Generator as NativeGenerator;
 /** Project Gii adapter. Rendering works before the shared persistence classes are installed. */
 final class Generator extends NativeGenerator
 {
-    public const FOUNDATION = 'common\\base\\BaseActiveRecord';
-    public const QUERY_FOUNDATION = 'common\\base\\BaseQuery';
-
     public $useTablePrefix = true;
+    public string $modelNamespace = 'common\\models';
+    public string $searchNamespace = 'backend\\models\\search';
 
-    private ?array $eligibleSchemas = null;
+    private ?array $discoveredSchemas = null;
 
-    public static function dateRangeSupport(): array
+    public function dateRangeSupport(): array
     {
         $source = file_get_contents(__DIR__ . '/templates/DateRange.php');
         if ($source === false) {
             throw new RuntimeException('Unable to read the project date range template.');
         }
-        return [Yii::getAlias('@backend/models/search/DateRange.php') => $source];
+        $source = str_replace('namespace backend\\models\\search;', "namespace {$this->searchNamespace};", $source);
+        return [$this->namespacePath($this->searchNamespace) . '/DateRange.php' => $source];
+    }
+
+    private function namespacePath(string $namespace): string
+    {
+        return Yii::getAlias('@' . str_replace('\\', '/', $namespace));
+    }
+
+    public function modelClassForTable(string $table): string
+    {
+        return $this->modelNamespace . '\\' . $this->generateClassName($this->schemaForTable($table)->fullName);
+    }
+
+    public function schemaForTable(string $table): TableSchema
+    {
+        $schema = $this->getDiscoveredSchemas()[$table] ?? throw new RuntimeException("Ineligible table $table.");
+        if ($schema->primaryKey === []) {
+            throw new RuntimeException("Table $table has no primary key.");
+        }
+        if (($contract = $this->persistenceContract($schema)) !== null) {
+            $contract['validateSchema']($schema, $table, Module::projectConfig());
+        }
+        return $schema;
+    }
+
+    public function persistenceContract(TableSchema $schema): ?array
+    {
+        $contract = Module::projectConfig()['persistenceContract'] ?? null;
+        if ($contract === null) {
+            return null;
+        }
+        $class = $this->modelNamespace . '\\' . $this->generateClassName($schema->fullName);
+        return is_subclass_of($class, $contract['modelBaseClass'])
+            || array_intersect(array_keys($schema->columns), $contract['markerColumns']) !== []
+            ? $contract
+            : null;
     }
 
     public function listTables(): array
     {
-        return array_keys($this->getEligibleSchemas());
+        $tables = [];
+        foreach (array_keys($this->getDiscoveredSchemas()) as $name) {
+            try {
+                $this->schemaForTable($name);
+                $tables[] = $name;
+            } catch (RuntimeException) {
+                // Keep incompatible tables out of the list. Explicit selection reports the reason.
+            }
+        }
+        return $tables;
     }
 
-    /** @return array<string, TableSchema> Eligible schemas keyed by logical table name. */
-    private function getEligibleSchemas(): array
+    /** @return array<string, TableSchema> Discovered schemas keyed by logical table name. */
+    private function getDiscoveredSchemas(): array
     {
-        if ($this->eligibleSchemas !== null) {
-            return $this->eligibleSchemas;
+        if ($this->discoveredSchemas !== null) {
+            return $this->discoveredSchemas;
         }
         $db = $this->getDbConnection();
         if ($db === null) {
@@ -63,16 +108,12 @@ final class Generator extends NativeGenerator
             if (preg_grep('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', array_keys($schema->columns), PREG_GREP_INVERT)) {
                 continue;
             }
-            try {
-                self::assertCompatibleSchema($schema, $name);
-            } catch (RuntimeException) {
-                continue;
-            }
             $class = $this->generateClassName($schema->fullName);
             $classKey = strtolower($class);
             // These names conflict with imports or support classes in the current templates.
             if (!preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/D', $class) || $this->isReservedKeyword($class)
-                || in_array($classKey, ['activequery', 'activedataprovider', 'base', 'baseactiverecord', 'daterange', 'model', 'yii'], true)) {
+                || in_array($classKey, ['activerecord', 'activequery', 'activedataprovider', 'base',
+                    'baseactiverecord', 'daterange', 'model', 'yii'], true)) {
                 continue;
             }
             if (isset($classes[$classKey])) {
@@ -82,7 +123,7 @@ final class Generator extends NativeGenerator
             $schemas[$name] = $schema;
         }
         ksort($schemas, SORT_STRING);
-        return $this->eligibleSchemas = $schemas;
+        return $this->discoveredSchemas = $schemas;
     }
 
     public function selectTables(?string $group, string $selection): array
@@ -99,7 +140,7 @@ final class Generator extends NativeGenerator
         }
 
         $aliases = [];
-        foreach ($this->getEligibleSchemas() as $name => $schema) {
+        foreach ($this->getDiscoveredSchemas() as $name => $schema) {
             foreach ([$name, $schema->name, $schema->fullName] as $alias) {
                 $aliases[$alias][$name] = true;
             }
@@ -119,58 +160,22 @@ final class Generator extends NativeGenerator
             if ($group !== null && !in_array($name, $groups[$group], true)) {
                 throw new RuntimeException("Table $name is outside group $group.");
             }
+            $this->schemaForTable($name);
             $tables[$name] = $name;
         }
         return array_values($tables);
     }
 
-    public static function assertCompatibleSchema(?TableSchema $schema, string $table): void
-    {
-        if ($schema === null) {
-            throw new RuntimeException("Missing table $table. Apply the project schema first.");
-        }
-        $config = Module::projectConfig();
-        $missing = array_diff($config['internalColumns'], array_keys($schema->columns));
-        if ($missing) {
-            throw new RuntimeException("Missing internal columns on $table.");
-        }
-        $id = $schema->columns['id'] ?? null;
-        $stringKeySize = $config['stringPrimaryKeys'][$table] ?? null;
-        $validId = $id && !$id->allowNull && ($stringKeySize !== null
-            ? $id->type === 'string' && $id->size === $stringKeySize && !$id->autoIncrement
-            : in_array($id->type, ['integer', 'bigint', 'smallint'], true) && $id->autoIncrement);
-        if ($schema->primaryKey !== ['id'] || !$validId) {
-            throw new RuntimeException("Unexpected primary key contract on $table.");
-        }
-        $version = $schema->columns['verlock'];
-        $deleted = $schema->columns['is_deleted'];
-        if (!in_array($version->type, ['integer', 'bigint', 'smallint'], true)
-            || $version->allowNull || !in_array($version->defaultValue, [0, '0'], true)
-            || !in_array($deleted->type, ['boolean', 'tinyint', 'smallint', 'integer'], true)
-            || $deleted->allowNull || !in_array($deleted->defaultValue, [false, 0, '0'], true)) {
-            throw new RuntimeException("Invalid verlock or is_deleted contract on $table.");
-        }
-        if ($schema->columns['created_at']->allowNull) {
-            throw new RuntimeException("Expected a non-null created_at on $table.");
-        }
-        foreach (['created_by', 'updated_at', 'updated_by', 'deleted_at', 'deleted_by'] as $attribute) {
-            if (!$schema->columns[$attribute]->allowNull) {
-                throw new RuntimeException("Expected nullable $attribute on $table.");
-            }
-        }
-        if ($schema->columns['uuid']->allowNull || $schema->columns['uuid']->size !== 36) {
-            throw new RuntimeException("Expected a non-null UUID column on $table.");
-        }
-    }
-
     protected function generateClassNameResolution($class): string
     {
-        return '\\common\\models\\' . $class . '::class';
+        return '\\' . $this->modelNamespace . '\\' . $class . '::class';
     }
 
     public function generateRules($table): array
     {
-        $internal = ['id', ...Module::projectConfig()['internalColumns']];
+        $contract = $this->persistenceContract($table);
+        $internal = $contract !== null ? [...$table->primaryKey, ...Module::projectConfig()['internalColumns']] : [];
+        $includeDeletedScope = $contract['includeDeletedScope'] ?? null;
         $result = [];
         foreach ($table->columns as $column) {
             if (!$column->autoIncrement && !in_array($column->name, $internal, true)
@@ -179,7 +184,21 @@ final class Generator extends NativeGenerator
                     . var_export($column->defaultValue, true) . ']';
             }
         }
-        foreach (parent::generateRules($table) as $rule) {
+        foreach (parent::generateRules($table) as $key => $rule) {
+            if (is_string($key) && str_starts_with($key, 'enum-')) {
+                $name = substr($key, strlen('enum-'));
+                if (!in_array($name, $internal, true)) {
+                    if (empty($table->columns[$name]->enumValues)) {
+                        throw new RuntimeException("Cannot read enum values for {$table->name}.$name.");
+                    }
+                    $range = implode(', ', array_map(
+                        static fn (string $value): string => var_export($value, true),
+                        $table->columns[$name]->enumValues
+                    ));
+                    $result[] = '[' . var_export($name, true) . ", 'in', 'range' => [$range]]";
+                }
+                continue;
+            }
             if (!preg_match("/^\[\[((?:'[a-zA-Z_][a-zA-Z0-9_]*'(?:, )?)+)\], '([a-zA-Z]+)'/", $rule, $matches)) {
                 throw new RuntimeException("Unsupported Gii rule on {$table->name}.");
             }
@@ -194,61 +213,108 @@ final class Generator extends NativeGenerator
             if ($editable !== $attributes && in_array($matches[2], ['exist', 'unique'], true)) {
                 throw new RuntimeException("Constraint mixes internal and editable columns on {$table->name}.");
             }
-            if ($matches[2] === 'unique') {
+            if ($includeDeletedScope !== null && $matches[2] === 'unique') {
                 // Match database uniqueness even when queries hide soft-deleted rows.
                 $rule = substr($rule, 0, -1)
-                    . ", 'filter' => static fn (\\yii\\db\\ActiveQuery \$query) => \$query->withDeleted()]";
+                    . ", 'filter' => static fn (\\yii\\db\\ActiveQuery \$query) => \$query->{$includeDeletedScope}()]";
             }
             $result[] = "[['" . implode("', '", $editable) . "']" . substr($rule, strlen('[[' . $matches[1] . ']'));
         }
         return $result;
     }
 
+    /** Check that native Gii validators can resolve each ordinary foreign-key target. */
+    private function verifyForeignKeyModels(TableSchema $schema, array $selected): void
+    {
+        $db = $this->getDbConnection();
+        foreach ($schema->foreignKeys as $foreignKey) {
+            $target = $db->getTableSchema($foreignKey[0]);
+            $class = $this->modelNamespace . '\\' . $this->generateClassName($foreignKey[0]);
+            if ($target !== null && (($selected[$class] ?? null) === $target->fullName
+                || (is_subclass_of($class, ActiveRecord::class) && $class::getDb() === $db
+                    && $class::getTableSchema()?->fullName === $target->fullName))) {
+                continue;
+            }
+            throw new RuntimeException("Generate or select the model for {$foreignKey[0]} with {$schema->name}.");
+        }
+    }
+
     /** Render a batch without writing any files. */
     public function renderModels(array $tables, bool $searchOnly = false): array
     {
-        $modelRoot = Yii::getAlias('@common/models');
-        $searchRoot = Yii::getAlias('@backend/models/search');
-        $eligible = $this->getEligibleSchemas();
-        if (array_diff($tables, array_keys($eligible))) {
-            throw new RuntimeException('Selection contains an ineligible table.');
-        }
-
+        $modelRoot = $this->namespacePath($this->modelNamespace);
+        $searchRoot = $this->namespacePath($this->searchNamespace);
         $files = [];
         $config = Module::projectConfig();
         $internalColumns = array_fill_keys($config['internalColumns'], true);
         $relations = $searchOnly ? [] : $this->generateRelations();
-        $canonical = array_map(
-            fn (TableSchema $schema): string => $this->generateClassName($schema->fullName),
-            $eligible
+        $canonical = $searchOnly ? [] : array_map(
+            fn (string $table): string => $this->generateClassName($this->schemaForTable($table)->fullName),
+            $this->listTables()
         );
         $canonical = [...$canonical, ...($config['additionalRelationModels'] ?? [])];
+        $selected = [];
+        if (!$searchOnly) {
+            foreach ($tables as $table) {
+                $selected[$this->modelClassForTable($table)] = $this->schemaForTable($table)->fullName;
+            }
+        }
         foreach ($tables as $table) {
-            $schema = $eligible[$table];
+            $schema = $this->schemaForTable($table);
+            $contract = $this->persistenceContract($schema);
+            $usesContract = $contract !== null;
             $class = $this->generateClassName($schema->fullName);
-            $params = ['class' => $class];
+            $modelClass = $this->modelNamespace . '\\' . $class;
+            if (!$usesContract && is_subclass_of($modelClass, ActiveRecord::class)
+                && (new $modelClass())->optimisticLock() !== null) {
+                throw new RuntimeException("Model $class has an unsupported optimistic-lock contract.");
+            }
+            $params = [
+                'class' => $class,
+                'modelNamespace' => $this->modelNamespace,
+                'searchNamespace' => $this->searchNamespace,
+            ];
             if ($searchOnly) {
-                $params['fields'] = array_diff_key($schema->columns, $internalColumns);
+                $hidden = $config['crudResources'][$table]['internalColumns'] ?? [];
+                $params['fields'] = array_diff_key($schema->columns, array_fill_keys($hidden, true));
+                if ($usesContract) {
+                    $params['fields'] = array_diff_key($params['fields'], $internalColumns);
+                } else {
+                    $params['fields'] = array_filter($params['fields'], static fn ($column): bool =>
+                        !in_array($column->type, [Schema::TYPE_JSON, Schema::TYPE_BINARY], true));
+                }
+                $params['primaryKeys'] = $schema->primaryKey;
                 $params['timeZone'] = $config['searchTimeZone'] ?? 'UTC';
                 foreach ($params['fields'] as $column) {
                     if (in_array($column->type, [Schema::TYPE_DATE, Schema::TYPE_DATETIME, Schema::TYPE_TIMESTAMP], true)) {
-                        $files['Search support'] ??= self::dateRangeSupport();
-                        break;
+                        if (isset($schema->columns[$column->name . '_from']) || isset($schema->columns[$column->name . '_to'])) {
+                            throw new RuntimeException("Date range attributes collide with columns on $table.");
+                        }
+                        $files['Search support'] ??= $this->dateRangeSupport();
                     }
                 }
                 $files['Search models']["$searchRoot/{$class}Search.php"] = $this->render('search.php', $params);
                 continue;
             }
+            if (!$usesContract) {
+                $this->verifyForeignKeyModels($schema, $selected);
+            }
             $params += [
                 'tableName' => $schema->fullName,
                 'className' => $class,
                 'queryClassName' => $class . 'Query',
+                'baseClass' => $contract['modelBaseClass'] ?? ActiveRecord::class,
+                'queryBaseClass' => $contract['queryBaseClass'] ?? \yii\db\ActiveQuery::class,
                 'properties' => $this->generateProperties($schema),
                 'rules' => $this->generateRules($schema),
                 'labels' => $this->generateLabels($schema),
                 'relations' => array_filter(
                     $relations[$schema->fullName] ?? [],
-                    static fn (array $relation): bool => in_array($relation[1], $canonical, true)
+                    function (array $relation) use ($canonical, $selected, $usesContract): bool {
+                        $target = $this->modelNamespace . '\\' . $relation[1];
+                        return in_array($relation[1], $canonical, true) && ($usesContract
+                            || isset($selected[$target]) || is_subclass_of($target, ActiveRecord::class));
+                    }
                 ),
             ];
             $files['Base models']["$modelRoot/base/$class.php"] = $this->render('model.php', $params);
