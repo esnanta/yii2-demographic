@@ -30,9 +30,11 @@ Before changing code:
 - Use clear, descriptive commit messages in English.
 - Do not amend, squash, rewrite, or force-push existing commits without explicit authorization.
 - Before changing files or creating commits, inspect the relevant implementation and present a proposed change to the owner: scope, affected files, rationale, risks, and verification plan. Wait for the owner's approval before implementation.
-- Approval of the proposed change authorizes implementation, review, commit, and push to `dev` within the approved scope. Do not ask for separate push approval for the same change. An explicit instruction to make a specific change also authorizes that change.
+- Approval of the proposed change authorizes implementation and review within the approved scope only. An explicit instruction to make a specific change also authorizes that change.
+- Do not create commits or push changes unless explicitly instructed by the repository owner. Approval to implement does not imply approval to commit or push; authorization to commit alone does not authorize a push.
+- Keep completed changes uncommitted for owner review unless explicitly instructed to commit. Where an operation combines committing and pushing, explicit authorization for both is required.
 - If the required scope materially changes, explain the new proposal and obtain approval before implementing it.
-- Push only approved changes to `dev`, using a non-force fast-forward update. If verification is blocked by the environment, disclose the limitation and provide the owner with the required verification commands.
+- Push only explicitly authorized changes to `dev`, using a non-force fast-forward update. If verification is blocked by the environment, disclose the limitation and provide the owner with the required verification commands.
 - After pushing, verify the remote branch HEAD and provide a local synchronization command before the grouped test commands. Do not assume the owner's checkout is already synchronized.
 
 ## Core architecture
