@@ -23,7 +23,7 @@
     "less-loader": "^13.1.2",
     "mini-css-extract-plugin": "^2.10.2",
     "terser-webpack-plugin": "^5.6.1",
-    "webpack": "^5.113.0",
+    "webpack": "^5.114.3",
     "webpack-cli": "^7.3.3"
   }
 }
